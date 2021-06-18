@@ -1,0 +1,50 @@
+package es.gossan.mq.it.data.ra;
+
+import org.springframework.beans.factory.config.BeanDefinition;
+import org.springframework.context.annotation.Scope;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpMethod;
+import org.springframework.stereotype.Service;
+
+import es.gossan.common.dto.app.ra.alarmas.AlarmasRADTO;
+import es.gossan.common.utils.BEURI;
+import es.gossan.mq.core.exceptions.RuleIOException;
+import es.gossan.mq.it.data.AdapterBeGossanRestService;
+import es.gossan.mq.it.data.exception.DataErrorException;
+import es.gossan.mq.it.data.exception.DataRuleException;
+
+@Service("alarmarRAService")
+@Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
+class AlarmarRAServiceImpl extends AdapterBeGossanRestService<AlarmasRADTO> implements AlarmasRAService {
+
+    /**
+     * 
+     */
+    private static final long serialVersionUID = 8835302213039016668L;
+
+    public AlarmarRAServiceImpl() {
+        super(BEURI.RA.CONTROLLER_RA_ALARMA, AlarmasRADTO.class, AlarmasRADTO[].class);
+    }
+
+    @Override
+    public boolean isCacheEnabled() {
+        return true;
+    }
+
+    @Override
+    public long maxTimeAlive() {
+        return 1000 * 60 * 10; // 10 minutos
+    }
+
+    @Override
+    public void updateProcesoEnvioAlarmaCliente(AlarmasRADTO dto) throws DataErrorException, DataRuleException {
+        try {
+            String urlRequest = new StringBuilder(getUrlService()).append("/marcarEjecutada").toString();
+            restTemplate.exchange(urlRequest, HttpMethod.PUT, new HttpEntity<AlarmasRADTO>(dto, httpHeaders()), void.class);
+        } catch (Exception ex) {
+            if (ex.getCause() instanceof RuleIOException)
+                throw new DataRuleException(ex.getMessage());
+            throw new DataErrorException(ex);
+        }
+    }
+}

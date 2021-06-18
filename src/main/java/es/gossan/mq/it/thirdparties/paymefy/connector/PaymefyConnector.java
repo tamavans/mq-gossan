@@ -1,0 +1,199 @@
+package es.gossan.mq.it.thirdparties.paymefy.connector;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.apache.commons.lang3.StringUtils;
+
+import es.gossan.common.dto.app.bi.facturacion.FacturaBIDTO;
+import es.gossan.common.dto.app.bi.facturacion.FacturaConceptoBIDTO;
+import es.gossan.common.dto.app.bi.facturacion.TipoConcepto;
+import es.gossan.common.dto.app.co.cobros.CarteraCODTO;
+import es.gossan.common.dto.app.co.cobros.CodigoProcesoPagoEnum;
+import es.gossan.common.dto.app.co.cobros.CollectionsCODTO;
+import es.gossan.common.dto.app.co.cobros.DevolucionDTO;
+import es.gossan.common.dto.app.co.cobros.IntroCarteraCODTO;
+import es.gossan.common.utils.formatters.GosFormatter;
+import es.gossan.it.paymefy.client.ApiClient;
+import es.gossan.it.paymefy.client.ApiException;
+import es.gossan.it.paymefy.client.api.InvoicesApi;
+import es.gossan.it.paymefy.client.model.InvoiceConceptDTO;
+import es.gossan.it.paymefy.client.model.InvoiceDTO;
+import es.gossan.it.paymefy.client.model.InvoiceRequestDTO;
+import es.gossan.it.paymefy.client.model.InvoiceUpdateRequestDTO;
+import es.gossan.it.paymefy.client.model.PayerDTO;
+import es.gossan.it.paymefy.client.model.PaymefyConstantes;
+import es.gossan.mq.it.data.exception.DataErrorException;
+
+public class PaymefyConnector {
+
+    private AuthenticationService authenticationService;
+    private InvoicesApi invoicesApi = null;
+
+    public PaymefyConnector(String url, AuthenticationService authenticationService) {
+        this(url, authenticationService, null);
+    }
+
+    public PaymefyConnector(String url, AuthenticationService authenticationService, InvoicesApi invoicesApi) {
+        this.authenticationService = authenticationService;
+
+        if (invoicesApi != null) {
+            this.invoicesApi = invoicesApi;
+        } else {
+            this.invoicesApi = new InvoicesApi(
+                    new ApiClient().setBasePath(url).setDebugging(true).setConnectTimeout(60_000 * 15).setReadTimeout(60_000 * 15));
+        }
+    }
+
+    public void createInvoice(long customerId, long invoiceId, DevolucionDTO devolucion, IntroCarteraCODTO introCartera) throws DataErrorException {
+        try {
+            InvoiceDTO invoice = new InvoiceDTO();
+            InvoiceRequestDTO invoiceRequest = new InvoiceRequestDTO();
+            PayerDTO payer = new PayerDTO();
+            StringBuilder strBuilder = null;
+
+            invoice.setId(invoiceId);
+            invoice.setNumber(introCartera.getFactura().getNumFactura());
+
+            if (introCartera.getCodOrigenIntro() == CodigoProcesoPagoEnum.PASO_COBROS.getId()) {
+                invoice.setAmount(introCartera.getImpDebe());
+            } else {
+                invoice.setAmount(introCartera.getImpHaber());
+            }
+
+            invoice.setCurrency("EUR");
+            invoice.setDueDate(introCartera.getFactura().getFecVencimiento());
+            invoice.setSepaCode(devolucion.getMotivo());
+            invoice.setIssueId(introCartera.getCodIncidencia());
+            invoice.setReturnDate(devolucion.getFecha());
+            invoice.setConcepts(conceptos(introCartera.getFactura()));
+
+            // Información extra
+            payer.setId(introCartera.getFactura().getClienteDTO().getId());
+            payer.setNIF(introCartera.getFactura().getClienteDTO().getTxtIndfiscal());
+            payer.setName(introCartera.getFactura().getClienteDTO().getTxtNombre());
+
+            strBuilder = new StringBuilder();
+
+            if (!StringUtils.isBlank(introCartera.getFactura().getClienteDTO().getTxtApellido())) {
+                strBuilder.append(introCartera.getFactura().getClienteDTO().getTxtApellido());
+            }
+
+            if (!StringUtils.isBlank(introCartera.getFactura().getClienteDTO().getTxtLastApellido())) {
+                if (!StringUtils.isBlank(strBuilder.toString())) {
+                    strBuilder.append(" ");
+                }
+
+                strBuilder.append(introCartera.getFactura().getClienteDTO().getTxtLastApellido());
+            }
+
+            payer.setLastName(strBuilder.toString());
+
+            payer.setEmail(introCartera.getFactura().getClienteDTO().getTxtEmail());
+
+            if (!StringUtils.isBlank(introCartera.getFactura().getClienteDTO().getTxtNumtelf1())) {
+                try {
+                    payer.setPhone(Long.parseLong(introCartera.getFactura().getClienteDTO().getTxtNumtelf1()));
+                } catch (NumberFormatException e) {
+                    // No lo establecemos
+                }
+            }
+
+            if (!StringUtils.isBlank(introCartera.getFactura().getClienteDTO().getTxtNumtelf2())) {
+                try {
+                    payer.setPhone(Long.parseLong(introCartera.getFactura().getClienteDTO().getTxtNumtelf2()));
+                } catch (NumberFormatException e) {
+                    // No lo establecemos
+                }
+            }
+
+            // Información extra
+            payer.setZipCode(introCartera.getFactura().getClienteDTO().getDirecciones().get(0).getDireccion().getCodPostal());
+            payer.setBirthDate(introCartera.getFactura().getClienteDTO().getFecNacimiento());
+            // Información extra
+
+            invoiceRequest.setCustomerId(customerId);
+            invoiceRequest.setInvoice(invoice);
+            invoiceRequest.setPayer(payer);
+
+            /*
+             * Si no tenemos en el dto la información de cartera, es que no se ha podido aplicar la devolución porque ya estaba devuelte, en este caso
+             * paymefy quiere que se le notifique también, pero estableciendo como estas STOP_CLAIM
+             */
+            if (devolucion.getCartera() == null) {
+                invoiceRequest.setStatus(PaymefyConstantes.InvoiceStatus.STOP_CLAIM.name());
+            }
+
+            String sessionId = authenticationService.login();
+
+            invoicesApi.create(sessionId, invoiceRequest);
+        } catch (ApiException e) {
+            throw new DataErrorException(e.getResponseBody(), e);
+        }
+    }
+
+    private List<InvoiceConceptDTO> conceptos(FacturaBIDTO factura) {
+        List<InvoiceConceptDTO> listInvoiceConcept = null;
+        InvoiceConceptDTO invoiceConcept = null;
+
+        listInvoiceConcept = new ArrayList<>();
+
+        for (FacturaConceptoBIDTO concepto : factura.getConceptos()) {
+            if (concepto.getTipConcepto() != TipoConcepto.DESCUENTO.getValue()) {
+                invoiceConcept = new InvoiceConceptDTO();
+
+                invoiceConcept.setName(concepto.getDesConcepto().trim());
+
+                if (concepto.getIndDebe() == 1) {
+                    invoiceConcept.setAmount(concepto.getImpFacturable());
+                } else {
+                    invoiceConcept.setAmount(concepto.getImpFacturable() * -1);
+                }
+
+                listInvoiceConcept.add(invoiceConcept);
+            }
+        }
+
+        return listInvoiceConcept;
+    }
+
+    public void updateInvoice(long customerId, CollectionsCODTO collections, CarteraCODTO cartera) throws DataErrorException {
+        try {
+            Double deuda;
+            InvoiceUpdateRequestDTO invoiceUpdateRequest;
+
+            invoiceUpdateRequest = new InvoiceUpdateRequestDTO();
+            invoiceUpdateRequest.setCustomerId(customerId);
+            invoiceUpdateRequest.setInvoiceId(cartera.getId());
+
+            deuda = (double) Math.round((cartera.getImpSaldo() - collections.getImporte()) * GosFormatter.Numerics.Redondeo.DOS_DECIMALES)
+                    / GosFormatter.Numerics.Redondeo.DOS_DECIMALES;
+
+            if (deuda > 0) { // Actualizo la deuda
+                invoiceUpdateRequest.setAmount(deuda);
+            } else { // Doy la duda por pagada
+
+                if (collections.getCodProceso() == CodigoProcesoPagoEnum.PAGO_MANUAL.getId()) {
+                    invoiceUpdateRequest.setStatus(PaymefyConstantes.InvoiceStatus.STOP_CLAIM.name());
+                } else if (collections.getCodProceso() == CodigoProcesoPagoEnum.PAGO_TARJETA.getId()) {
+                    invoiceUpdateRequest.setStatus(PaymefyConstantes.InvoiceStatus.PAID.name());
+                    invoiceUpdateRequest.setPaymentMethod(PaymefyConstantes.InvoicePaymentMethod.CREDIT_CARD.name());
+                } else if (collections.getCodProceso() == CodigoProcesoPagoEnum.PAGO_TRANSFERENCIA.getId()) {
+                    invoiceUpdateRequest.setStatus(PaymefyConstantes.InvoiceStatus.PAID.name());
+                    invoiceUpdateRequest.setPaymentMethod(PaymefyConstantes.InvoicePaymentMethod.BANK_TRANSFER.name());
+                } else {
+                    invoiceUpdateRequest.setStatus(PaymefyConstantes.InvoiceStatus.PAID.name());
+                    invoiceUpdateRequest.setPaymentMethod(PaymefyConstantes.InvoicePaymentMethod.OTHER.name());
+                }
+
+                invoiceUpdateRequest.setComments(collections.getTxtObservaciones());
+            }
+
+            String sessionId = authenticationService.login();
+
+            invoicesApi.update(sessionId, invoiceUpdateRequest);
+        } catch (ApiException e) {
+            throw new DataErrorException(e.getResponseBody(), e);
+        }
+    }
+}

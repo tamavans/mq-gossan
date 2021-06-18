@@ -1,0 +1,209 @@
+package es.gossan.mq.it.thirdparties.listeners;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.apache.commons.lang3.StringUtils;
+import org.apache.log4j.LogManager;
+import org.apache.log4j.Logger;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import es.gossan.common.dto.app.cc.abonados.AbonadoAtributoCCDTO;
+import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
+import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
+import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
+import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
+import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
+import es.gossan.common.dto.mq.ConstantesMQ;
+import es.gossan.common.dto.mq.MessageMQDTO;
+import es.gossan.common.dto.mq.QueueMQDTO;
+import es.gossan.common.utils.Constantes;
+import es.gossan.common.utils.UtilsEnum;
+import es.gossan.mq.app.error.ErrorMQBuilder;
+import es.gossan.mq.app.error.ErrorMQDTO;
+import es.gossan.mq.app.service.MessageMQService;
+import es.gossan.mq.core.ActionListener;
+import es.gossan.mq.core.MessageTransform;
+import es.gossan.mq.core.exceptions.BusinessException;
+import es.gossan.mq.core.exceptions.RuleBusinessException;
+import es.gossan.mq.it.data.cc.AbonadosAtributosCCService;
+import es.gossan.mq.it.data.cc.AbonadosCCService;
+import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
+import es.gossan.mq.it.data.cc.ClientesCCService;
+import es.gossan.mq.it.data.exception.DataErrorException;
+import es.gossan.mq.it.data.exception.DataRuleException;
+import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
+import es.gossan.mq.it.thirdparties.actions.AltaLineaNueva;
+import es.gossan.mq.it.thirdparties.actions.AltaLineaPortabilidad;
+import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
+
+public class ListenerAltaAbonado implements ActionListener {
+
+    private static final Logger LOGGER = LogManager.getLogger(ListenerAltaAbonado.class);
+
+    @Autowired
+    protected AbonadosCCService abonadosCCService;
+    @Autowired
+    private ClientesCCService clientesCCService;
+    @Autowired
+    protected MessageMQService messageMQService;
+    @Autowired
+    private ClienteAtributoCCService clienteAtributoCCService;
+    @Autowired
+    private AbonadosAtributosCCService abonadosAtributosCCService;
+
+    protected PhoneAPIConnector servicePhoneConnector;
+    protected AbonadoServiceLocator abonadoServiceLocator;
+    private AltaLineaNueva altaLineaNueva;
+    private AltaLineaPortabilidad altaLineaPortabilidad;
+
+    public ListenerAltaAbonado(PhoneAPIConnector servicePhoneConnector, AbonadoServiceLocator abonadoServiceLocator, AltaLineaNueva altaLineaNueva,
+            AltaLineaPortabilidad altaLineaPortabilidad) {
+        this.servicePhoneConnector = servicePhoneConnector;
+        this.abonadoServiceLocator = abonadoServiceLocator;
+        this.altaLineaNueva = altaLineaNueva;
+        this.altaLineaPortabilidad = altaLineaPortabilidad;
+    }
+
+    @Override
+    public ErrorMQDTO doAction(MessageMQDTO message) {
+        ErrorMQDTO error = null;
+
+        Map<String, ?> values = MessageTransform.instance.toMap(message);
+        try {
+            Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
+
+            AbonadosCCDTO abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
+
+            if (abonado != null) {
+
+                configureAttributes(abonado);
+
+                if (!procesoEnCurso(abonado)) {
+
+                    List<AbonadoServicioCCDTO> serviciosContratados = abonadoServiceLocator.acquireServices(abonado);
+                    if (serviciosContratados != null && !serviciosContratados.isEmpty()) {
+
+                        if (servicePhoneConnector.hasContractableServices(serviciosContratados)) {
+                            ClienteCCDTO cliente = clientesCCService.findById(abonado.getCliente());
+
+                            abonado.setCliente(cliente);
+                            abonado.setServicios(serviciosContratados);
+
+                            String idCustomer = addCustomer(cliente);
+
+                            if (!existsLine(cliente, abonado)) {
+
+                                if (UtilsEnum.instance.esTelefono(abonado.getTxtTerminal())) {
+                                    Optional<String> idOrder = altaLineaPortabilidad.crear(servicePhoneConnector, cliente, abonado);
+                                    crearMensajeEnColaDePortabilidad(abonado, idCustomer, idOrder.orElse(StringUtils.EMPTY));
+                                } else {
+                                    Optional<String> idOrder = altaLineaNueva.crear(servicePhoneConnector, cliente, abonado);
+                                    crearMensajeEnColaDeAlta(abonado, idCustomer, idOrder.orElse(StringUtils.EMPTY));
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                error = ErrorMQBuilder.create.from(this.getClass(), "No existe");
+            }
+
+        } catch (Exception ex) {
+            LOGGER.error(ex.getMessage(), ex);
+            error = ErrorMQBuilder.create.from(this.getClass(), ex);
+        }
+
+        return error;
+    }
+
+    protected void configureAttributes(AbonadosCCDTO abonado) throws DataErrorException, DataRuleException {
+        List<AbonadoAtributoCCDTO> atributos = abonadosAtributosCCService.find(new AbonadoAtributoCCDTO(new AbonadosCCDTO(abonado.getId())));
+        abonado.setAtributos(atributos);
+    }
+
+    private boolean existsLine(ClienteCCDTO customer, AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
+
+        return UtilsEnum.instance.esTelefono(abonado.getTxtTerminal()) && servicePhoneConnector.existsLine(customer, abonado.getTxtTerminal());
+    }
+
+    private void crearMensajeEnColaDeAlta(AbonadosCCDTO abonado, String idCustomer, String idOrder) throws DataErrorException, DataRuleException {
+        Map<String, Object> valuesForMessage = new HashMap<>();
+        valuesForMessage.put(ConstantesMQ.AttributesJSON.REFRENCIA, idCustomer);
+        valuesForMessage.put(ConstantesMQ.AttributesJSON.ICCID, abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_ICCID));
+        valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_ABONADO, abonado.getId());
+        valuesForMessage.put(ConstantesMQ.AttributesJSON.ID, idOrder);
+
+        try {
+            messageMQService
+                    .create(new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage), new QueueMQDTO(ConstantesMQ.Queues.LINEA_NUEVA)));
+        } catch (RuleBusinessException e) {
+            throw new DataRuleException(e.getMessage());
+        } catch (BusinessException e) {
+            throw new DataErrorException(e.getMessage());
+        }
+    }
+
+    private void crearMensajeEnColaDePortabilidad(AbonadosCCDTO abonado, String idCustomer, String idOrder)
+            throws DataErrorException, DataRuleException {
+        Map<String, Object> valuesForMessage = new HashMap<>();
+        valuesForMessage.put(ConstantesMQ.AttributesJSON.REFRENCIA, idCustomer);
+        valuesForMessage.put(ConstantesMQ.AttributesJSON.ICCID, abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_ICCID));
+        valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_ABONADO, abonado.getId());
+        valuesForMessage.put(ConstantesMQ.AttributesJSON.ID, idOrder);
+        valuesForMessage.put(ConstantesMQ.AttributesJSON.PHONE, abonado.getTxtTerminal());
+        try {
+            messageMQService.create(
+                    new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage), new QueueMQDTO(ConstantesMQ.Queues.LINEA_PORTABILIDAD)));
+        } catch (RuleBusinessException e) {
+            throw new DataRuleException(e.getMessage());
+        } catch (BusinessException e) {
+            throw new DataErrorException(e.getMessage());
+        }
+    }
+
+    protected String addCustomer(ClienteCCDTO customer) throws DataRuleException, DataErrorException {
+        return addCustomer(customer, Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID);
+    }
+
+    protected String addCustomer(ClienteCCDTO customer, long atributoCustomerExternalId) throws DataRuleException, DataErrorException {
+
+        String idCustomer = null;
+
+        if (customer.getAtributos() == null) {
+            customer.setAtributos(clienteAtributoCCService.find(new ClienteAtributoCCDTO(new ClienteCCDTO(customer.getId()))));
+        }
+
+        Optional<ClienteAtributoCCDTO> attribute = customer.getAttribute(atributoCustomerExternalId);
+
+        if (attribute.isPresent()) {
+            idCustomer = attribute.get().getValue();
+        } else {
+
+            Optional<String> locatedExternalId = servicePhoneConnector.getCustomerId(customer);
+            if (locatedExternalId.isPresent()) {
+                idCustomer = locatedExternalId.get();
+            } else {
+                idCustomer = servicePhoneConnector.createCustomer(customer);
+            }
+
+            ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(customer);
+            attrCustomerExternalId.setAtributo(new AtributosDTO(atributoCustomerExternalId));
+            attrCustomerExternalId.setValue(idCustomer);
+            clienteAtributoCCService.persistir(attrCustomerExternalId);
+            customer.addAtribute(attrCustomerExternalId);
+        }
+
+        return idCustomer;
+    }
+
+    private boolean procesoEnCurso(AbonadosCCDTO abonado) {
+        if (!abonado.getAttributeMap().containsKey(Constantes.Atributos.Telefonia.ESTADO_PROCESO)
+                || abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.ESTADO_PROCESO) == null)
+            return false;
+
+        return abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.ESTADO_PROCESO).equals(ConstantesMQ.Messages.EN_CURSO);
+    }
+}

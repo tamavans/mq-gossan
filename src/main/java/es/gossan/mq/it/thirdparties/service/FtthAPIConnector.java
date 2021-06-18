@@ -1,0 +1,25 @@
+package es.gossan.mq.it.thirdparties.service;
+
+import java.util.List;
+import java.util.Optional;
+
+import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
+import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
+import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
+import es.gossan.mq.it.data.exception.DataErrorException;
+import es.gossan.mq.it.thirdparties.model.FtthInfo;
+
+public interface FtthAPIConnector {
+
+    Optional<String> getCustomerId(ClienteCCDTO cliente) throws DataErrorException;
+
+    boolean existsCustomer(ClienteCCDTO cliente) throws DataErrorException;
+
+    String createCustomer(ClienteCCDTO cliente) throws DataErrorException;
+
+    boolean hasContractableServices(List<AbonadoServicioCCDTO> serviciosContratados) throws DataErrorException;
+
+    Optional<FtthInfo> statusService(FtthInfo filter) throws DataErrorException;
+
+    Optional<String> createSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
+}

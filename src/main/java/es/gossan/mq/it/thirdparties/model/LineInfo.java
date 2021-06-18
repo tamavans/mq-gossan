@@ -1,0 +1,77 @@
+package es.gossan.mq.it.thirdparties.model;
+
+import java.time.LocalDate;
+
+public class LineInfo {
+
+    public enum Status {
+        ACTIVE, IN_PROGRESS, REJECTED, LOW
+    };
+
+    private String id;
+    private String customerId;
+
+    private String phone;
+    private String iccid;
+
+    private Status status;
+
+    private LocalDate portDate;
+
+    public LocalDate getPortDate() {
+        return portDate;
+    }
+
+    public void setPortDate(LocalDate portDate) {
+        this.portDate = portDate;
+    }
+
+    public LineInfo() {
+    }
+
+    public LineInfo(Status status, String phone) {
+        this.status = status;
+        this.phone = phone;
+    }
+
+    public Status getStatus() {
+        return status;
+    }
+
+    public void setStatus(Status status) {
+        this.status = status;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public String getCustomerId() {
+        return customerId;
+    }
+
+    public void setCustomerId(String customerId) {
+        this.customerId = customerId;
+    }
+
+    public String getIccid() {
+        return iccid;
+    }
+
+    public void setIccid(String iccid) {
+        this.iccid = iccid;
+    }
+
+}

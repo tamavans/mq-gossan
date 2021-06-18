@@ -1,0 +1,117 @@
+package es.gossan.mq.it.thirdparties.listeners;
+
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+
+import org.apache.commons.lang3.StringUtils;
+import org.apache.log4j.LogManager;
+import org.apache.log4j.Logger;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import es.gossan.common.dto.app.cc.abonados.AbonadoAtributoCCDTO;
+import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
+import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
+import es.gossan.common.dto.mq.ConstantesMQ;
+import es.gossan.common.dto.mq.MessageMQDTO;
+import es.gossan.common.dto.mq.QueueMQDTO;
+import es.gossan.common.utils.Constantes;
+import es.gossan.mq.app.error.ErrorMQBuilder;
+import es.gossan.mq.app.error.ErrorMQDTO;
+import es.gossan.mq.app.service.MessageMQService;
+import es.gossan.mq.core.ActionListener;
+import es.gossan.mq.core.MessageTransform;
+import es.gossan.mq.it.data.cc.AbonadosAtributosCCService;
+import es.gossan.mq.it.data.exception.DataErrorException;
+import es.gossan.mq.it.data.exception.DataRuleException;
+import es.gossan.mq.it.thirdparties.actions.PostCreateLineAbonadoAction;
+import es.gossan.mq.it.thirdparties.model.LineInfo;
+import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
+
+public class ListenerAltaLineaNueva implements ActionListener {
+
+    private static final Logger LOGGER = LogManager.getLogger(ListenerAltaLineaNueva.class);
+
+    @Autowired
+    private MessageMQService messageMQService;
+    @Autowired
+    private AbonadosAtributosCCService abonadosAtributosCCService;
+
+    private PhoneAPIConnector servicePhoneConnector;
+    private PostCreateLineAbonadoAction postCreateLineAbonadoAction;
+
+    public ListenerAltaLineaNueva(PhoneAPIConnector servicePhoneConnector, PostCreateLineAbonadoAction postCreateLineAbonadoAction) {
+        this.servicePhoneConnector = servicePhoneConnector;
+        this.postCreateLineAbonadoAction = postCreateLineAbonadoAction;
+    }
+
+    @Override
+    public ErrorMQDTO doAction(MessageMQDTO message) {
+        ErrorMQDTO error = null;
+
+        Map<String, ?> values = MessageTransform.instance.toMap(message);
+
+        Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
+        String idOrden = ((String) values.get(ConstantesMQ.AttributesJSON.ID));
+        String iccid = ((String) values.get(ConstantesMQ.AttributesJSON.ICCID));
+        String idCustomer = ((String) values.get(ConstantesMQ.AttributesJSON.REFRENCIA));
+
+        try {
+            LineInfo lineToSearch = new LineInfo();
+            lineToSearch.setId(idOrden);
+            lineToSearch.setIccid(iccid);
+            lineToSearch.setCustomerId(idCustomer);
+            Optional<LineInfo> lineInfo = servicePhoneConnector.statusLine(lineToSearch);
+
+            if (lineInfo.isPresent()) {
+                if (StringUtils.isNotBlank(lineInfo.get().getId()))
+                    idOrden = lineInfo.get().getId();
+
+                if (lineInfo.get().getStatus().equals(LineInfo.Status.ACTIVE)) {
+
+                    AbonadosCCDTO abonado = new AbonadosCCDTO(codAbonado);
+                    abonado.setTxtTerminal(lineInfo.get().getPhone());
+                    abonado.setFechaOperacion(new Date());
+
+                    postCreateLineAbonadoAction.configure(abonado);
+
+                    actualizarAtributoEstadoTelefonia(abonado);
+
+                    return error;
+                }
+            }
+
+        } catch (Exception ex) {
+            LOGGER.error(ex.getMessage(), ex);
+            error = ErrorMQBuilder.create.from(this.getClass(), ex);
+        }
+
+        relanzarMensaje(codAbonado, idOrden, iccid, idCustomer);
+
+        return error;
+    }
+
+    private void actualizarAtributoEstadoTelefonia(AbonadosCCDTO abonado) throws DataErrorException, DataRuleException {
+        AbonadoAtributoCCDTO atributoEnCurso = new AbonadoAtributoCCDTO(abonado,
+                new AtributosDTO(Constantes.Atributos.Telefonia.ESTADO_PROCESO));
+        atributoEnCurso.setName(ConstantesMQ.Messages.ALTA_LINEA_FINALIZADA);
+        abonadosAtributosCCService.persistir(atributoEnCurso);
+    }
+
+    private void relanzarMensaje(Long codAbonado, String idOrden, String iccid, String idCustomer) {
+        try {
+            Map<String, Object> valuesForMessage = new HashMap<>();
+            valuesForMessage.put(ConstantesMQ.AttributesJSON.REFRENCIA, idCustomer);
+            valuesForMessage.put(ConstantesMQ.AttributesJSON.ICCID, iccid);
+            valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_ABONADO, codAbonado);
+            valuesForMessage.put(ConstantesMQ.AttributesJSON.ID, idOrden);
+
+            messageMQService.create(
+                    new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage), new QueueMQDTO(ConstantesMQ.Queues.LINEA_NUEVA)));
+        } catch (Exception ex) {
+            LOGGER.error(ex.getMessage(), ex);
+        }
+    }
+
+}
