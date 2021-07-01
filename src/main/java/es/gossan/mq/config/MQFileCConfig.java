@@ -163,6 +163,9 @@ public class MQFileCConfig {
         CloseableHttpClient httpClient = HttpClients.custom().setSSLSocketFactory(sslsf).setConnectionManager(connectionManager).build();
 
         HttpComponentsClientHttpRequestFactory requestFactory = new HttpComponentsClientHttpRequestFactory(httpClient);
+        requestFactory.setConnectionRequestTimeout(600 * 1000); // 10 Minutos
+        requestFactory.setConnectTimeout(600 * 1000); // 10 Minutos
+        requestFactory.setReadTimeout(600 * 1000); // 10 Minutos
 
         RestTemplate restTemplate = new RestTemplate(requestFactory);
 
