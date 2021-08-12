@@ -3,6 +3,7 @@ package es.gossan.mq.it.thirdparties.atenea.factory;
 import java.util.Optional;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
@@ -20,7 +21,10 @@ import es.gossan.mq.it.thirdparties.atenea.connector.AteneaConnectorImpl;
 
 @Component("ateneaFactory")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
+
 public class AteneaFactoryImpl implements AteneaFactory {
+
+    private static final Logger LOGGER = Logger.getLogger(AteneaFactoryImpl.class);
 
     @Autowired
     private GSParamService paramService;
@@ -59,9 +63,15 @@ public class AteneaFactoryImpl implements AteneaFactory {
             authData.setClientSecret(paramService.find(FinalParamGSEnum.ATENEA_AUTH_CLI_SECRET.getKey() + suffix).get().getValor());
             authData.setScope(paramService.find(FinalParamGSEnum.ATENEA_AUTH_SCOPE.getKey() + suffix).get().getValor());
 
-            AteneaServiceFactory ateneaFactory = new AteneaServiceFactoryImpl(urlService.get().getValor(), authData, true);
+            return new AteneaServiceFactoryImpl(urlService.get().getValor(), authData, Optional.of(new es.gossan.it.connection.ConnectionLogger() {
 
-            return ateneaFactory;
+                private final String profile = authData.getUsername();
+
+                @Override
+                public void log(String message) {
+                    LOGGER.info(String.format("[%s]: %s", profile, message));
+                }
+            }));
         }
         return null;
     }
