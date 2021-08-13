@@ -31,22 +31,37 @@ class AltaFtthNuevaImpl implements AltaFtthNueva {
         // Por defecto no hacemos nada
     }
 
+    private void crearAtributo(AbonadosCCDTO abonado, long codAtributo, String value) throws DataRuleException, DataErrorException {
+        AbonadoAtributoCCDTO abonadoAtributo = new AbonadoAtributoCCDTO(abonado, new AtributosDTO(codAtributo));
+        abonadoAtributo.setName(value);
+        abonadosAtributosCCService.persistir(abonadoAtributo);
+        abonado.getAttributeMap().put(codAtributo, value);
+    }
+
     private void crearAtributoEstado(AbonadosCCDTO abonado, String estado) throws DataErrorException, DataRuleException {
-        AbonadoAtributoCCDTO attrStatus = new AbonadoAtributoCCDTO(abonado, new AtributosDTO(Constantes.Atributos.Telefonia.ESTADO_PROCESO));
-        attrStatus.setName(StringUtils.substring(estado, 0, 100));
-        abonadosAtributosCCService.persistir(attrStatus);
+        crearAtributo(abonado, Constantes.Atributos.Telefonia.ESTADO_PROCESO, StringUtils.substring(estado, 0, 100));
+    }
+
+    private void crearAtributoExternalServiceId(AbonadosCCDTO abonado, String externalServiceId) throws DataErrorException, DataRuleException {
+        crearAtributo(abonado, Constantes.Atributos.Ftth.SERVICE_EXTERNAL_ID, externalServiceId);
     }
 
     @Override
     public Optional<String> crear(FtthAPIConnector serviceFtthConnector, ClienteCCDTO cliente, AbonadosCCDTO abonado)
             throws DataRuleException, DataErrorException {
 
-        Optional<String> idOrden = Optional.empty();
+        Optional<String> referencia = Optional.empty();
 
         validarAltaNueva(abonado);
 
         try {
-            idOrden = serviceFtthConnector.createSuscription(cliente, abonado);
+            referencia = serviceFtthConnector.createSuscription(cliente, abonado);
+
+            if (!referencia.isPresent()) {
+                throw new DataErrorException("Referencia alta de servicio no presente");
+            }
+
+            crearAtributoExternalServiceId(abonado, referencia.get());
             crearAtributoEstado(abonado, ConstantesMQ.Messages.EN_CURSO);
         } catch (DataRuleException e) {
             crearAtributoEstado(abonado, "Error " + ExtractMessageException.messages(e));
@@ -56,7 +71,7 @@ class AltaFtthNuevaImpl implements AltaFtthNueva {
             throw e;
         }
 
-        return idOrden;
+        return referencia;
     }
 
 }

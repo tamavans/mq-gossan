@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.log4j.LogManager;
 import org.apache.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,7 +57,7 @@ public class ListenerAltaFtthAbonado implements ActionListener {
 
     protected FtthAPIConnector serviceFtthConnector;
     protected AbonadoServiceLocator abonadoServiceLocator;
-    private AltaFtthNueva altaNueva;
+    protected AltaFtthNueva altaNueva;
 
     public ListenerAltaFtthAbonado(FtthAPIConnector serviceFtthonnector, AbonadoServiceLocator abonadoServiceLocator, AltaFtthNueva altaNueva) {
         this.serviceFtthConnector = serviceFtthonnector;
@@ -73,16 +74,16 @@ public class ListenerAltaFtthAbonado implements ActionListener {
 
             Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
 
-            AbonadosCCDTO abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
+            AbonadosCCDTO abonado = abonadosCCService.findById(new AbonadosCCDTO(codAbonado));
 
             if (abonado != null) {
 
                 configureAttributesAbonado(abonado);
                 configureDireccionAbonado(abonado);
 
-                if (!existsService(abonado)) {
+                if (validate(abonado)) {
 
-                    List<AbonadoServicioCCDTO> serviciosContratados = abonadoServiceLocator.acquireServices(abonado);
+                    List<AbonadoServicioCCDTO> serviciosContratados = searchServiciosContratados(abonado);
 
                     if (serviciosContratados != null //
                             && !serviciosContratados.isEmpty() //
@@ -95,8 +96,12 @@ public class ListenerAltaFtthAbonado implements ActionListener {
                         abonado.setCliente(cliente);
                         abonado.setServicios(serviciosContratados);
 
+                        // El cliente dependiendo del proveedor puede ser el propio cliente o el abonado
                         addCustomer(cliente);
-                        addService(cliente, abonado);
+                        addCustomer(abonado);
+
+                        altaNueva.crear(serviceFtthConnector, cliente, abonado);
+
                         crearMensajeEnColaDeAlta(abonado);
                     }
                 }
@@ -110,6 +115,20 @@ public class ListenerAltaFtthAbonado implements ActionListener {
         }
 
         return error;
+    }
+
+    private List<AbonadoServicioCCDTO> searchServiciosContratados(AbonadosCCDTO abonado) throws DataErrorException {
+        List<AbonadoServicioCCDTO> serviciosContratados = abonadoServiceLocator.acquireServices(abonado);
+
+        /*
+         * Asocio a todos los servicios contratado el abonado, en alguna ocasión es necesario tener información sobre el abonado al operar con los
+         * servicios contratado.
+         */
+        for (AbonadoServicioCCDTO abonadoServicioLoop : serviciosContratados) {
+            abonadoServicioLoop.setAbonado(abonado);
+        }
+
+        return serviciosContratados;
     }
 
     private void configureDireccionAbonado(AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
@@ -130,7 +149,7 @@ public class ListenerAltaFtthAbonado implements ActionListener {
         }
     }
 
-    private void crearMensajeEnColaDeAlta(AbonadosCCDTO abonado) throws DataErrorException, DataRuleException {
+    protected void crearMensajeEnColaDeAlta(AbonadosCCDTO abonado) throws DataErrorException, DataRuleException {
         Map<String, Object> valuesForMessage = new HashMap<>();
 
         valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_ABONADO, abonado.getId());
@@ -163,7 +182,7 @@ public class ListenerAltaFtthAbonado implements ActionListener {
                 customerId = serviceFtthConnector.createCustomer(cliente);
             }
 
-            if (org.apache.commons.lang3.StringUtils.isNoneBlank(customerId)) {
+            if (StringUtils.isNoneBlank(customerId)) {
                 ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(cliente);
                 attrCustomerExternalId.setAtributo(new AtributosDTO(atributoCustomerExternalId));
                 attrCustomerExternalId.setValue(customerId);
@@ -173,30 +192,34 @@ public class ListenerAltaFtthAbonado implements ActionListener {
         }
     }
 
-    private boolean existsService(AbonadosCCDTO abonado) {
-        return abonado.getAttributeMap().containsKey(Constantes.Atributos.Ftth.SERVICE_EXTERNAL_ID);
+    protected void addCustomer(AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
+        addCustomer(abonado, Constantes.Atributos.Ftth.CUSTOMER_EXTERNAL_ID);
     }
 
-    protected String addService(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
-        return addService(cliente, abonado, Constantes.Atributos.Ftth.SERVICE_EXTERNAL_ID);
-    }
+    protected void addCustomer(AbonadosCCDTO abonado, long atributoCustomerExternalId) throws DataRuleException, DataErrorException {
+        String customerId = null;
 
-    protected String addService(ClienteCCDTO cliente, AbonadosCCDTO abonado, long atributoServiceExternalId)
-            throws DataRuleException, DataErrorException {
+        if (abonado.getAttributeMap().get(atributoCustomerExternalId) == null) {
 
-        Optional<String> referencia = altaNueva.crear(serviceFtthConnector, cliente, abonado);
+            Optional<String> optionalCustomerId = serviceFtthConnector.getCustomerId(abonado);
 
-        if (referencia.isPresent()) {
+            if (optionalCustomerId.isPresent()) {
+                customerId = optionalCustomerId.get();
+            } else {
+                customerId = serviceFtthConnector.createCustomer(abonado);
+            }
 
-            AbonadoAtributoCCDTO attrCustomerExternalId = new AbonadoAtributoCCDTO(abonado);
-            attrCustomerExternalId.setAtributo(new AtributosDTO(atributoServiceExternalId));
-            attrCustomerExternalId.setValue(referencia.get());
-            abonadosAtributosCCService.persistir(attrCustomerExternalId);
-            abonado.getAttributeMap().put(atributoServiceExternalId, referencia.get());
-
-            return referencia.get();
-        } else {
-            throw new DataErrorException("Referencia no presente");
+            if (StringUtils.isNoneBlank(customerId)) {
+                AbonadoAtributoCCDTO attrCustomerExternalId = new AbonadoAtributoCCDTO(abonado);
+                attrCustomerExternalId.setAtributo(new AtributosDTO(atributoCustomerExternalId));
+                attrCustomerExternalId.setValue(customerId);
+                abonadosAtributosCCService.persistir(attrCustomerExternalId);
+                abonado.getAttributeMap().put(atributoCustomerExternalId, customerId);
+            }
         }
+    }
+
+    protected boolean validate(AbonadosCCDTO abonado) throws DataRuleException {
+        return !abonado.getAttributeMap().containsKey(Constantes.Atributos.Ftth.SERVICE_EXTERNAL_ID);
     }
 }

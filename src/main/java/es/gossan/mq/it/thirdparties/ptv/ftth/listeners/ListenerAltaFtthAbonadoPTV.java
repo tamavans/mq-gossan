@@ -6,6 +6,9 @@ import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
+import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
+import es.gossan.mq.it.data.exception.DataErrorException;
+import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
 import es.gossan.mq.it.thirdparties.actions.ftth.AltaFtthNueva;
 import es.gossan.mq.it.thirdparties.listeners.ftth.ListenerAltaFtthAbonado;
@@ -25,5 +28,10 @@ public class ListenerAltaFtthAbonadoPTV extends ListenerAltaFtthAbonado {
             AltaFtthNueva altaFtthNueva) {
 
         super(ftthAPIConnector, abonadoServiceLocator, altaFtthNueva);
+    }
+
+    @Override
+    protected void addCustomer(AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
+        // No hacemos nada, el PTV el customer es el cliente
     }
 }

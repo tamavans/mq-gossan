@@ -13,7 +13,7 @@ public class BasicMQTest {
 
     @BeforeAll
     public static void setup() {
-        System.setProperty("GOSSAN_HOME", "file:/Users/gossan/app/resources/");
+        System.setProperty("GOSSAN_HOME", "file:/home/gossan/resources/");
     }
 
     @BeforeEach

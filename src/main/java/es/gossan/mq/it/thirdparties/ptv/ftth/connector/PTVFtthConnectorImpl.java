@@ -203,4 +203,19 @@ public class PTVFtthConnectorImpl implements FtthAPIConnector {
             throw new DataErrorException("Direccion sin covertura");
         }
     }
+
+    @Override
+    public Optional<String> getCustomerId(AbonadosCCDTO abonado) throws DataErrorException {
+        return Optional.empty();
+    }
+
+    @Override
+    public boolean existsCustomer(AbonadosCCDTO abonado) throws DataErrorException {
+        return false;
+    }
+
+    @Override
+    public String createCustomer(AbonadosCCDTO abonado) throws DataErrorException {
+        return StringUtils.EMPTY;
+    }
 }

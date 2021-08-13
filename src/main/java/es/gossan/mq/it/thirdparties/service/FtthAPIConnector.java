@@ -17,6 +17,12 @@ public interface FtthAPIConnector {
 
     String createCustomer(ClienteCCDTO cliente) throws DataErrorException;
 
+    Optional<String> getCustomerId(AbonadosCCDTO abonado) throws DataErrorException;
+
+    boolean existsCustomer(AbonadosCCDTO abonado) throws DataErrorException;
+
+    String createCustomer(AbonadosCCDTO abonado) throws DataErrorException;
+
     boolean hasContractableServices(List<AbonadoServicioCCDTO> serviciosContratados) throws DataErrorException;
 
     Optional<FtthInfo> statusService(FtthInfo filter) throws DataErrorException;

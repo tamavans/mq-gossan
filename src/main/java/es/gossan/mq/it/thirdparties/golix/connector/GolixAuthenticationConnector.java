@@ -7,4 +7,6 @@ public interface GolixAuthenticationConnector {
     String login() throws DataErrorException;
 
     String getUrl();
+
+    String getPerfil();
 }
