@@ -10,7 +10,7 @@ import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
-import es.gossan.common.dto.app.pr.PaqueteServicioGolixPRDTO;
+import es.gossan.common.dto.app.pr.ServicioGolixPRDTO;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.data.pr.PaqueteServicioGolixPRService;
@@ -23,20 +23,16 @@ class ServiciosContratablesGolixImpl implements ServiciosContratablesGolix {
     private PaqueteServicioGolixPRService paqueteServicioGolixPRService;
 
     @Override
-    public Map<Long, Map<Long, List<PaqueteServicioGolixPRDTO>>> serviciosDisponibles() throws DataRuleException, DataErrorException {
-        Map<Long, Map<Long, List<PaqueteServicioGolixPRDTO>>> map = new HashMap<>();
-        List<PaqueteServicioGolixPRDTO> list = paqueteServicioGolixPRService.findAll();
+    public Map<Long, List<ServicioGolixPRDTO>> serviciosDisponibles() throws DataRuleException, DataErrorException {
+        Map<Long, List<ServicioGolixPRDTO>> map = new HashMap<>();
+        List<ServicioGolixPRDTO> list = paqueteServicioGolixPRService.findAll();
         if (list != null && !list.isEmpty()) {
-            for (PaqueteServicioGolixPRDTO paqueteServicioGolix : list) {
-                if (!map.containsKey(paqueteServicioGolix.getPaquete().getId())) {
-                    map.put(paqueteServicioGolix.getPaquete().getId(), new HashMap<>());
+            for (ServicioGolixPRDTO paqueteServicioGolix : list) {
+                if (!map.containsKey(paqueteServicioGolix.getServicio().getId())) {
+                    map.put(paqueteServicioGolix.getServicio().getId(), new ArrayList<>());
                 }
 
-                if (!map.get(paqueteServicioGolix.getPaquete().getId()).containsKey(paqueteServicioGolix.getServicio().getId())) {
-                    map.get(paqueteServicioGolix.getPaquete().getId()).put(paqueteServicioGolix.getServicio().getId(), new ArrayList<>());
-                }
-
-                map.get(paqueteServicioGolix.getPaquete().getId()).get(paqueteServicioGolix.getServicio().getId()).add(paqueteServicioGolix);
+                map.get(paqueteServicioGolix.getServicio().getId()).add(paqueteServicioGolix);
             }
         }
         return map;

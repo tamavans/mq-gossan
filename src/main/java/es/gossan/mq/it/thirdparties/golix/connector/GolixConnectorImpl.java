@@ -9,7 +9,7 @@ import org.apache.commons.lang3.StringUtils;
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
-import es.gossan.common.dto.app.pr.PaqueteServicioGolixPRDTO;
+import es.gossan.common.dto.app.pr.ServicioGolixPRDTO;
 import es.gossan.it.golix.client.ApiException;
 import es.gossan.it.golix.client.api.ControllerRestClienteApi;
 import es.gossan.it.golix.client.api.ControllerRestOrquestadorApi;
@@ -133,15 +133,14 @@ public class GolixConnectorImpl implements FtthAPIConnector {
 
     @Override
     public boolean hasContractableServices(List<AbonadoServicioCCDTO> serviciosContratados) throws DataErrorException {
-        Map<Long, Map<Long, List<PaqueteServicioGolixPRDTO>>> serviciosDisponibles = null;
+        Map<Long, List<ServicioGolixPRDTO>> serviciosDisponibles = null;
         try {
             serviciosDisponibles = serviciosContratables.serviciosDisponibles();
         } catch (DataRuleException e) {
             throw new DataErrorException(e);
         }
         for (AbonadoServicioCCDTO servicio : serviciosContratados) {
-            if (serviciosDisponibles.containsKey(servicio.getAbonado().getPaquete().getId())
-                    && serviciosDisponibles.get(servicio.getAbonado().getPaquete().getId()).containsKey(servicio.getServicio().getId()))
+            if (serviciosDisponibles.containsKey(servicio.getServicio().getId()))
                 return true;
         }
         return false;
@@ -187,14 +186,7 @@ public class GolixConnectorImpl implements FtthAPIConnector {
     }
 
     private Optional<TemplateConfig> searchTemplate(AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
-
-        Map<Long, Map<Long, List<PaqueteServicioGolixPRDTO>>> paqueteServiciosDisponibles = serviciosContratables.serviciosDisponibles();
-        Map<Long, List<PaqueteServicioGolixPRDTO>> serviciosDisponibles;
-
-        if (paqueteServiciosDisponibles.containsKey(abonado.getPaquete().getId()))
-            serviciosDisponibles = paqueteServiciosDisponibles.get(abonado.getPaquete().getId());
-        else
-            return Optional.empty();
+        Map<Long, List<ServicioGolixPRDTO>> serviciosDisponibles = serviciosContratables.serviciosDisponibles();
 
         for (AbonadoServicioCCDTO servicioContratado : abonado.getServicios()) {
             if (serviciosDisponibles.containsKey(servicioContratado.getServicio().getId())) {
