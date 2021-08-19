@@ -13,19 +13,19 @@ import org.springframework.stereotype.Component;
 import es.gossan.common.dto.app.pr.ServicioGolixPRDTO;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
-import es.gossan.mq.it.data.pr.PaqueteServicioGolixPRService;
+import es.gossan.mq.it.data.pr.ServicioGolixPRService;
 
 @Component("serviciosContratablesGolix")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 class ServiciosContratablesGolixImpl implements ServiciosContratablesGolix {
 
     @Autowired
-    private PaqueteServicioGolixPRService paqueteServicioGolixPRService;
+    private ServicioGolixPRService servicioGolixPRService;
 
     @Override
     public Map<Long, List<ServicioGolixPRDTO>> serviciosDisponibles() throws DataRuleException, DataErrorException {
         Map<Long, List<ServicioGolixPRDTO>> map = new HashMap<>();
-        List<ServicioGolixPRDTO> list = paqueteServicioGolixPRService.findAll();
+        List<ServicioGolixPRDTO> list = servicioGolixPRService.findAll();
         if (list != null && !list.isEmpty()) {
             for (ServicioGolixPRDTO paqueteServicioGolix : list) {
                 if (!map.containsKey(paqueteServicioGolix.getServicio().getId())) {

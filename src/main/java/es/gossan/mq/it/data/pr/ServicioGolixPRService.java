@@ -8,16 +8,16 @@ import es.gossan.common.dto.app.pr.ServicioGolixPRDTO;
 import es.gossan.common.utils.BEURI;
 import es.gossan.mq.it.data.AdapterBeGossanRestService;
 
-@Service("paqueteServicioGolixPRService")
+@Service("servicioGolixPRService")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
-public class PaqueteServicioGolixPRService extends AdapterBeGossanRestService<ServicioGolixPRDTO> {
+public class ServicioGolixPRService extends AdapterBeGossanRestService<ServicioGolixPRDTO> {
 
     /**
      * 
      */
     private static final long serialVersionUID = -5109646720364412929L;
 
-    public PaqueteServicioGolixPRService() {
+    public ServicioGolixPRService() {
         super(BEURI.PR.CONTROLLER_PR_SERVICIO_GOLIX, ServicioGolixPRDTO.class, ServicioGolixPRDTO[].class);
     }
 
