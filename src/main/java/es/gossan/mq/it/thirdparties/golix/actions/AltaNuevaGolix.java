@@ -40,7 +40,7 @@ class AltaNuevaGolix implements AltaFtthNueva {
 
         Optional<String> referencia = serviceFtthConnector.createSuscription(cliente, abonado);
 
-        abonado.getAbonadoGolix().setProcessStatus(GolixStatusEnum.RESERVATION_MADE.getValue());
+        abonado.getAbonadoGolix().setProcessStatus(GolixStatusEnum.RESERVATION_OK.getValue());
         abonadosCCService.modify(abonado);
 
         return referencia;
