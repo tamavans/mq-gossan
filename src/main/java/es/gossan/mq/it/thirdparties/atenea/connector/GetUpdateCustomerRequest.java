@@ -14,7 +14,7 @@ public enum GetUpdateCustomerRequest {
         UpdateCustomer updateCustomer = new UpdateCustomer();
 
         NewOwner owner = new NewOwner();
-        owner.setCustomerId(dto.getId());
+        owner.setCustomerId(String.valueOf(dto.getId()));
 
         owner.setDocument(dto.getTxtIndfiscal());
         owner.setDocumentType(getFiscalType(dto));
@@ -24,7 +24,7 @@ public enum GetUpdateCustomerRequest {
             owner.setType(CustomerType.EMPRESA.value());
         } else {
             owner.setName(dto.getTxtNombre());
-            owner.setFisrtName(dto.getTxtApellido());
+            owner.setFirstName(dto.getTxtApellido());
             owner.setLastName(dto.getTxtLastApellido());
             owner.setType(CustomerType.PARTICULAR.value());
         }
