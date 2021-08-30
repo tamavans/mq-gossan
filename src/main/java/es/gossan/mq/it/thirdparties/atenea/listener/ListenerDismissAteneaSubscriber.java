@@ -120,7 +120,8 @@ public class ListenerDismissAteneaSubscriber implements ActionListener {
 
                 if (subscriber.getCodAbonadoPadre() != null) {
                     AbonadosCCDTO father = abonadosCCService.getMinimalById(new AbonadosCCDTO(subscriber.getCodAbonadoPadre()));
-                    if (father.getFecBaja() != null && UtilsEnum.instance.compararFechas(father.getFecBaja(), subscriber.getFecBaja()) <= 0) {
+                    if (esLineaCompartidaPrincipal(father) && father.getFecBaja() != null
+                            && UtilsEnum.instance.compararFechas(father.getFecBaja(), subscriber.getFecBaja()) <= 0) {
                         return false;
                     }
                 }
@@ -130,10 +131,8 @@ public class ListenerDismissAteneaSubscriber implements ActionListener {
         return false;
     }
 
-    // private void addSubscriberChild(AbonadosCCDTO fatherSubscriber) throws DataRuleException, DataErrorException {
-    // List<AbonadosCCDTO> list = abonadosCCService.getMinimalByFather(fatherSubscriber.getId());
-    // if (list != null) {
-    // fatherSubscriber.setSubscribersChild(list);
-    // }
-    // }
+    private boolean esLineaCompartidaPrincipal(AbonadosCCDTO father) {
+        return UtilsEnum.instance.esTelefonoMovil(father.getTxtTerminal());
+    }
+
 }
