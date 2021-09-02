@@ -103,7 +103,7 @@ public class PTVConnectorImpl implements PhoneAPIConnector {
 
     @Override
     public boolean existsCustomer(ClienteCCDTO customer) throws DataErrorException {
-        Optional<ClienteAtributoCCDTO> externalID = customer.getAttribute(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID);
+        Optional<ClienteAtributoCCDTO> externalID = customer.getAttribute(Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID);
 
         return (externalID.isPresent() && StringUtils.isNotBlank(externalID.get().getValue()));
     }
@@ -184,8 +184,15 @@ public class PTVConnectorImpl implements PhoneAPIConnector {
 
             Map<Long, String> attributesAbonado = abonado.getAttributeMap();
 
+            Optional<ClienteAtributoCCDTO> clienteAtributoMovilCustomerExternalId = cliente
+                    .getAttribute(Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID);
+
+            if (!clienteAtributoMovilCustomerExternalId.isPresent()) {
+                throw new DataErrorException("Falta atributo de cliente " + Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID);
+            }
+
             fileUpload(abonado, attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID),
-                    cliente.getAttribute(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID).get().getValue());
+                    clienteAtributoMovilCustomerExternalId.get().getValue());
 
             SetLineaRequest setLineaRequest = new SetLineaRequest();
 
@@ -204,7 +211,7 @@ public class PTVConnectorImpl implements PhoneAPIConnector {
 
             setLineaRequest.setPortabilidad("S");
             setLineaRequest.setSim(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID));
-            setLineaRequest.setIdsubcliente(cliente.getAttribute(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID).get().getValue());
+            setLineaRequest.setIdsubcliente(clienteAtributoMovilCustomerExternalId.get().getValue());
 
             setLineaRequest.setAntiguasim("");
             setLineaRequest.setTelefono("");
@@ -235,8 +242,15 @@ public class PTVConnectorImpl implements PhoneAPIConnector {
 
             Map<Long, String> attributesAbonado = abonado.getAttributeMap();
 
+            Optional<ClienteAtributoCCDTO> clienteAtributoMovilCustomerExternalId = cliente
+                    .getAttribute(Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID);
+
+            if (!clienteAtributoMovilCustomerExternalId.isPresent()) {
+                throw new DataErrorException("Falta atributo de cliente " + Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID);
+            }
+
             fileUpload(abonado, attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID),
-                    cliente.getAttribute(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID).get().getValue());
+                    clienteAtributoMovilCustomerExternalId.get().getValue());
 
             SetLineaRequest setLineaRequest = new SetLineaRequest();
 
@@ -255,7 +269,7 @@ public class PTVConnectorImpl implements PhoneAPIConnector {
 
             setLineaRequest.setPortabilidad("C");
             setLineaRequest.setSim(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID));
-            setLineaRequest.setIdsubcliente(cliente.getAttribute(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID).get().getValue());
+            setLineaRequest.setIdsubcliente(clienteAtributoMovilCustomerExternalId.get().getValue());
 
             setLineaRequest.setAntiguasim(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID_DONANTE));
             setLineaRequest.setTelefono(abonado.getTxtTerminal());
@@ -291,21 +305,20 @@ public class PTVConnectorImpl implements PhoneAPIConnector {
 
                     if (iGetLineasResponse.getSim().equalsIgnoreCase(filter.getIccid())) {
 
-                        if (!iGetLineasResponse.getHora().equals("0") && !iGetLineasResponse.getVentana().equals("0")) {
+                        if (iGetLineasResponse.getEstadoLinea().equalsIgnoreCase("confirmada")) {
 
-                            SimpleDateFormat sdf = new SimpleDateFormat("yyMMdd");
-                            Calendar ventana = Calendar.getInstance();
-                            ventana.setTime(sdf.parse(StringUtils.right(iGetLineasResponse.getVentana(), 6)));
-                            filter.setPortDate(
-                                    LocalDate.of(ventana.get(Calendar.YEAR), ventana.get(Calendar.MONTH), ventana.get(Calendar.DAY_OF_MONTH)));
+                            if (StringUtils.isNoneBlank(iGetLineasResponse.getVentana()) && iGetLineasResponse.getVentana().length() == 7) {
+                                SimpleDateFormat sdf = new SimpleDateFormat("yyMMdd");
+                                Calendar ventana = Calendar.getInstance();
+                                ventana.setTime(sdf.parse(StringUtils.right(iGetLineasResponse.getVentana(), 6)));
+                                filter.setPortDate(
+                                        LocalDate.of(ventana.get(Calendar.YEAR), ventana.get(Calendar.MONTH), ventana.get(Calendar.DAY_OF_MONTH)));
+                            }
 
                             filter.setPhone(iGetLineasResponse.getTelefono());
-
-                            if (iGetLineasResponse.getEstado().toLowerCase().contains("rechazada")) {
-                                filter.setStatus(LineInfo.Status.REJECTED);
-                            } else if (iGetLineasResponse.getEstadoLinea().toLowerCase().contains("confirmada")) {
-                                filter.setStatus(LineInfo.Status.ACTIVE);
-                            }
+                            filter.setStatus(LineInfo.Status.ACTIVE);
+                        } else if (iGetLineasResponse.getEstado().toLowerCase().contains("rechazada")) {
+                            filter.setStatus(LineInfo.Status.REJECTED);
                         }
 
                         break;

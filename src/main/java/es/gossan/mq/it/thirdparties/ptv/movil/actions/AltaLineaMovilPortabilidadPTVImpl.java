@@ -21,10 +21,5 @@ class AltaLineaMovilPortabilidadPTVImpl extends AltaLineaMovilPortabilidadImpl {
         if (StringUtils.isBlank(iccid)) {
             throw new DataRuleException("Falta ICCID");
         }
-
-        String iccDonante = attributes.get(Constantes.Atributos.Telefonia.MOVIL_ICCID_DONANTE);
-        if (StringUtils.isBlank(iccDonante)) {
-            throw new DataRuleException("Falta ICCID Donante");
-        }
     }
 }

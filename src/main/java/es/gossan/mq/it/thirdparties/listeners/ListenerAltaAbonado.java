@@ -108,7 +108,7 @@ public class ListenerAltaAbonado implements ActionListener {
                     }
                 }
             } else {
-                error = ErrorMQBuilder.create.from(this.getClass(), "No existe");
+                error = ErrorMQBuilder.create.from(this.getClass(), "No existe el abonado");
             }
 
         } catch (Exception ex) {

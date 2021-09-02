@@ -16,6 +16,9 @@ import org.springframework.stereotype.Component;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.cc.clientes.GestionDocumentalCCDTO;
+import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
+import es.gossan.common.dto.app.gs.param.ParamGSDTO;
+import es.gossan.common.dto.app.pr.ProvisionEnum;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.common.dto.mq.QueueMQDTO;
@@ -28,6 +31,7 @@ import es.gossan.mq.core.exceptions.RuleBusinessException;
 import es.gossan.mq.it.data.cc.GestionDocumentalCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
+import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
 import es.gossan.mq.it.thirdparties.actions.AltaLineaNueva;
 import es.gossan.mq.it.thirdparties.actions.AltaLineaPortabilidad;
@@ -42,6 +46,8 @@ public class ListenerPTVMovilAltaAbonado extends ListenerAltaAbonado {
 
     @Autowired
     private GestionDocumentalCCService gestionDocumentalCCService;
+    @Autowired
+    private GSParamService gsParamService;
 
     @Autowired
     public ListenerPTVMovilAltaAbonado(
@@ -72,25 +78,16 @@ public class ListenerPTVMovilAltaAbonado extends ListenerAltaAbonado {
 
             AbonadosCCDTO abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
 
-            if (abonado != null) {
+            if (abonado != null //
+                    && abonado.getCodProvision() != null //
+                    && abonado.getCodProvision() == ProvisionEnum.PTV_MOVIL.getValue()) {
+
                 configureAttributes(abonado);
 
                 Optional<String> iccid = abonado.getAttribute(Constantes.Atributos.Telefonia.MOVIL_ICCID);
 
-                if (iccid.isPresent()) {
-                    // Verifico si ha subido el documento para proceder con el alta/portabilidad, si no lo ha subido creo de nuevo el mensaje
-                    GestionDocumentalCCDTO gestionDocumental = new GestionDocumentalCCDTO();
-                    gestionDocumental.setTipo("PTV");
-                    gestionDocumental.setCodAbonado(codAbonado);
-
-                    List<GestionDocumentalCCDTO> listGestionDocumental = gestionDocumentalCCService.find(gestionDocumental);
-
-                    if (listGestionDocumental.isEmpty()) {
-                        error = ErrorMQBuilder.create.from(this.getClass(), "No existe el documento PTV en la gestión documental del abonado");
-                        this.relanzarMensaje(codAbonado);
-                    } else {
-                        return super.doAction(message);
-                    }
+                if (iccid.isPresent() && (error = validarSubirDocumentacion(codAbonado)) == null) {
+                    return super.doAction(message);
                 }
             }
         } catch (Exception ex) {
@@ -112,5 +109,26 @@ public class ListenerPTVMovilAltaAbonado extends ListenerAltaAbonado {
     @Override
     protected String addCustomer(ClienteCCDTO customer) throws DataRuleException, DataErrorException {
         return super.addCustomer(customer, Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID);
+    }
+
+    private ErrorMQDTO validarSubirDocumentacion(long codAbonado)
+            throws DataErrorException, RuleBusinessException, BusinessException, DataRuleException {
+
+        Optional<ParamGSDTO> param = gsParamService.find(FinalParamGSEnum.MQ_PTV_MOVIL_SUBIR_DOCUMENTACION);
+        if (param.isPresent() && param.get().getValor().equals("1")) {
+            // Verifico si ha subido el documento para proceder con el alta/portabilidad, si no lo ha subido creo de nuevo el mensaje
+            GestionDocumentalCCDTO gestionDocumental = new GestionDocumentalCCDTO();
+            gestionDocumental.setTipo("PTV");
+            gestionDocumental.setCodAbonado(codAbonado);
+
+            List<GestionDocumentalCCDTO> listGestionDocumental = gestionDocumentalCCService.find(gestionDocumental);
+
+            if (listGestionDocumental.isEmpty()) {
+                relanzarMensaje(codAbonado);
+                return ErrorMQBuilder.create.from(this.getClass(), "No existe el documento PTV en la gestión documental del abonado");
+            }
+        }
+
+        return null;
     }
 }
