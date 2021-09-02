@@ -28,4 +28,8 @@ public interface FtthAPIConnector {
     Optional<FtthInfo> statusService(FtthInfo filter) throws DataErrorException;
 
     Optional<String> createSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
+
+    boolean existsSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
+
+    Optional<String> updateSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
 }

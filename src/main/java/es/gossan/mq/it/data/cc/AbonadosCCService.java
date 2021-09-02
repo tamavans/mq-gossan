@@ -21,4 +21,6 @@ public interface AbonadosCCService extends BeGossanBasicService<AbonadosCCDTO> {
     List<AbonadosCCDTO> findBasic(AbonadosCCDTO criteria) throws DataRuleException, DataErrorException;
 
     AbonadosCCDTO findByIdWithDependencies(AbonadosCCDTO dto) throws DataRuleException, DataErrorException;
+
+    List<AbonadosCCDTO> getChilds(AbonadosCCDTO dto) throws DataRuleException, DataErrorException;
 }

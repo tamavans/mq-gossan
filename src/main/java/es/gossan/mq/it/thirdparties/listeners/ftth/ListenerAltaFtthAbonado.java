@@ -35,7 +35,6 @@ import es.gossan.mq.it.data.cc.DireccionGEService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
-import es.gossan.mq.it.thirdparties.actions.ftth.AltaFtthNueva;
 import es.gossan.mq.it.thirdparties.service.FtthAPIConnector;
 
 public class ListenerAltaFtthAbonado implements ActionListener {
@@ -51,18 +50,16 @@ public class ListenerAltaFtthAbonado implements ActionListener {
     @Autowired
     private ClienteAtributoCCService clienteAtributoCCService;
     @Autowired
-    private AbonadosAtributosCCService abonadosAtributosCCService;
+    protected AbonadosAtributosCCService abonadosAtributosCCService;
     @Autowired
     private DireccionGEService direccionGEService;
 
     protected FtthAPIConnector serviceFtthConnector;
     protected AbonadoServiceLocator abonadoServiceLocator;
-    protected AltaFtthNueva altaNueva;
 
-    public ListenerAltaFtthAbonado(FtthAPIConnector serviceFtthonnector, AbonadoServiceLocator abonadoServiceLocator, AltaFtthNueva altaNueva) {
+    public ListenerAltaFtthAbonado(FtthAPIConnector serviceFtthonnector, AbonadoServiceLocator abonadoServiceLocator) {
         this.serviceFtthConnector = serviceFtthonnector;
         this.abonadoServiceLocator = abonadoServiceLocator;
-        this.altaNueva = altaNueva;
     }
 
     @Override
@@ -100,7 +97,11 @@ public class ListenerAltaFtthAbonado implements ActionListener {
                         addCustomer(cliente);
                         addCustomer(abonado);
 
-                        altaNueva.crear(serviceFtthConnector, cliente, abonado);
+                        if (serviceFtthConnector.existsSuscription(cliente, abonado)) {
+                            updateSuscription(cliente, abonado);
+                        } else {
+                            addSuscription(cliente, abonado);
+                        }
 
                         crearMensajeEnColaDeAlta(abonado);
                     }
@@ -115,6 +116,14 @@ public class ListenerAltaFtthAbonado implements ActionListener {
         }
 
         return error;
+    }
+
+    protected Optional<String> addSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
+        return serviceFtthConnector.createSuscription(cliente, abonado);
+    }
+
+    protected Optional<String> updateSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
+        return serviceFtthConnector.updateSuscription(cliente, abonado);
     }
 
     private List<AbonadoServicioCCDTO> searchServiciosContratados(AbonadosCCDTO abonado) throws DataErrorException {

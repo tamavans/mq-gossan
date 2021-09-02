@@ -1,6 +1,5 @@
 package es.gossan.mq.it.thirdparties.golix.actions;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,16 +22,12 @@ class ServiciosContratablesGolixImpl implements ServiciosContratablesGolix {
     private ServicioGolixPRService servicioGolixPRService;
 
     @Override
-    public Map<Long, List<ServicioGolixPRDTO>> serviciosDisponibles() throws DataRuleException, DataErrorException {
-        Map<Long, List<ServicioGolixPRDTO>> map = new HashMap<>();
-        List<ServicioGolixPRDTO> list = servicioGolixPRService.findAll();
-        if (list != null && !list.isEmpty()) {
-            for (ServicioGolixPRDTO paqueteServicioGolix : list) {
-                if (!map.containsKey(paqueteServicioGolix.getServicio().getId())) {
-                    map.put(paqueteServicioGolix.getServicio().getId(), new ArrayList<>());
-                }
-
-                map.get(paqueteServicioGolix.getServicio().getId()).add(paqueteServicioGolix);
+    public Map<Long, ServicioGolixPRDTO> serviciosDisponibles() throws DataRuleException, DataErrorException {
+        Map<Long, ServicioGolixPRDTO> map = new HashMap<>();
+        List<ServicioGolixPRDTO> listServicioGolix = servicioGolixPRService.findAll();
+        if (listServicioGolix != null && !listServicioGolix.isEmpty()) {
+            for (ServicioGolixPRDTO servicioGolixLoop : listServicioGolix) {
+                map.put(servicioGolixLoop.getServicio().getId(), servicioGolixLoop);
             }
         }
         return map;

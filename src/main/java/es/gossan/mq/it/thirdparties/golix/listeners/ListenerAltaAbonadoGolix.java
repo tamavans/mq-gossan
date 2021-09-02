@@ -2,6 +2,7 @@ package es.gossan.mq.it.thirdparties.golix.listeners;
 
 import java.util.Optional;
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.config.BeanDefinition;
@@ -10,11 +11,12 @@ import org.springframework.stereotype.Component;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
+import es.gossan.common.dto.app.pr.GolixStatusEnum;
 import es.gossan.common.dto.app.pr.ProvisionEnum;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
+import es.gossan.mq.it.data.exception.ExtractMessageException;
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
-import es.gossan.mq.it.thirdparties.actions.ftth.AltaFtthNueva;
 import es.gossan.mq.it.thirdparties.listeners.ftth.ListenerAltaFtthAbonado;
 import es.gossan.mq.it.thirdparties.service.FtthAPIConnector;
 
@@ -27,11 +29,9 @@ public class ListenerAltaAbonadoGolix extends ListenerAltaFtthAbonado {
 
             @Qualifier("golixConnector") FtthAPIConnector ftthAPIConnector,
 
-            @Qualifier("abonadoLocatorServiceRequiredOptionalImpl") AbonadoServiceLocator abonadoServiceLocator,
+            @Qualifier("abonadoLocatorServiceRequiredOptionalImpl") AbonadoServiceLocator abonadoServiceLocator) {
 
-            AltaFtthNueva altaFtthNuevaGolix) {
-
-        super(ftthAPIConnector, abonadoServiceLocator, altaFtthNuevaGolix);
+        super(ftthAPIConnector, abonadoServiceLocator);
     }
 
     @Override
@@ -56,11 +56,68 @@ public class ListenerAltaAbonadoGolix extends ListenerAltaFtthAbonado {
         if (abonado.getAbonadoGolix() == null)
             throw new DataRuleException("El abonado no tiene configurado los parámetros para Golix");
 
-        return abonado.getAbonadoGolix().getProcessStatus() == null;
+        return true;
     }
 
     @Override
     protected void crearMensajeEnColaDeAlta(AbonadosCCDTO abonado) throws DataErrorException, DataRuleException {
         // No hacemos nada, en golix como sólo hemos realizado la reserva no hay nada que verificar
+    }
+
+    @Override
+    protected Optional<String> addSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
+        Optional<String> referencia = Optional.empty();
+
+        try {
+            validarAddSuscription(abonado);
+
+            referencia = super.addSuscription(cliente, abonado);
+
+            updateProcessStatus(abonado, null, null);
+        } catch (DataRuleException e) {
+            updateProcessStatus(abonado, GolixStatusEnum.ERROR, "Error " + ExtractMessageException.messages(e));
+            throw e;
+        } catch (Exception e) {
+            updateProcessStatus(abonado, GolixStatusEnum.ERROR, "Error " + e.getMessage());
+            throw e;
+        }
+
+        return referencia;
+    }
+
+    protected void validarAddSuscription(AbonadosCCDTO abonado) throws DataRuleException {
+        if (StringUtils.isBlank(abonado.getAbonadoGolix().getIdHogar()))
+            throw new DataRuleException("Falta el parámetro de Golix IdHogar");
+
+        if (StringUtils.isBlank(abonado.getAbonadoGolix().getSerialNumber()))
+            throw new DataRuleException("Falta el parámetro de Golix SerialNumber");
+    }
+
+    private void updateProcessStatus(AbonadosCCDTO abonado, GolixStatusEnum status, String statusDetail)
+            throws DataRuleException, DataErrorException {
+        abonado.getAbonadoGolix().setProcessStatus(status.getValue());
+        abonado.getAbonadoGolix().setProcessStatusDetail(statusDetail);
+        abonadosCCService.modify(abonado);
+    }
+
+    @Override
+    protected Optional<String> updateSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
+        Optional<String> referencia = Optional.empty();
+
+        try {
+            abonado.setSubscribersChild(abonadosCCService.getChilds(abonado));
+
+            referencia = super.updateSuscription(cliente, abonado);
+
+            updateProcessStatus(abonado, null, null);
+        } catch (DataRuleException e) {
+            updateProcessStatus(abonado, GolixStatusEnum.ERROR, "Error " + ExtractMessageException.messages(e));
+            throw e;
+        } catch (Exception e) {
+            updateProcessStatus(abonado, GolixStatusEnum.ERROR, "Error " + e.getMessage());
+            throw e;
+        }
+
+        return referencia;
     }
 }

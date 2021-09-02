@@ -178,4 +178,23 @@ class AbonadosCCServiceImpl extends AdapterBeGossanRestService<AbonadosCCDTO> im
             throw new DataErrorException(ex);
         }
     }
+
+    @Override
+    public List<AbonadosCCDTO> getChilds(AbonadosCCDTO dto) throws DataRuleException, DataErrorException {
+
+        try {
+            List<AbonadosCCDTO> list = null;
+            String urlRequest = new StringBuilder(super.getUrlService()).append("/getChilds/").append(dto.getId()).toString();
+            ResponseEntity<AbonadosCCDTO[]> responseEntity = restTemplate.exchange(urlRequest, HttpMethod.GET, new HttpEntity<Object>(httpHeaders()),
+                    AbonadosCCDTO[].class);
+
+            if (responseEntity.getBody() != null) {
+                list = Arrays.asList(responseEntity.getBody());
+            }
+            return list;
+
+        } catch (Exception ex) {
+            throw new DataErrorException(ex);
+        }
+    }
 }

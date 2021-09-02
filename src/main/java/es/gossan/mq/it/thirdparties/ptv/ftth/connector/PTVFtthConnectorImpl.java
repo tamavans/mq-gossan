@@ -218,4 +218,14 @@ public class PTVFtthConnectorImpl implements FtthAPIConnector {
     public String createCustomer(AbonadosCCDTO abonado) throws DataErrorException {
         return StringUtils.EMPTY;
     }
+
+    @Override
+    public boolean existsSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+        return false;
+    }
+
+    @Override
+    public Optional<String> updateSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+        return Optional.empty();
+    }
 }
