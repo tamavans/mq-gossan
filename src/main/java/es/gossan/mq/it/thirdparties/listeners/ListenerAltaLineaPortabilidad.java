@@ -83,7 +83,7 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
 
                 } else if (lineInfo.get().getStatus().equals(LineInfo.Status.REJECTED)) {
                     AbonadosCCDTO abonado = new AbonadosCCDTO(codAbonado);
-                    actualizarAtributoEstadoTelefonia(abonado, "Portabilidad RECHAZADA");
+                    actualizarAtributoEstadoTelefonia(abonado, ConstantesMQ.Messages.PORTABILIDAD_LINEA_RECHAZADA);
                     return error;
                 }
             }
@@ -99,8 +99,7 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
     }
 
     private void actualizarAtributoEstadoTelefonia(AbonadosCCDTO abonado, String message) throws DataErrorException, DataRuleException {
-        AbonadoAtributoCCDTO atributoEnCurso = new AbonadoAtributoCCDTO(abonado,
-                new AtributosDTO(Constantes.Atributos.Telefonia.ESTADO_PROCESO));
+        AbonadoAtributoCCDTO atributoEnCurso = new AbonadoAtributoCCDTO(abonado, new AtributosDTO(Constantes.Atributos.Telefonia.ESTADO_PROCESO));
         atributoEnCurso.setName(message);
         abonadosAtributosCCService.persistir(atributoEnCurso);
     }
@@ -113,8 +112,8 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
             valuesForMessage.put(ConstantesMQ.AttributesJSON.REFRENCIA, idCustomer);
             valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_ABONADO, codAbonado);
             valuesForMessage.put(ConstantesMQ.AttributesJSON.PHONE, phone);
-            messageMQService.create(new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage),
-                    new QueueMQDTO(ConstantesMQ.Queues.LINEA_PORTABILIDAD)));
+            messageMQService.create(
+                    new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage), new QueueMQDTO(ConstantesMQ.Queues.LINEA_PORTABILIDAD)));
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }
