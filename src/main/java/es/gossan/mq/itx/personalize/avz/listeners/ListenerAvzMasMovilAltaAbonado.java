@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 import es.gossan.common.dto.app.cc.abonados.AbonadoAtributoCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
+import es.gossan.common.dto.app.pr.ProvisionEnum;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.common.utils.Constantes;
@@ -70,13 +71,20 @@ public class ListenerAvzMasMovilAltaAbonado extends ListenerAltaAbonado {
         try {
             Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
 
-            if (tieneAtributoProvision(codAbonado)) {
-                if (esProvisionable(codAbonado)) {
-                    super.doAction(message);
-                } else {
-                    AbonadosCCDTO abonado = new AbonadosCCDTO(codAbonado);
-                    abonado.setFechaOperacion(new Date());
-                    postCreateLineAbonadoAction.configure(abonado);
+            AbonadosCCDTO abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
+
+            if (abonado != null //
+                    && (abonado.getCodProvision() == null //
+                            || abonado.getCodProvision() == ProvisionEnum.MASMOVIL.getValue())) {
+
+                if (tieneAtributoProvision(codAbonado)) {
+                    if (esProvisionable(codAbonado)) {
+                        super.doAction(message);
+                    } else {
+                        abonado = new AbonadosCCDTO(codAbonado);
+                        abonado.setFechaOperacion(new Date());
+                        postCreateLineAbonadoAction.configure(abonado);
+                    }
                 }
             }
 
