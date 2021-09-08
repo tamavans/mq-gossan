@@ -21,7 +21,7 @@ public class PostCreateLineAbonadoImpl implements PostCreateLineAbonadoAction {
     @Override
     public void configure(AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
 
-        AbonadosCCDTO entity = abonadosCCService.findById(abonado);
+        AbonadosCCDTO entity = abonadosCCService.findByIdWithDependencies(abonado);
 
         if (!StringUtils.isBlank(abonado.getTxtTerminal())) {
             entity.setTxtTerminal(abonado.getTxtTerminal());
@@ -33,6 +33,8 @@ public class PostCreateLineAbonadoImpl implements PostCreateLineAbonadoAction {
 
         if (entity.getFecInstalacion() == null) {
             entity.setFecInstalacion(abonado.getFechaOperacion());
+            entity.setPropagateMQ(Boolean.FALSE);
+
         }
 
         abonadosCCService.modify(entity);
