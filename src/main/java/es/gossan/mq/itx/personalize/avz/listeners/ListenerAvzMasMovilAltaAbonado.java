@@ -64,6 +64,7 @@ public class ListenerAvzMasMovilAltaAbonado extends ListenerAltaAbonado {
         super(servicePhoneConnector, abonadoServiceLocator, altaLineaMovilNueva, altaLineaMovilPortabilidad);
     }
 
+    @Override
     public ErrorMQDTO doAction(MessageMQDTO message) {
         ErrorMQDTO error = null;
 

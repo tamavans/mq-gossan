@@ -268,7 +268,7 @@ public class PTVFijoConnectorImpl implements PhoneAPIConnector {
                             Calendar ventana = Calendar.getInstance();
                             ventana.setTime(sdf.parse(StringUtils.right(iGetLineasResponse.getVentana(), 6)));
                             filter.setPortDate(
-                                    LocalDate.of(ventana.get(Calendar.YEAR), ventana.get(Calendar.MONTH), ventana.get(Calendar.DAY_OF_MONTH)));
+                                    LocalDate.of(ventana.get(Calendar.YEAR), ventana.get(Calendar.MONTH) + 1, ventana.get(Calendar.DAY_OF_MONTH)));
 
                             filter.setPhone(iGetLineasResponse.getTlfno());
 
