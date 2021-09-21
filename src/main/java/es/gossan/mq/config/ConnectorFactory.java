@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -478,13 +479,16 @@ public class ConnectorFactory {
             if (!token.isPresent())
                 throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_TOKEN);
 
+            Optional<ParamGSDTO> contrato = gsParamService.find(FinalParamGSEnum.PTV_CONTRATO);
+
             PTVAuthenticationService pTVAuthenticationService = new PTVAuthenticationServiceImpl(//
                     url.get().getValor(), //
                     httpUsr.get().getValor(), //
                     httpPwd.get().getValor(), //
                     usr.get().getValor(), //
                     pwd.get().getValor(), //
-                    token.get().getValor());
+                    token.get().getValor(), //
+                    contrato.isPresent() ? contrato.get().getValor() : StringUtils.EMPTY);
 
             return new PTVConnectorImpl(url.get().getValor(), httpUsr.get().getValor(), httpPwd.get().getValor(), serviciosContratablesPTV,
                     pTVAuthenticationService, gestionDocumentalCCService);
