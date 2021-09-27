@@ -285,17 +285,17 @@ public class FinetworkConnectorImpl implements PhoneAPIConnector {
     }
 
     private Integer searchProduct(AbonadosCCDTO abonado) throws DataErrorException {
-        Map<Long, ServicioFinetworkPRDTO> serviciosDisponiblesMasMovil = null;
+        Map<Long, ServicioFinetworkPRDTO> serviciosDisponibles = null;
 
         try {
-            serviciosDisponiblesMasMovil = serviciosContratablesFinetwork.serviciosDisponibles();
+            serviciosDisponibles = serviciosContratablesFinetwork.serviciosDisponibles();
         } catch (DataRuleException dre) {
             throw new DataErrorException(dre);
         }
 
         for (AbonadoServicioCCDTO servicioContratado : abonado.getServicios()) {
-            if (serviciosDisponiblesMasMovil.containsKey(servicioContratado.getServicio().getId())) {
-                return serviciosDisponiblesMasMovil.get(servicioContratado.getServicio().getId()).getIdFinetwork();
+            if (serviciosDisponibles.containsKey(servicioContratado.getServicio().getId())) {
+                return serviciosDisponibles.get(servicioContratado.getServicio().getId()).getIdFinetwork();
             }
         }
         throw new DataErrorException("No existe la relación entre el servicio contratado en Gossan y Finetwork");

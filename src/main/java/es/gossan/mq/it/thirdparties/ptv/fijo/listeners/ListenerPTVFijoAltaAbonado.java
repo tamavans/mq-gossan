@@ -48,7 +48,7 @@ public class ListenerPTVFijoAltaAbonado extends ListenerAltaAbonado {
 
             @Qualifier("pTVFijoConnector") PhoneAPIConnector servicePhoneConnector,
 
-            @Qualifier("abonadoLocatorServiceRequiredOptionalImpl") AbonadoServiceLocator abonadoServiceLocator,
+            @Qualifier("abonadoServiceLocatorImpl") AbonadoServiceLocator abonadoServiceLocator,
 
             AltaLineaNueva altaLineaFijoNueva,
 
@@ -68,26 +68,27 @@ public class ListenerPTVFijoAltaAbonado extends ListenerAltaAbonado {
 
             AbonadosCCDTO abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
 
-            if (abonado != null) {
-                // Verificio si es un abonado de telefonía fija si tiene servicios asociados a telefonía fija contratado
-                List<AbonadoServicioCCDTO> serviciosContratados = abonadoServiceLocator.acquireServices(abonado);
+            if (abonado == null)
+                throw new DataErrorException("No existe el abonado");
 
-                if (serviciosContratados != null && !serviciosContratados.isEmpty()
-                        && servicePhoneConnector.hasContractableServices(serviciosContratados)) {
+            // Verificio si es un abonado de telefonía fija si tiene servicios asociados a telefonía fija contratado
+            List<AbonadoServicioCCDTO> serviciosContratados = abonadoServiceLocator.acquireServices(abonado);
 
-                    // Verifico si ha subido el documento para proceder con el alta/portabilidad, si no lo ha subido creo de nuevo el mensaje
-                    GestionDocumentalCCDTO gestionDocumental = new GestionDocumentalCCDTO();
-                    gestionDocumental.setTipo("PTV");
-                    gestionDocumental.setCodAbonado(codAbonado);
+            if (serviciosContratados != null && !serviciosContratados.isEmpty()
+                    && servicePhoneConnector.hasContractableServices(serviciosContratados)) {
 
-                    List<GestionDocumentalCCDTO> listGestionDocumental = gestionDocumentalCCService.find(gestionDocumental);
+                // Verifico si ha subido el documento para proceder con el alta/portabilidad, si no lo ha subido creo de nuevo el mensaje
+                GestionDocumentalCCDTO gestionDocumental = new GestionDocumentalCCDTO();
+                gestionDocumental.setTipo("PTV");
+                gestionDocumental.setCodAbonado(codAbonado);
 
-                    if (listGestionDocumental.isEmpty()) {
-                        error = ErrorMQBuilder.create.from(this.getClass(), "No existe el documento PTV en la gestión documental del abonado");
-                        this.relanzarMensaje(codAbonado);
-                    } else {
-                        return super.doAction(message);
-                    }
+                List<GestionDocumentalCCDTO> listGestionDocumental = gestionDocumentalCCService.find(gestionDocumental);
+
+                if (listGestionDocumental.isEmpty()) {
+                    error = ErrorMQBuilder.create.from(this.getClass(), "No existe el documento PTV en la gestión documental del abonado");
+                    this.relanzarMensaje(codAbonado);
+                } else {
+                    return super.doAction(message);
                 }
             }
         } catch (Exception ex) {

@@ -271,7 +271,11 @@ public class PTVConnectorImpl implements PhoneAPIConnector {
             setLineaRequest.setSim(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID));
             setLineaRequest.setIdsubcliente(clienteAtributoMovilCustomerExternalId.get().getValue());
 
-            setLineaRequest.setAntiguasim(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID_DONANTE));
+            if (StringUtils.isNotBlank(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID_DONANTE)))
+                setLineaRequest.setAntiguasim(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID_DONANTE));
+            else
+                setLineaRequest.setAntiguasim("");
+
             setLineaRequest.setTelefono(abonado.getTxtTerminal());
 
             setLineaRequest.setIdcliente(pTVAuthenticationService.login().getCustomerId());
@@ -410,7 +414,7 @@ public class PTVConnectorImpl implements PhoneAPIConnector {
                 for (ServicioPTVMovilPRDTO servicioPTVMovil : serviciosDisponibles.get(servicioContratado.getServicio().getId())) {
 
                     if (servicioPTVMovil.getIndTipo() == pTVServicioTipo.ordinal()) {
-                        return Optional.of(servicioPTVMovil.getIdPTV());
+                        return Optional.of(servicioPTVMovil.getIdPTV().split("@")[0].trim());
                     }
                 }
             }

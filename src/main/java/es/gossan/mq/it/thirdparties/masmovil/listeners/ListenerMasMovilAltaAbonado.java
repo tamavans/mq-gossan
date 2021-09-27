@@ -21,7 +21,7 @@ public class ListenerMasMovilAltaAbonado extends ListenerAltaAbonado {
 
             @Qualifier("masmovilConnector") PhoneAPIConnector servicePhoneConnector,
 
-            @Qualifier("abonadoLocatorServiceRequiredOptionalImpl") AbonadoServiceLocator abonadoServiceLocator,
+            @Qualifier("abonadoServiceLocatorImpl") AbonadoServiceLocator abonadoServiceLocator,
 
             AltaLineaNueva altaLineaMovilNueva,
 
@@ -29,5 +29,4 @@ public class ListenerMasMovilAltaAbonado extends ListenerAltaAbonado {
 
         super(servicePhoneConnector, abonadoServiceLocator, altaLineaMovilNueva, altaLineaMovilPortabilidad);
     }
-
 }

@@ -34,14 +34,14 @@ public class AltaLineaPortabilidadImpl implements AltaLineaPortabilidad {
     @Override
     public Optional<String> crear(PhoneAPIConnector servicePhoneConnector, ClienteCCDTO cliente, AbonadosCCDTO abonado)
             throws DataRuleException, DataErrorException {
-        Optional<String> idOrden = Optional.empty();
 
         validarPortabilidad(abonado.getAttributeMap());
 
         try {
             setNationality(cliente);
-            idOrden = servicePhoneConnector.createPortLine(cliente, abonado);
+            Optional<String> idOrden = servicePhoneConnector.createPortLine(cliente, abonado);
             crearAtributoEstadoTelefonia(abonado, ConstantesMQ.Messages.EN_CURSO);
+            return idOrden;
         } catch (DataRuleException e) {
             crearAtributoEstadoTelefonia(abonado, "Error " + ExtractMessageException.messages(e));
             throw e;
@@ -49,8 +49,6 @@ public class AltaLineaPortabilidadImpl implements AltaLineaPortabilidad {
             crearAtributoEstadoTelefonia(abonado, "Error " + e.getMessage());
             throw e;
         }
-
-        return idOrden;
     }
 
     protected void validarPortabilidad(Map<Long, String> attributes) throws DataRuleException {

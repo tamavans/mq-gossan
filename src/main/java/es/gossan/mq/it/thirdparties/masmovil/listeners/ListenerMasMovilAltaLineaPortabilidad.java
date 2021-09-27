@@ -22,5 +22,4 @@ public class ListenerMasMovilAltaLineaPortabilidad extends ListenerAltaLineaPort
             @Qualifier("postCreateLineAbonadoImpl") PostCreateLineAbonadoAction postCreateLineAbonadoAction) {
         super(servicePhoneConnector, postCreateLineAbonadoAction);
     }
-
 }

@@ -48,7 +48,7 @@ public class ListenerFinetworkAltaAbonado extends ListenerAltaAbonado {
 
             @Qualifier("finetworkConnector") PhoneAPIConnector servicePhoneConnector,
 
-            @Qualifier("abonadoLocatorServiceRequiredOptionalImpl") AbonadoServiceLocator abonadoServiceLocator,
+            @Qualifier("abonadoServiceLocatorImpl") AbonadoServiceLocator abonadoServiceLocator,
 
             AltaLineaNueva altaLineaMovilNueva,
 
@@ -72,25 +72,26 @@ public class ListenerFinetworkAltaAbonado extends ListenerAltaAbonado {
 
             AbonadosCCDTO abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
 
-            if (abonado != null) {
-                configureAttributes(abonado);
+            if (abonado == null)
+                throw new DataErrorException("No existe el abonado");
 
-                Optional<String> iccid = abonado.getAttribute(Constantes.Atributos.Telefonia.MOVIL_ICCID);
+            configureAttributes(abonado);
 
-                if (iccid.isPresent()) {
-                    // Verifico si ha subido el documento para proceder con el alta/portabilidad, si no lo ha subido creo de nuevo el mensaje
-                    GestionDocumentalCCDTO gestionDocumental = new GestionDocumentalCCDTO();
-                    gestionDocumental.setTipo("FINETWORK");
-                    gestionDocumental.setCodAbonado(codAbonado);
+            Optional<String> iccid = abonado.getAttribute(Constantes.Atributos.Telefonia.MOVIL_ICCID);
 
-                    List<GestionDocumentalCCDTO> listGestionDocumental = gestionDocumentalCCService.find(gestionDocumental);
+            if (iccid.isPresent()) {
+                // Verifico si ha subido el documento para proceder con el alta/portabilidad, si no lo ha subido creo de nuevo el mensaje
+                GestionDocumentalCCDTO gestionDocumental = new GestionDocumentalCCDTO();
+                gestionDocumental.setTipo("FINETWORK");
+                gestionDocumental.setCodAbonado(codAbonado);
 
-                    if (listGestionDocumental.isEmpty()) {
-                        error = ErrorMQBuilder.create.from(this.getClass(), "No existe el documento FINETWORK en la gestión documental del abonado");
-                        this.relanzarMensaje(codAbonado);
-                    } else {
-                        return super.doAction(message);
-                    }
+                List<GestionDocumentalCCDTO> listGestionDocumental = gestionDocumentalCCService.find(gestionDocumental);
+
+                if (listGestionDocumental.isEmpty()) {
+                    error = ErrorMQBuilder.create.from(this.getClass(), "No existe el documento FINETWORK en la gestión documental del abonado");
+                    this.relanzarMensaje(codAbonado);
+                } else {
+                    return super.doAction(message);
                 }
             }
         } catch (Exception ex) {

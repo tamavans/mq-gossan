@@ -31,7 +31,7 @@ public class ListenerAltaFtthAbonadoPTV extends ListenerAltaFtthAbonado {
 
             @Qualifier("pTVFtthConnector") FtthAPIConnector ftthAPIConnector,
 
-            @Qualifier("abonadoLocatorServiceRequiredOptionalImpl") AbonadoServiceLocator abonadoServiceLocator) {
+            @Qualifier("abonadoServiceLocatorImpl") AbonadoServiceLocator abonadoServiceLocator) {
 
         super(ftthAPIConnector, abonadoServiceLocator);
     }

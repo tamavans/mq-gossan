@@ -172,7 +172,7 @@ public class MasMovilConnectorImpl implements PhoneAPIConnector {
             } else if (StringUtils.equalsIgnoreCase(STATUS_CANCEL, order.get().getStatus())) {
                 status = LineInfo.Status.REJECTED;
             }
-            LineInfo lineInfo = new LineInfo(status, order.get().getPhone());
+            LineInfo lineInfo = new LineInfo(filter.getAction(), status, order.get().getPhone());
             lineInfo.setCustomerId(order.get().getAccountId());
             lineInfo.setIccid(order.get().getSimAttributes().getICCID());
             lineInfo.setId(order.get().getId());

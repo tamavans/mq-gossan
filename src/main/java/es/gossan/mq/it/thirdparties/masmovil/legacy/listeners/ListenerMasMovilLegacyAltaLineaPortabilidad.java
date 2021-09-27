@@ -6,18 +6,21 @@ import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
-import es.gossan.mq.it.thirdparties.masmovil.legacy.actions.MasMovilPostCreateLineAbonadoAction;
-import es.gossan.mq.it.thirdparties.masmovil.legacy.listeners.components.ListenerMasMovilLegacyAltaLineaPortabilidadComponent;
+import es.gossan.mq.it.thirdparties.actions.PostCreateLineAbonadoAction;
+import es.gossan.mq.it.thirdparties.listeners.ListenerAltaLineaPortabilidad;
+import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 @Deprecated
 @Component("listenerMasMovilLegacyAltaLineaPortabilidad")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
-public class ListenerMasMovilLegacyAltaLineaPortabilidad extends ListenerMasMovilLegacyAltaLineaPortabilidadComponent {
+public class ListenerMasMovilLegacyAltaLineaPortabilidad extends ListenerAltaLineaPortabilidad {
 
     @Autowired
     public ListenerMasMovilLegacyAltaLineaPortabilidad(
-            @Qualifier("masMovilLegacyPostCreateLineAbonadoImpl") MasMovilPostCreateLineAbonadoAction masMovilPostCreateLineAbonadoAction) {
-        super(masMovilPostCreateLineAbonadoAction);
-    }
 
+            @Qualifier("masMovilLegacyConnector") PhoneAPIConnector servicePhoneConnector,
+
+            @Qualifier("postCreateLineAbonadoImpl") PostCreateLineAbonadoAction postCreateLineAbonadoAction) {
+        super(servicePhoneConnector, postCreateLineAbonadoAction);
+    }
 }

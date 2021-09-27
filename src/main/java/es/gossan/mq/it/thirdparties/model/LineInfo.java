@@ -8,15 +8,27 @@ public class LineInfo {
         ACTIVE, IN_PROGRESS, REJECTED, LOW
     };
 
+    public enum Action {
+        NEW_LINE, PORT_LINE
+    };
+
     private String id;
     private String customerId;
-
     private String phone;
     private String iccid;
-
+    private Action action;
     private Status status;
-
     private LocalDate portDate;
+
+    public LineInfo(Action action) {
+        this.action = action;
+    }
+
+    public LineInfo(Action action, Status status, String phone) {
+        this.action = action;
+        this.status = status;
+        this.phone = phone;
+    }
 
     public LocalDate getPortDate() {
         return portDate;
@@ -24,14 +36,6 @@ public class LineInfo {
 
     public void setPortDate(LocalDate portDate) {
         this.portDate = portDate;
-    }
-
-    public LineInfo() {
-    }
-
-    public LineInfo(Status status, String phone) {
-        this.status = status;
-        this.phone = phone;
     }
 
     public Status getStatus() {
@@ -72,6 +76,14 @@ public class LineInfo {
 
     public void setIccid(String iccid) {
         this.iccid = iccid;
+    }
+
+    public Action getAction() {
+        return action;
+    }
+
+    public void setAction(Action action) {
+        this.action = action;
     }
 
 }

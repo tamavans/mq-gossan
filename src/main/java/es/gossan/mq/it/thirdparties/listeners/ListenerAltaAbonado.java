@@ -124,8 +124,7 @@ public class ListenerAltaAbonado implements ActionListener {
         abonado.setAtributos(atributos);
     }
 
-    private boolean existsLine(ClienteCCDTO customer, AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
-
+    private boolean existsLine(ClienteCCDTO customer, AbonadosCCDTO abonado) throws DataErrorException {
         return UtilsEnum.instance.esTelefono(abonado.getTxtTerminal()) && servicePhoneConnector.existsLine(customer, abonado.getTxtTerminal());
     }
 
@@ -154,6 +153,7 @@ public class ListenerAltaAbonado implements ActionListener {
         valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_ABONADO, abonado.getId());
         valuesForMessage.put(ConstantesMQ.AttributesJSON.ID, idOrder);
         valuesForMessage.put(ConstantesMQ.AttributesJSON.PHONE, abonado.getTxtTerminal());
+
         try {
             messageMQService.create(
                     new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage), new QueueMQDTO(ConstantesMQ.Queues.LINEA_PORTABILIDAD)));

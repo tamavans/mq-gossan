@@ -17,7 +17,7 @@ class AltaLineaMovilNuevaImpl extends AltaLineaNuevaImpl {
     @Override
     protected void validarAltaLineaNueva(AbonadosCCDTO abonado) throws DataRuleException {
         if (abonado.getAtributos() == null || abonado.getAtributos().isEmpty())
-            throw new DataRuleException("Falta Datos telefonía móvil");
+            throw new DataRuleException("Falta datos telefonía móvil");
 
         Optional<String> iccid = abonado.getAttribute(Constantes.Atributos.Telefonia.MOVIL_ICCID);
         if (!iccid.isPresent()) {

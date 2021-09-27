@@ -22,5 +22,4 @@ public class ListenerMasMovilAltaLineaNueva extends ListenerAltaLineaNueva {
             @Qualifier("postCreateLineAbonadoImpl") PostCreateLineAbonadoAction postCreateLineAbonadoAction) {
         super(servicePhoneConnector, postCreateLineAbonadoAction);
     }
-
 }

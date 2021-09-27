@@ -31,13 +31,12 @@ class AltaLineaNuevaImpl implements AltaLineaNueva {
     public Optional<String> crear(PhoneAPIConnector servicePhoneConnector, ClienteCCDTO cliente, AbonadosCCDTO abonado)
             throws DataRuleException, DataErrorException {
 
-        Optional<String> idOrden = Optional.empty();
-
         validarAltaLineaNueva(abonado);
 
         try {
-            idOrden = servicePhoneConnector.createNewLine(cliente, abonado);
+            Optional<String> idOrden = servicePhoneConnector.createNewLine(cliente, abonado);
             crearAtributoEstadoTelefonia(abonado, ConstantesMQ.Messages.EN_CURSO);
+            return idOrden;
         } catch (DataRuleException e) {
             crearAtributoEstadoTelefonia(abonado, "Error " + ExtractMessageException.messages(e));
             throw e;
@@ -45,7 +44,6 @@ class AltaLineaNuevaImpl implements AltaLineaNueva {
             crearAtributoEstadoTelefonia(abonado, "Error " + e.getMessage());
             throw e;
         }
-        return idOrden;
     }
 
     protected void validarAltaLineaNueva(AbonadosCCDTO abonado) throws DataRuleException {

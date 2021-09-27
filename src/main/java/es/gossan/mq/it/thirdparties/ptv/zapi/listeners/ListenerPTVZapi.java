@@ -53,7 +53,7 @@ class ListenerPTVZapi implements ActionListener {
     private AbonadosAtributosCCService abonadosAtributosCCService;
 
     @Autowired
-    @Qualifier("abonadoLocatorServiceRequiredOptionalImpl")
+    @Qualifier("abonadoServiceLocatorImpl")
     private AbonadoServiceLocator abonadoServiceLocator;
 
     @Autowired

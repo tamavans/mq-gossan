@@ -25,7 +25,7 @@ public class ListenerOpencableAltaAbonado extends ListenerAltaAbonado {
 
             @Qualifier("opencableConnector") PhoneAPIConnector servicePhoneConnector,
 
-            @Qualifier("abonadoLocatorServiceRequiredOptionalImpl") AbonadoServiceLocator abonadoServiceLocator,
+            @Qualifier("abonadoServiceLocatorImpl") AbonadoServiceLocator abonadoServiceLocator,
 
             AltaLineaNueva altaLineaMovilNueva,
 

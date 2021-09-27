@@ -43,8 +43,8 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
     private PostCreateLineAbonadoAction postCreateLineAbonadoAction;
 
     public ListenerAltaLineaPortabilidad(PhoneAPIConnector servicePhoneConnector, PostCreateLineAbonadoAction postCreateLineAbonadoAction) {
-        this.postCreateLineAbonadoAction = postCreateLineAbonadoAction;
         this.servicePhoneConnector = servicePhoneConnector;
+        this.postCreateLineAbonadoAction = postCreateLineAbonadoAction;
     }
 
     @Override
@@ -57,10 +57,12 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
         String iccid = (String) values.get(ConstantesMQ.AttributesJSON.ICCID);
         String idCustomer = (String) values.get(ConstantesMQ.AttributesJSON.REFRENCIA);
         String phone = (String) values.get(ConstantesMQ.AttributesJSON.PHONE);
+        int codEjecucion = values.get(ConstantesMQ.AttributesJSON.COD_EJECUCION) == null ? 0
+                : ((Number) values.get(ConstantesMQ.AttributesJSON.COD_EJECUCION)).intValue();
 
         try {
 
-            LineInfo lineToSearch = new LineInfo();
+            LineInfo lineToSearch = new LineInfo(LineInfo.Action.PORT_LINE);
             lineToSearch.setId(idOrden);
             lineToSearch.setCustomerId(idCustomer);
             lineToSearch.setIccid(iccid);
@@ -92,7 +94,7 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
         }
 
-        relanzarMensaje(codAbonado, idOrden, iccid, idCustomer, phone);
+        relanzarMensaje(error, codAbonado, idOrden, iccid, idCustomer, phone, codEjecucion);
 
         return error;
 
@@ -104,16 +106,23 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
         abonadosAtributosCCService.persistir(atributoEnCurso);
     }
 
-    private void relanzarMensaje(Long codAbonado, String idOrden, String iccid, String idCustomer, String phone) {
+    private void relanzarMensaje(ErrorMQDTO error, Long codAbonado, String idOrden, String iccid, String idCustomer, String phone, int codEjecucion) {
         try {
-            Map<String, Object> valuesForMessage = new HashMap<>();
-            valuesForMessage.put(ConstantesMQ.AttributesJSON.ID, idOrden);
-            valuesForMessage.put(ConstantesMQ.AttributesJSON.ICCID, iccid);
-            valuesForMessage.put(ConstantesMQ.AttributesJSON.REFRENCIA, idCustomer);
-            valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_ABONADO, codAbonado);
-            valuesForMessage.put(ConstantesMQ.AttributesJSON.PHONE, phone);
-            messageMQService.create(
-                    new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage), new QueueMQDTO(ConstantesMQ.Queues.LINEA_PORTABILIDAD)));
+            if (error == null)
+                codEjecucion = -1;
+
+            if (codEjecucion < 4) {
+                Map<String, Object> valuesForMessage = new HashMap<>();
+                valuesForMessage.put(ConstantesMQ.AttributesJSON.ID, idOrden);
+                valuesForMessage.put(ConstantesMQ.AttributesJSON.ICCID, iccid);
+                valuesForMessage.put(ConstantesMQ.AttributesJSON.REFRENCIA, idCustomer);
+                valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_ABONADO, codAbonado);
+                valuesForMessage.put(ConstantesMQ.AttributesJSON.PHONE, phone);
+                valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_EJECUCION, ++codEjecucion);
+
+                messageMQService.create(
+                        new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage), new QueueMQDTO(ConstantesMQ.Queues.LINEA_PORTABILIDAD)));
+            }
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }
