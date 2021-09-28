@@ -24,6 +24,7 @@ import es.gossan.mq.app.service.MessageMQService;
 import es.gossan.mq.core.ActionListener;
 import es.gossan.mq.core.MessageTransform;
 import es.gossan.mq.it.data.cc.AbonadosAtributosCCService;
+import es.gossan.mq.it.data.cc.AbonadosCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.thirdparties.actions.PostCreateLineAbonadoAction;
@@ -38,6 +39,8 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
     private MessageMQService messageMQService;
     @Autowired
     private AbonadosAtributosCCService abonadosAtributosCCService;
+    @Autowired
+    private AbonadosCCService abonadosCCService;
 
     private PhoneAPIConnector servicePhoneConnector;
     private PostCreateLineAbonadoAction postCreateLineAbonadoAction;
@@ -61,32 +64,38 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
                 : ((Number) values.get(ConstantesMQ.AttributesJSON.COD_EJECUCION)).intValue();
 
         try {
+            AbonadosCCDTO abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
 
-            LineInfo lineToSearch = new LineInfo(LineInfo.Action.PORT_LINE);
-            lineToSearch.setId(idOrden);
-            lineToSearch.setCustomerId(idCustomer);
-            lineToSearch.setIccid(iccid);
-            lineToSearch.setPhone(phone);
-            Optional<LineInfo> lineInfo = servicePhoneConnector.statusLine(lineToSearch);
+            if (abonado == null)
+                throw new DataErrorException("No existe el abonado");
 
-            if (lineInfo.isPresent()) {
-                if (StringUtils.isNotBlank(lineInfo.get().getId())) {
-                    idOrden = lineInfo.get().getId();
-                }
+            if (validaciones(abonado)) {
+                LineInfo lineToSearch = new LineInfo(LineInfo.Action.PORT_LINE);
+                lineToSearch.setId(idOrden);
+                lineToSearch.setCustomerId(idCustomer);
+                lineToSearch.setIccid(iccid);
+                lineToSearch.setPhone(phone);
+                Optional<LineInfo> lineInfo = servicePhoneConnector.statusLine(lineToSearch);
 
-                if (lineInfo.get().getStatus().equals(LineInfo.Status.ACTIVE)) {
-                    AbonadosCCDTO abonado = new AbonadosCCDTO(codAbonado);
-                    abonado.setFechaOperacion(Date.from(lineInfo.get().getPortDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
-                    abonado.setTxtTerminal(lineInfo.get().getPhone());
-                    postCreateLineAbonadoAction.configure(abonado);
+                if (lineInfo.isPresent()) {
+                    if (StringUtils.isNotBlank(lineInfo.get().getId())) {
+                        idOrden = lineInfo.get().getId();
+                    }
 
-                    actualizarAtributoEstadoTelefonia(abonado, ConstantesMQ.Messages.PORTABILIDAD_LINEA_FINALIZADA);
-                    return error;
+                    if (lineInfo.get().getStatus().equals(LineInfo.Status.ACTIVE)) {
+                        abonado = new AbonadosCCDTO(codAbonado);
+                        abonado.setFechaOperacion(Date.from(lineInfo.get().getPortDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+                        abonado.setTxtTerminal(lineInfo.get().getPhone());
+                        postCreateLineAbonadoAction.configure(abonado);
 
-                } else if (lineInfo.get().getStatus().equals(LineInfo.Status.REJECTED)) {
-                    AbonadosCCDTO abonado = new AbonadosCCDTO(codAbonado);
-                    actualizarAtributoEstadoTelefonia(abonado, ConstantesMQ.Messages.PORTABILIDAD_LINEA_RECHAZADA);
-                    return error;
+                        actualizarAtributoEstadoTelefonia(abonado, ConstantesMQ.Messages.PORTABILIDAD_LINEA_FINALIZADA);
+                        return error;
+
+                    } else if (lineInfo.get().getStatus().equals(LineInfo.Status.REJECTED)) {
+                        abonado = new AbonadosCCDTO(codAbonado);
+                        actualizarAtributoEstadoTelefonia(abonado, ConstantesMQ.Messages.PORTABILIDAD_LINEA_RECHAZADA);
+                        return error;
+                    }
                 }
             }
         } catch (Exception ex) {
@@ -98,6 +107,13 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
 
         return error;
 
+    }
+
+    protected boolean validaciones(AbonadosCCDTO abonado) throws DataErrorException {
+        if (abonado.getFecInstalacion() != null)
+            throw new DataErrorException("Abonado ya instalado");
+
+        return true;
     }
 
     private void actualizarAtributoEstadoTelefonia(AbonadosCCDTO abonado, String message) throws DataErrorException, DataRuleException {

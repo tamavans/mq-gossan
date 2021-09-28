@@ -23,6 +23,7 @@ import es.gossan.mq.app.service.MessageMQService;
 import es.gossan.mq.core.ActionListener;
 import es.gossan.mq.core.MessageTransform;
 import es.gossan.mq.it.data.cc.AbonadosAtributosCCService;
+import es.gossan.mq.it.data.cc.AbonadosCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.thirdparties.actions.PostCreateLineAbonadoAction;
@@ -37,6 +38,8 @@ public class ListenerAltaLineaNueva implements ActionListener {
     private MessageMQService messageMQService;
     @Autowired
     private AbonadosAtributosCCService abonadosAtributosCCService;
+    @Autowired
+    private AbonadosCCService abonadosCCService;
 
     private PhoneAPIConnector servicePhoneConnector;
     private PostCreateLineAbonadoAction postCreateLineAbonadoAction;
@@ -60,30 +63,36 @@ public class ListenerAltaLineaNueva implements ActionListener {
                 : ((Number) values.get(ConstantesMQ.AttributesJSON.COD_EJECUCION)).intValue();
 
         try {
-            LineInfo lineToSearch = new LineInfo(LineInfo.Action.NEW_LINE);
-            lineToSearch.setId(idOrden);
-            lineToSearch.setIccid(iccid);
-            lineToSearch.setCustomerId(idCustomer);
-            Optional<LineInfo> lineInfo = servicePhoneConnector.statusLine(lineToSearch);
+            AbonadosCCDTO abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
 
-            if (lineInfo.isPresent()) {
-                if (StringUtils.isNotBlank(lineInfo.get().getId()))
-                    idOrden = lineInfo.get().getId();
+            if (abonado == null)
+                throw new DataErrorException("No existe el abonado");
 
-                if (lineInfo.get().getStatus().equals(LineInfo.Status.ACTIVE)) {
+            if (validaciones(abonado)) {
+                LineInfo lineToSearch = new LineInfo(LineInfo.Action.NEW_LINE);
+                lineToSearch.setId(idOrden);
+                lineToSearch.setIccid(iccid);
+                lineToSearch.setCustomerId(idCustomer);
+                Optional<LineInfo> lineInfo = servicePhoneConnector.statusLine(lineToSearch);
 
-                    AbonadosCCDTO abonado = new AbonadosCCDTO(codAbonado);
-                    abonado.setTxtTerminal(lineInfo.get().getPhone());
-                    abonado.setFechaOperacion(new Date());
+                if (lineInfo.isPresent()) {
+                    if (StringUtils.isNotBlank(lineInfo.get().getId()))
+                        idOrden = lineInfo.get().getId();
 
-                    postCreateLineAbonadoAction.configure(abonado);
+                    if (lineInfo.get().getStatus().equals(LineInfo.Status.ACTIVE)) {
 
-                    actualizarAtributoEstadoTelefonia(abonado);
+                        abonado = new AbonadosCCDTO(codAbonado);
+                        abonado.setTxtTerminal(lineInfo.get().getPhone());
+                        abonado.setFechaOperacion(new Date());
 
-                    return error;
+                        postCreateLineAbonadoAction.configure(abonado);
+
+                        actualizarAtributoEstadoTelefonia(abonado);
+
+                        return error;
+                    }
                 }
             }
-
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
@@ -92,6 +101,13 @@ public class ListenerAltaLineaNueva implements ActionListener {
         relanzarMensaje(error, codAbonado, idOrden, iccid, idCustomer, codEjecucion);
 
         return error;
+    }
+
+    protected boolean validaciones(AbonadosCCDTO abonado) throws DataErrorException {
+        if (abonado.getFecInstalacion() != null)
+            throw new DataErrorException("Abonado ya instalado");
+
+        return true;
     }
 
     private void actualizarAtributoEstadoTelefonia(AbonadosCCDTO abonado) throws DataErrorException, DataRuleException {
