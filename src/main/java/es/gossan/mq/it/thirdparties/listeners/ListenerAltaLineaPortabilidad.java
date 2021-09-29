@@ -97,22 +97,19 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
                         return error;
                     }
                 }
+
+                relanzarMensaje(error, codAbonado, idOrden, iccid, idCustomer, phone, codEjecucion);
             }
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
+            relanzarMensaje(error, codAbonado, idOrden, iccid, idCustomer, phone, codEjecucion);
         }
 
-        relanzarMensaje(error, codAbonado, idOrden, iccid, idCustomer, phone, codEjecucion);
-
         return error;
-
     }
 
     protected boolean validaciones(AbonadosCCDTO abonado) throws DataErrorException {
-        if (abonado.getFecInstalacion() != null)
-            throw new DataErrorException("Abonado ya instalado");
-
         return true;
     }
 
