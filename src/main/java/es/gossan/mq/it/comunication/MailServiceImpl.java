@@ -11,6 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.mail.MailDTO;
 import es.gossan.common.utils.BEURI;
 import es.gossan.common.utils.Constantes;
@@ -27,10 +28,22 @@ class MailServiceImpl implements MailService {
     @Autowired
     protected RestTemplate restTemplate;
 
+    @Override
     public void send(MailDTO dto) throws DataErrorException {
         try {
             String urlRequest = new StringBuilder(tokenBeGossanService.urlContextService()).append(BEURI.SYSTEM.CONTROLLER_MAIL).append("/enviar")
                     .toString();
+            restTemplate.postForEntity(urlRequest, new HttpEntity<MailDTO>(dto, httpHeaders()), Void.class);
+        } catch (Exception ex) {
+            throw new DataErrorException(ex);
+        }
+    }
+
+    @Override
+    public void send(MailDTO dto, ClienteCCDTO cliente) throws DataErrorException {
+        try {
+            String urlRequest = new StringBuilder(tokenBeGossanService.urlContextService()).append(BEURI.SYSTEM.CONTROLLER_MAIL).append("/enviar/")
+                    .append(cliente.getId()).toString();
             restTemplate.postForEntity(urlRequest, new HttpEntity<MailDTO>(dto, httpHeaders()), Void.class);
         } catch (Exception ex) {
             throw new DataErrorException(ex);

@@ -1,9 +1,12 @@
 package es.gossan.mq.it.thirdparties.ptv.zapi.listeners;
 
+import java.util.Arrays;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.log4j.LogManager;
@@ -21,23 +24,31 @@ import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
+import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
+import es.gossan.common.dto.app.gs.param.ParamGSDTO;
+import es.gossan.common.dto.mail.MailDTO;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.common.utils.Constantes;
+import es.gossan.common.utils.UtilsEnum;
+import es.gossan.common.utils.validate.EmailValidator;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.ActionListener;
 import es.gossan.mq.core.MessageTransform;
+import es.gossan.mq.it.comunication.MailService;
 import es.gossan.mq.it.data.cc.AbonadosAtributosCCService;
 import es.gossan.mq.it.data.cc.AbonadosCCService;
 import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
 import es.gossan.mq.it.data.cc.ClientesCCService;
+import es.gossan.mq.it.data.exception.DataErrorException;
+import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
 import es.gossan.mq.it.thirdparties.service.TVAPIService;
 
 @Component("listenerPTVZapi")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
-class ListenerPTVZapi implements ActionListener {
+public class ListenerPTVZapi implements ActionListener {
 
     private static final Logger LOGGER = LogManager.getLogger(ListenerPTVZapi.class);
     @Autowired
@@ -60,6 +71,12 @@ class ListenerPTVZapi implements ActionListener {
     @Qualifier("zapiConnector")
     @Lazy
     private TVAPIService tvAPIService;
+
+    @Autowired
+    private MailService mailService;
+
+    @Autowired
+    protected GSParamService gsParamService;
 
     @Override
     public ErrorMQDTO doAction(MessageMQDTO message) {
@@ -105,6 +122,8 @@ class ListenerPTVZapi implements ActionListener {
                                 abonado.setFecInstalacion(new Date());
                                 abonado.setServicios(null);
                                 abonadosCCService.modify(abonado);
+
+                                enviarCorreoBienvenida(cliente, abonado);
                             } else {
                                 error = ErrorMQBuilder.create.from(this.getClass(), "No se produce alta subscriptor.");
                             }
@@ -122,4 +141,52 @@ class ListenerPTVZapi implements ActionListener {
         return error;
     }
 
+    protected Map<String, Object> configParamsTemplate(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+        Map<String, Object> paramsTemplate = new HashMap<>();
+
+        paramsTemplate.put("NOMBRE", StringUtils.isNotBlank(cliente.getTxtNombre()) ? cliente.getTxtNombre() : "");
+        paramsTemplate.put("APELLIDO1", StringUtils.isNotBlank(cliente.getTxtApellido()) ? cliente.getTxtApellido() : "");
+        paramsTemplate.put("APELLIDO2", StringUtils.isNotBlank(cliente.getTxtLastApellido()) ? cliente.getTxtLastApellido() : "");
+        paramsTemplate.put("USER",
+                StringUtils.isNotBlank(abonado.getAttributeMap().get(Constantes.Atributos.TV.ZAPI_USER))
+                        ? abonado.getAttributeMap().get(Constantes.Atributos.TV.ZAPI_USER)
+                        : "");
+        paramsTemplate.put("PASSWORD",
+                StringUtils.isNotBlank(abonado.getAttributeMap().get(Constantes.Atributos.TV.ZAPI_PASSWD))
+                        ? abonado.getAttributeMap().get(Constantes.Atributos.TV.ZAPI_PASSWD)
+                        : "");
+
+        return paramsTemplate;
+    }
+
+    private void enviarCorreoBienvenida(ClienteCCDTO cliente, AbonadosCCDTO abonado) {
+        try {
+            Optional<ParamGSDTO> enviarCorreoBienvenida = gsParamService.find(FinalParamGSEnum.ZAPI_ENVIAR_CORREO_BIENVENIDA);
+            if (!enviarCorreoBienvenida.isPresent() || enviarCorreoBienvenida.get().getValor().equals("0"))
+                return;
+
+            Optional<ParamGSDTO> enviarCorreoBienvenidaSubject = gsParamService.find(FinalParamGSEnum.ZAPI_ENVIAR_CORREO_BIENVENIDA_SUBJECT);
+            if (!enviarCorreoBienvenidaSubject.isPresent())
+                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.ZAPI_ENVIAR_CORREO_BIENVENIDA_SUBJECT);
+
+            Optional<ParamGSDTO> enviarCorreoBienvenidaTemplate = gsParamService.find(FinalParamGSEnum.ZAPI_ENVIAR_CORREO_BIENVENIDA_TEMPLATE);
+            if (!enviarCorreoBienvenidaTemplate.isPresent())
+                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.ZAPI_ENVIAR_CORREO_BIENVENIDA_TEMPLATE);
+
+            if (StringUtils.isBlank(cliente.getTxtEmail()))
+                throw new DataErrorException("El cliente no tiene dirección de correo");
+
+            MailDTO mail = new MailDTO();
+
+            mail.setMails(Arrays.stream(UtilsEnum.instance.tokenizer(cliente.getTxtEmail())).filter(m -> EmailValidator.instance.validarMail(m))
+                    .collect(Collectors.toList()));
+            mail.setSubject(enviarCorreoBienvenidaSubject.get().getValor());
+            mail.setTemplate(enviarCorreoBienvenidaTemplate.get().getValor());
+            mail.setParamsTemplate(configParamsTemplate(cliente, abonado));
+
+            mailService.send(mail, cliente);
+        } catch (Exception e) {
+            LOGGER.error(e);
+        }
+    }
 }
