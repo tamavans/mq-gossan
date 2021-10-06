@@ -51,6 +51,9 @@ import es.gossan.mq.it.thirdparties.ptv.movil.actions.ServiciosContratablesPTV;
 import es.gossan.mq.it.thirdparties.ptv.movil.connector.PTVAuthenticationService;
 import es.gossan.mq.it.thirdparties.ptv.movil.connector.PTVAuthenticationServiceImpl;
 import es.gossan.mq.it.thirdparties.ptv.movil.connector.PTVConnectorImpl;
+import es.gossan.mq.it.thirdparties.ptv.rest.movil.connector.PTVRestMovilAuthenticationService;
+import es.gossan.mq.it.thirdparties.ptv.rest.movil.connector.PTVRestMovilAuthenticationServiceImpl;
+import es.gossan.mq.it.thirdparties.ptv.rest.movil.connector.PTVRestMovilConnectorImpl;
 import es.gossan.mq.it.thirdparties.ptv.zapi.connector.ZapiConnector;
 import es.gossan.mq.it.thirdparties.salesforce.connector.SalesforceAuthenticationConnector;
 import es.gossan.mq.it.thirdparties.service.FtthAPIConnector;
@@ -75,6 +78,7 @@ public class ConnectorFactory {
     private Map<ConnectionProfile, PhoneAPIConnector> pTVFijoConnectorCache = new HashMap<>();
     private Map<ConnectionProfile, FtthAPIConnector> pTVFtthConnectorCache = new HashMap<>();
     private Map<ConnectionProfile, FtthAPIConnector> golixConnectorCache = new HashMap<>();
+    private Map<ConnectionProfile, PhoneAPIConnector> pTVRestMovilConnectorCache = new HashMap<>();
 
     @Bean(name = "masmovilConnector")
     @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
@@ -639,6 +643,65 @@ public class ConnectorFactory {
                 return null;
 
             return new GolixConnectorImpl(golixAuthenticationConnector.getUrl(), serviciosContratables, golixAuthenticationConnector);
+        } catch (Exception ex) {
+            LOGGER.error(ex.getMessage(), ex);
+        }
+        return null;
+    }
+
+    @Bean(name = "pTVRestMovilConnector")
+    @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
+    @Autowired
+    public PhoneAPIConnector getPTVRestMovilServiceConnector(//
+            ServiciosContratablesPTV serviciosContratablesPTV, //
+            GSParamService gsParamService, //
+            GestionDocumentalCCService gestionDocumentalCCService) {
+
+        PhoneAPIConnector connector = null;
+
+        ConnectionProfile profile = Context.app.getProfile();
+        if (!pTVRestMovilConnectorCache.containsKey(profile)) {
+            connector = createPTVRestMovilConnector(serviciosContratablesPTV, gsParamService, gestionDocumentalCCService);
+            pTVRestMovilConnectorCache.put(profile, connector);
+        } else {
+            connector = pTVRestMovilConnectorCache.get(profile);
+        }
+
+        return connector;
+    }
+
+    private PhoneAPIConnector createPTVRestMovilConnector(//
+            ServiciosContratablesPTV serviciosContratablesPTV, //
+            GSParamService gsParamService, //
+            GestionDocumentalCCService gestionDocumentalCCService) {
+
+        try {
+            Optional<ParamGSDTO> url = gsParamService.find(FinalParamGSEnum.PTV_REST_MOVIL_URL);
+            if (!url.isPresent())
+                return null;
+
+            Optional<ParamGSDTO> usr = gsParamService.find(FinalParamGSEnum.PTV_REST_MOVIL_USR);
+            if (!usr.isPresent())
+                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_REST_MOVIL_USR);
+
+            Optional<ParamGSDTO> pwd = gsParamService.find(FinalParamGSEnum.PTV_REST_MOVIL_PWD);
+            if (!pwd.isPresent())
+                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_REST_MOVIL_PWD);
+
+            Optional<ParamGSDTO> token = gsParamService.find(FinalParamGSEnum.PTV_REST_MOVIL_TOKEN);
+            if (!token.isPresent())
+                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_REST_MOVIL_TOKEN);
+
+            Optional<ParamGSDTO> contrato = gsParamService.find(FinalParamGSEnum.PTV_REST_MOVIL_CONTRATO);
+
+            PTVRestMovilAuthenticationService pTVRestMovilAuthenticationService = new PTVRestMovilAuthenticationServiceImpl(//
+                    url.get().getValor(), //
+                    usr.get().getValor(), //
+                    pwd.get().getValor(), //
+                    token.get().getValor(), //
+                    contrato.isPresent() ? contrato.get().getValor() : StringUtils.EMPTY);
+
+            return new PTVRestMovilConnectorImpl(url.get().getValor(), serviciosContratablesPTV, pTVRestMovilAuthenticationService, gestionDocumentalCCService);
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }

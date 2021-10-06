@@ -308,4 +308,9 @@ public class OpencableConnectorImpl implements PhoneAPIConnector {
 
         throw new DataErrorException("No existen números de teléfonos libres");
     }
+
+    @Override
+    public void updateLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+        throw new DataErrorException("No implementado");
+    }
 }

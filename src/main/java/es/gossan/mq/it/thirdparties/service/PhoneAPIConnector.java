@@ -27,4 +27,5 @@ public interface PhoneAPIConnector {
 
     Optional<LineInfo> statusLine(LineInfo filter) throws DataErrorException;
 
+    void updateLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
 }

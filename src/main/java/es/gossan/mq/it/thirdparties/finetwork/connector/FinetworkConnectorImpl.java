@@ -320,4 +320,9 @@ public class FinetworkConnectorImpl implements PhoneAPIConnector {
     public Optional<String> getCustomerId(ClienteCCDTO customer) {
         return Optional.empty();
     }
+
+    @Override
+    public void updateLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+        throw new DataErrorException("No implementado");
+    }
 }

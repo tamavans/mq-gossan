@@ -331,4 +331,9 @@ public class PTVFijoConnectorImpl implements PhoneAPIConnector {
             }
         }
     }
+
+    @Override
+    public void updateLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+        throw new DataErrorException("No implementado");
+    }
 }

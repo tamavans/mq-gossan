@@ -167,6 +167,13 @@
             <version>1.0.0</version>
         </dependency>
         
+        <!-- ptv telecom rest client -->
+        <dependency>
+            <groupId>es.gossan.it</groupId>
+            <artifactId>telecom-ptv-rest-movil</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        
         <!-- ptv telecom client -->
         <dependency>
             <groupId>es.gossan.it</groupId>

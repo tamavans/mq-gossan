@@ -20,6 +20,10 @@ public class LineInfo {
     private Status status;
     private LocalDate portDate;
 
+    public LineInfo() {
+
+    }
+
     public LineInfo(Action action) {
         this.action = action;
     }
