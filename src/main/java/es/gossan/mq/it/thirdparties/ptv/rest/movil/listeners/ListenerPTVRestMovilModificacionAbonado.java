@@ -20,7 +20,7 @@ public class ListenerPTVRestMovilModificacionAbonado extends ListenerModificacio
 
             @Qualifier("pTVRestMovilConnector") PhoneAPIConnector servicePhoneConnector,
 
-            @Qualifier("abonadoServiceLocatorImpl") AbonadoServiceLocator abonadoServiceLocator,
+            @Qualifier("abonadoServiceLocatorCargoExtraImpl") AbonadoServiceLocator abonadoServiceLocator,
 
             @Qualifier("modificarLinea") ModificarLinea modificarLinea) {
 

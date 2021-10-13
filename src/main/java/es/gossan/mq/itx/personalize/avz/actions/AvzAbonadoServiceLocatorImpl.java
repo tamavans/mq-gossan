@@ -1,5 +1,6 @@
 package es.gossan.mq.itx.personalize.avz.actions;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -17,10 +18,11 @@ import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.data.mk.PaqueteServiciosMKService;
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
+import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocatorCargoExtraImpl;
 
 @Component
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
-class AvzAbonadoServiceLocatorImpl implements AbonadoServiceLocator {
+class AvzAbonadoServiceLocatorImpl extends AbonadoServiceLocatorCargoExtraImpl implements AbonadoServiceLocator {
 
     private static final int PAQUETE_LINEAS_ADICIONALES = 99;
 
@@ -32,28 +34,40 @@ class AvzAbonadoServiceLocatorImpl implements AbonadoServiceLocator {
 
     @Override
     public List<AbonadoServicioCCDTO> acquireServices(AbonadosCCDTO abonado) throws DataErrorException {
-        if (abonado.getPaquete() == null || abonado.getPaquete().getId() == null)
-            throw new DataErrorException("El abonado no tiene paquete");
+        try {
+            List<AbonadoServicioCCDTO> listAbonadoServicios;
 
-        if (abonado.getPaquete().getId() == PAQUETE_LINEAS_ADICIONALES) {
-            return abonadosCCService.serviciosVigentesObligatoriosYOpcionales(abonado);
-        } else {
-            PaqueteServicioMKDTO filtro = new PaqueteServicioMKDTO();
-            filtro.setPaquete(new PaquetesMKDTO(abonado.getPaquete().getId()));
-            filtro.setVigente(true);
-            try {
+            if (abonado.getPaquete() == null || abonado.getPaquete().getId() == null)
+                throw new DataErrorException("El abonado no tiene paquete");
+
+            if (abonado.getPaquete().getId() == PAQUETE_LINEAS_ADICIONALES) {
+                listAbonadoServicios = abonadosCCService.serviciosVigentesObligatoriosYOpcionales(abonado);
+            } else {
+                PaqueteServicioMKDTO filtro = new PaqueteServicioMKDTO();
+                filtro.setPaquete(new PaquetesMKDTO(abonado.getPaquete().getId()));
+                filtro.setVigente(true);
+
                 List<PaqueteServicioMKDTO> list = paqueteServiciosMKService.find(filtro);
 
-                return list.stream().map(pservicio -> {
+                listAbonadoServicios = list.stream().map(pservicio -> {
                     AbonadoServicioCCDTO aservicio = new AbonadoServicioCCDTO();
                     aservicio.setAbonado(abonado);
                     aservicio.setServicio(pservicio.getServicio());
                     return aservicio;
                 }).collect(Collectors.toList());
-            } catch (DataRuleException dre) {
-                throw new DataErrorException(dre);
             }
+
+            if (listAbonadoServicios == null) {
+                listAbonadoServicios = new ArrayList<>();
+            }
+
+            List<AbonadoServicioCCDTO> listAbonadoServiciosFromCargos = serviciosFromCargos(abonado);
+
+            listAbonadoServicios.addAll(listAbonadoServiciosFromCargos);
+
+            return listAbonadoServicios;
+        } catch (DataRuleException e) {
+            throw new DataErrorException(e);
         }
     }
-
 }

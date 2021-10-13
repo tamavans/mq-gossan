@@ -46,6 +46,9 @@ import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 public class ListenerModificacionAbonado implements ActionListener {
 
+    private static final String MAIL_VALUE_LISTENER = "Listener: ";
+    private static final String MAIL_VALUE_MENSAJE_ID = "Mensaje id: ";
+    private static final String MAIL_VALUE_ABONADO = "Abonado: ";
     private static final Logger LOGGER = LogManager.getLogger(ListenerModificacionAbonado.class);
 
     @Autowired
@@ -59,9 +62,9 @@ public class ListenerModificacionAbonado implements ActionListener {
     @Autowired
     private AbonadosAtributosCCService abonadosAtributosCCService;
     @Autowired
-    private MailService mailService;
+    protected MailService mailService;
     @Autowired
-    private GSParamService gsParamService;
+    protected GSParamService gsParamService;
 
     protected PhoneAPIConnector servicePhoneConnector;
     protected AbonadoServiceLocator abonadoServiceLocator;
@@ -162,17 +165,18 @@ public class ListenerModificacionAbonado implements ActionListener {
 
     private void sendMail(MessageMQDTO message, AbonadosCCDTO abonado, Exception e) {
         try {
-            Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_MODIFICACION_ABONADO_EMAIL_NOTIFICACION);
+            Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION);
             if (email.isPresent() && !StringUtils.isBlank(email.get().getValor())) {
 
                 Map<String, Object> values = new HashMap<>();
 
-                values.put("Mensaje id: ", message.getId());
+                values.put(MAIL_VALUE_LISTENER, this.getClass().getName());
+                values.put(MAIL_VALUE_MENSAJE_ID, message.getId());
 
                 if (abonado != null) {
-                    values.put("Abonado: ", abonado.getTxtTerminal());
+                    values.put(MAIL_VALUE_ABONADO, abonado.getTxtTerminal());
                 } else {
-                    values.put("Abonado: ", "No disponible");
+                    values.put(MAIL_VALUE_ABONADO, "No disponible");
                 }
 
                 values.put("Error", e.getMessage());
