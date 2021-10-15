@@ -84,8 +84,7 @@ public class AbonadoServiceLocatorCargoExtraImpl implements AbonadoServiceLocato
         List<ServiciosMKDTO> listServicios = serviciosMKService.findAll();
 
         for (ServiciosMKDTO servicioLoop : listServicios) {
-            if (servicioLoop.getConceptoCargo().getId().equals(cargo.getId()) //
-                    || servicioLoop.getConceptoCargoDevolucion().getId().equals(cargo.getId())) {
+            if (servicioLoop.getConceptoCargo().getId().equals(cargo.getId())) {
 
                 AbonadoServicioCCDTO abonadoServicio = new AbonadoServicioCCDTO();
                 abonadoServicio.setAbonado(abonado);
