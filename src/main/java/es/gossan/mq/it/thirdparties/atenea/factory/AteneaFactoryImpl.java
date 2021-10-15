@@ -71,7 +71,7 @@ public class AteneaFactoryImpl implements AteneaFactory {
                 public void log(String message) {
                     LOGGER.info(String.format("[%s]: %s", profile, message));
                 }
-            }));
+            }), Optional.empty());
         }
         return null;
     }
