@@ -1,7 +1,7 @@
 package es.gossan.mq.it.thirdparties.lleidanet.listeners;
 
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.HashMap;
@@ -29,7 +29,7 @@ import es.gossan.common.dto.mail.MailDTO;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.common.dto.mq.QueueMQDTO;
-import es.gossan.common.utils.validate.EmailValidator;
+import es.gossan.common.utils.UtilsEnum;
 import es.gossan.it.lleidanet.model.Constantes;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
@@ -148,13 +148,7 @@ public class ListenerNotificationSignatureNoSignedLleidaNet implements ActionLis
 
             mail.setSubject(asunto);
             mail.setTemplate(TEMPLATE_MAIL_NOTIFICACION_FIRMA_NO_FIRMADA);
-            mail.setMails(new ArrayList<>());
-
-            for (String m : StringUtils.split(StringUtils.replace(mails, ",", ";"), ";")) {
-                if (EmailValidator.instance.validarMail(m)) {
-                    mail.getMails().add(m);
-                }
-            }
+            mail.setMails(Arrays.asList(UtilsEnum.instance.tokenizer(mails)));
 
             if (!mail.getMails().isEmpty()) {
                 GestionDocumentalCCDTO gestionDocumental = new GestionDocumentalCCDTO();

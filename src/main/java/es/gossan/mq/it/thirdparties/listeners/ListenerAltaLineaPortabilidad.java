@@ -1,6 +1,7 @@
 package es.gossan.mq.it.thirdparties.listeners;
 
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -14,25 +15,33 @@ import org.springframework.beans.factory.annotation.Autowired;
 import es.gossan.common.dto.app.cc.abonados.AbonadoAtributoCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
+import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
+import es.gossan.common.dto.app.gs.param.ParamGSDTO;
+import es.gossan.common.dto.mail.MailDTO;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.common.dto.mq.QueueMQDTO;
 import es.gossan.common.utils.Constantes;
+import es.gossan.common.utils.UtilsEnum;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.app.service.MessageMQService;
 import es.gossan.mq.core.ActionListener;
 import es.gossan.mq.core.MessageTransform;
+import es.gossan.mq.it.comunication.MailService;
 import es.gossan.mq.it.data.cc.AbonadosAtributosCCService;
 import es.gossan.mq.it.data.cc.AbonadosCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
+import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.actions.PostCreateLineAbonadoAction;
 import es.gossan.mq.it.thirdparties.model.LineInfo;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 public class ListenerAltaLineaPortabilidad implements ActionListener {
 
+    private static final String MAIL_VALUE_MENSAJE_ID = "Mensaje id: ";
+    private static final String MAIL_VALUE_ABONADO = "Abonado: ";
     private static final Logger LOGGER = LogManager.getLogger(ListenerAltaLineaPortabilidad.class);
 
     @Autowired
@@ -41,6 +50,10 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
     private AbonadosAtributosCCService abonadosAtributosCCService;
     @Autowired
     private AbonadosCCService abonadosCCService;
+    @Autowired
+    protected MailService mailService;
+    @Autowired
+    protected GSParamService gsParamService;
 
     private PhoneAPIConnector servicePhoneConnector;
     private PostCreateLineAbonadoAction postCreateLineAbonadoAction;
@@ -53,18 +66,17 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
     @Override
     public ErrorMQDTO doAction(MessageMQDTO message) {
         ErrorMQDTO error = null;
-
-        Map<String, ?> values = MessageTransform.instance.toMap(message);
-        Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
-        String idOrden = (String) values.get(ConstantesMQ.AttributesJSON.ID);
-        String iccid = (String) values.get(ConstantesMQ.AttributesJSON.ICCID);
-        String idCustomer = (String) values.get(ConstantesMQ.AttributesJSON.REFRENCIA);
-        String phone = (String) values.get(ConstantesMQ.AttributesJSON.PHONE);
-        int codEjecucion = values.get(ConstantesMQ.AttributesJSON.COD_EJECUCION) == null ? 0
-                : ((Number) values.get(ConstantesMQ.AttributesJSON.COD_EJECUCION)).intValue();
+        AbonadosCCDTO abonado = null;
 
         try {
-            AbonadosCCDTO abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
+            Map<String, ?> values = MessageTransform.instance.toMap(message);
+            Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
+            String idOrden = (String) values.get(ConstantesMQ.AttributesJSON.ID);
+            String iccid = (String) values.get(ConstantesMQ.AttributesJSON.ICCID);
+            String idCustomer = (String) values.get(ConstantesMQ.AttributesJSON.REFRENCIA);
+            String phone = (String) values.get(ConstantesMQ.AttributesJSON.PHONE);
+
+            abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
 
             if (abonado == null)
                 throw new DataErrorException("No existe el abonado");
@@ -78,10 +90,6 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
                 Optional<LineInfo> lineInfo = servicePhoneConnector.statusLine(lineToSearch);
 
                 if (lineInfo.isPresent()) {
-                    if (StringUtils.isNotBlank(lineInfo.get().getId())) {
-                        idOrden = lineInfo.get().getId();
-                    }
-
                     if (lineInfo.get().getStatus().equals(LineInfo.Status.ACTIVE)) {
                         abonado = new AbonadosCCDTO(codAbonado);
                         abonado.setFechaOperacion(Date.from(lineInfo.get().getPortDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
@@ -98,12 +106,15 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
                     }
                 }
 
-                relanzarMensaje(error, codAbonado, idOrden, iccid, idCustomer, phone, codEjecucion);
+                relanzarMensaje(error, message);
             }
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
-            relanzarMensaje(error, codAbonado, idOrden, iccid, idCustomer, phone, codEjecucion);
+
+            if (!relanzarMensaje(error, message)) {
+                sendMail(message, abonado, ex);
+            }
         }
 
         return error;
@@ -119,8 +130,17 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
         abonadosAtributosCCService.persistir(atributoEnCurso);
     }
 
-    private void relanzarMensaje(ErrorMQDTO error, Long codAbonado, String idOrden, String iccid, String idCustomer, String phone, int codEjecucion) {
+    private boolean relanzarMensaje(ErrorMQDTO error, MessageMQDTO message) {
         try {
+            Map<String, ?> values = MessageTransform.instance.toMap(message);
+            Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
+            String idOrden = (String) values.get(ConstantesMQ.AttributesJSON.ID);
+            String iccid = (String) values.get(ConstantesMQ.AttributesJSON.ICCID);
+            String idCustomer = (String) values.get(ConstantesMQ.AttributesJSON.REFRENCIA);
+            String phone = (String) values.get(ConstantesMQ.AttributesJSON.PHONE);
+            int codEjecucion = values.get(ConstantesMQ.AttributesJSON.COD_EJECUCION) == null ? 0
+                    : ((Number) values.get(ConstantesMQ.AttributesJSON.COD_EJECUCION)).intValue();
+
             if (error == null)
                 codEjecucion = -1;
 
@@ -135,10 +155,47 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
 
                 messageMQService.create(
                         new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage), new QueueMQDTO(ConstantesMQ.Queues.LINEA_PORTABILIDAD)));
+
+                return true;
+            }
+        } catch (Exception ex) {
+            LOGGER.error(ex.getMessage(), ex);
+        }
+
+        return false;
+    }
+
+    private void sendMail(MessageMQDTO message, AbonadosCCDTO abonado, Exception e) {
+        try {
+            Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION);
+            if (email.isPresent() && !StringUtils.isBlank(email.get().getValor())) {
+
+                Map<String, Object> values = new HashMap<>();
+
+                values.put(MAIL_VALUE_MENSAJE_ID, message.getId());
+
+                if (abonado != null) {
+                    values.put(MAIL_VALUE_ABONADO, abonado.getTxtTerminal());
+                } else {
+                    values.put(MAIL_VALUE_ABONADO, "No disponible");
+                }
+
+                values.put("Error", e.getMessage());
+
+                Map<String, Object> params = new HashMap<>();
+                params.put("values", values);
+                params.put("title", "Error de provisión en " + this.getClass().getName());
+
+                MailDTO mail = new MailDTO();
+                mail.setSubject("Error de provisión en " + this.getClass().getName());
+                mail.setMails(Arrays.asList(UtilsEnum.instance.tokenizer(email.get().getValor())));
+                mail.setTemplate("notificacion_generico.vm");
+                mail.setParamsTemplate(params);
+
+                mailService.send(mail);
             }
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }
     }
-
 }

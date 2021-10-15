@@ -6,7 +6,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.log4j.LogManager;
@@ -31,7 +30,6 @@ import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.common.utils.Constantes;
 import es.gossan.common.utils.UtilsEnum;
-import es.gossan.common.utils.validate.EmailValidator;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.ActionListener;
@@ -191,8 +189,7 @@ public class ListenerPTVZapi implements ActionListener {
 
             MailDTO mail = new MailDTO();
 
-            mail.setMails(Arrays.stream(UtilsEnum.instance.tokenizer(cliente.getTxtEmail())).filter(m -> EmailValidator.instance.validarMail(m))
-                    .collect(Collectors.toList()));
+            mail.setMails(Arrays.asList(UtilsEnum.instance.tokenizer(cliente.getTxtEmail())));
             mail.setSubject(enviarCorreoBienvenidaSubject.get().getValor());
             mail.setTemplate(enviarCorreoBienvenidaTemplate.get().getValor());
             mail.setParamsTemplate(configParamsTemplate(cliente, abonado));

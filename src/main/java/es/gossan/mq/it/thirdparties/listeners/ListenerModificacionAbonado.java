@@ -1,7 +1,7 @@
 package es.gossan.mq.it.thirdparties.listeners;
 
+import java.util.Arrays;
 import java.util.Calendar;
-import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -46,7 +46,6 @@ import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 public class ListenerModificacionAbonado implements ActionListener {
 
-    private static final String MAIL_VALUE_LISTENER = "Listener: ";
     private static final String MAIL_VALUE_MENSAJE_ID = "Mensaje id: ";
     private static final String MAIL_VALUE_ABONADO = "Abonado: ";
     private static final Logger LOGGER = LogManager.getLogger(ListenerModificacionAbonado.class);
@@ -81,9 +80,9 @@ public class ListenerModificacionAbonado implements ActionListener {
     public ErrorMQDTO doAction(MessageMQDTO message) {
         ErrorMQDTO error = null;
         AbonadosCCDTO abonado = null;
-        Map<String, ?> values = MessageTransform.instance.toMap(message);
 
         try {
+            Map<String, ?> values = MessageTransform.instance.toMap(message);
             Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
 
             abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
@@ -170,7 +169,6 @@ public class ListenerModificacionAbonado implements ActionListener {
 
                 Map<String, Object> values = new HashMap<>();
 
-                values.put(MAIL_VALUE_LISTENER, this.getClass().getName());
                 values.put(MAIL_VALUE_MENSAJE_ID, message.getId());
 
                 if (abonado != null) {
@@ -183,11 +181,11 @@ public class ListenerModificacionAbonado implements ActionListener {
 
                 Map<String, Object> params = new HashMap<>();
                 params.put("values", values);
-                params.put("title", "Error al modificar los servicios provisionados " + this.getClass().getName());
+                params.put("title", "Error al modificar los servicios provisionados en " + this.getClass().getName());
 
                 MailDTO mail = new MailDTO();
-                mail.setSubject("Error al modificar los servicios provisionados" + this.getClass().getName());
-                mail.setMails(Collections.singletonList(email.get().getValor()));
+                mail.setSubject("Error al modificar los servicios provisionados en " + this.getClass().getName());
+                mail.setMails(Arrays.asList(UtilsEnum.instance.tokenizer(email.get().getValor())));
                 mail.setTemplate("notificacion_generico.vm");
                 mail.setParamsTemplate(params);
 

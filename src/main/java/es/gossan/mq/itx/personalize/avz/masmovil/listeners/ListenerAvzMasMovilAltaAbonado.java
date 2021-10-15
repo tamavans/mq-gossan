@@ -69,17 +69,18 @@ public class ListenerAvzMasMovilAltaAbonado extends ListenerAltaAbonado {
     @Override
     public ErrorMQDTO doAction(MessageMQDTO message) {
         ErrorMQDTO error = null;
+        AbonadosCCDTO abonado = null;
 
-        Map<String, ?> values = MessageTransform.instance.toMap(message);
         try {
+            Map<String, ?> values = MessageTransform.instance.toMap(message);
             Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
 
             if (values.containsKey(ATTRIBUTE_JSON_CONFIGURE)) {
-                AbonadosCCDTO abonado = new AbonadosCCDTO(codAbonado);
+                abonado = new AbonadosCCDTO(codAbonado);
                 abonado.setFechaOperacion(new SimpleDateFormat("yyyy-MM-dd").parse(values.get(ATTRIBUTE_JSON_CONFIGURE).toString()));
                 postCreateLineAbonadoAction.configure(abonado);
             } else {
-                AbonadosCCDTO abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
+                abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
 
                 if (abonado == null)
                     throw new DataErrorException("No existe el abonado");
@@ -99,6 +100,7 @@ public class ListenerAvzMasMovilAltaAbonado extends ListenerAltaAbonado {
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
+            sendMail(message, abonado, ex);
         }
 
         return error;

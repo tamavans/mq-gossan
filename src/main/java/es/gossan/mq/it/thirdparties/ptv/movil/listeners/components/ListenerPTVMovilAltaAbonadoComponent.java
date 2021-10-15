@@ -27,7 +27,6 @@ import es.gossan.mq.core.exceptions.RuleBusinessException;
 import es.gossan.mq.it.data.cc.GestionDocumentalCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
-import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
 import es.gossan.mq.it.thirdparties.actions.AltaLineaNueva;
 import es.gossan.mq.it.thirdparties.actions.AltaLineaPortabilidad;
@@ -40,8 +39,6 @@ public class ListenerPTVMovilAltaAbonadoComponent extends ListenerAltaAbonado {
 
     @Autowired
     private GestionDocumentalCCService gestionDocumentalCCService;
-    @Autowired
-    private GSParamService gsParamService;
 
     public ListenerPTVMovilAltaAbonadoComponent(PhoneAPIConnector servicePhoneConnector, AbonadoServiceLocator abonadoServiceLocator,
             AltaLineaNueva altaLineaMovilNueva, AltaLineaPortabilidad altaLineaMovilPortabilidad) {
@@ -51,13 +48,13 @@ public class ListenerPTVMovilAltaAbonadoComponent extends ListenerAltaAbonado {
     @Override
     public ErrorMQDTO doAction(MessageMQDTO message) {
         ErrorMQDTO error = null;
+        AbonadosCCDTO abonado = null;
 
         try {
             Map<String, ?> values = MessageTransform.instance.toMap(message);
-
             Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
 
-            AbonadosCCDTO abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
+            abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
 
             if (abonado == null)
                 throw new DataErrorException("No existe el abonado");
@@ -74,6 +71,7 @@ public class ListenerPTVMovilAltaAbonadoComponent extends ListenerAltaAbonado {
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
+            sendMail(message, abonado, ex);
         }
 
         return error;

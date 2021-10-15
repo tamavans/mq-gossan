@@ -1,7 +1,7 @@
 package es.gossan.mq.it.thirdparties.ptv.rest.movil.listeners.component;
 
 import java.io.IOException;
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -31,7 +31,6 @@ import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 public class ListenerPTVRestMovilCargosExtraComponent extends ListenerPTVRestMovilModificacionAbonadoComponent {
 
-    private static final String MAIL_VALUE_LISTENER = "Listener: ";
     private static final String MAIL_VALUE_DESCRIPCION_CONCEPTO = "Descripción concepto: ";
     private static final String MAIL_VALUE_ID_CONCEPTO = "Id concepto: ";
     private static final String MAIL_VALUE_ID_ABONADO = "Id abonado: ";
@@ -86,7 +85,6 @@ public class ListenerPTVRestMovilCargosExtraComponent extends ListenerPTVRestMov
 
                 Map<String, Object> values = new HashMap<>();
 
-                values.put(MAIL_VALUE_LISTENER, this.getClass().getName());
                 values.put(MAIL_VALUE_MENSAJE_ID, message.getId());
 
                 if (cargo != null) {
@@ -117,11 +115,11 @@ public class ListenerPTVRestMovilCargosExtraComponent extends ListenerPTVRestMov
 
                 Map<String, Object> params = new HashMap<>();
                 params.put("values", values);
-                params.put("title", "Error al modificar los servicios provisionados a traves de cargos extra " + this.getClass().getName());
+                params.put("title", "Error al modificar los servicios provisionados a traves de cargos extra en " + this.getClass().getName());
 
                 MailDTO mail = new MailDTO();
-                mail.setSubject("Error al modificar los servicios provisionados a traves de cargos extra" + this.getClass().getName());
-                mail.setMails(Collections.singletonList(email.get().getValor()));
+                mail.setSubject("Error al modificar los servicios provisionados a traves de cargos extra en " + this.getClass().getName());
+                mail.setMails(Arrays.asList(UtilsEnum.instance.tokenizer(email.get().getValor())));
                 mail.setTemplate("notificacion_generico.vm");
                 mail.setParamsTemplate(params);
 
