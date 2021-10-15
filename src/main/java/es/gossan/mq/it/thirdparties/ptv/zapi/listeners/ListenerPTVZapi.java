@@ -78,6 +78,16 @@ public class ListenerPTVZapi implements ActionListener {
     @Autowired
     protected GSParamService gsParamService;
 
+    private boolean instalarAbonadoPosProvision;
+
+    public ListenerPTVZapi() {
+        this.instalarAbonadoPosProvision = true;
+    }
+
+    public ListenerPTVZapi(boolean instalarAbonadoPosProvision) {
+        this.instalarAbonadoPosProvision = instalarAbonadoPosProvision;
+    }
+
     @Override
     public ErrorMQDTO doAction(MessageMQDTO message) {
         ErrorMQDTO error = null;
@@ -119,7 +129,10 @@ public class ListenerPTVZapi implements ActionListener {
                             List<AbonadoAtributoCCDTO> subscriberValues = tvAPIService.createSubscriber(cliente, abonado);
                             if (!subscriberValues.isEmpty()) {
                                 subscriberValues.stream().forEach(attr -> abonado.addAttribute(attr));
-                                abonado.setFecInstalacion(new Date());
+
+                                if (instalarAbonadoPosProvision)
+                                    abonado.setFecInstalacion(new Date());
+
                                 abonado.setServicios(null);
                                 abonadosCCService.modify(abonado);
 

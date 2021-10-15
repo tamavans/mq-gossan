@@ -2,6 +2,7 @@ package es.gossan.mq.itx.personalize.only.ptv.zapi.listeners;
 
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
@@ -14,6 +15,11 @@ import es.gossan.mq.it.thirdparties.ptv.zapi.listeners.ListenerPTVZapi;
 @Component("listenerPTVZapiOnly")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 class ListenerPTVZapiOnly extends ListenerPTVZapi {
+
+    @Autowired
+    public ListenerPTVZapiOnly() {
+        super(false);
+    }
 
     @Override
     protected Map<String, Object> configParamsTemplate(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
