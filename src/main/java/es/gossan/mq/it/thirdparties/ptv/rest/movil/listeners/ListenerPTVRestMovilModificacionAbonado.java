@@ -8,12 +8,12 @@ import org.springframework.stereotype.Component;
 
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
 import es.gossan.mq.it.thirdparties.actions.ModificarLinea;
-import es.gossan.mq.it.thirdparties.listeners.ListenerModificacionAbonado;
+import es.gossan.mq.it.thirdparties.ptv.rest.movil.listeners.component.ListenerPTVRestMovilModificacionAbonadoComponent;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 @Component("listenerPTVRestMovilModificacionAbonado")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
-public class ListenerPTVRestMovilModificacionAbonado extends ListenerModificacionAbonado {
+public class ListenerPTVRestMovilModificacionAbonado extends ListenerPTVRestMovilModificacionAbonadoComponent {
 
     @Autowired
     public ListenerPTVRestMovilModificacionAbonado(

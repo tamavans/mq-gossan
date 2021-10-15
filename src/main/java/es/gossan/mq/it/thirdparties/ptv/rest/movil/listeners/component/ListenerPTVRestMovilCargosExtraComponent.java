@@ -27,10 +27,9 @@ import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.MessageTransform;
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
 import es.gossan.mq.it.thirdparties.actions.ModificarLinea;
-import es.gossan.mq.it.thirdparties.listeners.ListenerModificacionAbonado;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
-public class ListenerPTVRestMovilCargosExtraComponent extends ListenerModificacionAbonado {
+public class ListenerPTVRestMovilCargosExtraComponent extends ListenerPTVRestMovilModificacionAbonadoComponent {
 
     private static final String MAIL_VALUE_LISTENER = "Listener: ";
     private static final String MAIL_VALUE_DESCRIPCION_CONCEPTO = "Descripción concepto: ";

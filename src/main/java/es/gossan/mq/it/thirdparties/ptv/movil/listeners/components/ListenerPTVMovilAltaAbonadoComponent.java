@@ -53,10 +53,6 @@ public class ListenerPTVMovilAltaAbonadoComponent extends ListenerAltaAbonado {
         ErrorMQDTO error = null;
 
         try {
-            /*
-             * Verifico que es un abonado de telefonía si tienen el atributo ICCID
-             */
-
             Map<String, ?> values = MessageTransform.instance.toMap(message);
 
             Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
