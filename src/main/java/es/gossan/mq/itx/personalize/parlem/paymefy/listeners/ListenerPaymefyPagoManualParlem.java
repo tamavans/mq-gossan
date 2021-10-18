@@ -2,8 +2,8 @@ package es.gossan.mq.itx.personalize.parlem.paymefy.listeners;
 
 import java.util.Optional;
 
-import org.apache.log4j.LogManager;
-import org.apache.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Lazy;
@@ -88,8 +88,7 @@ public class ListenerPaymefyPagoManualParlem implements ActionListener {
             if (messagePagoManual.getCodEjecucion() < 4) {
                 messagePagoManual.setCodEjecucion(messagePagoManual.getCodEjecucion() + 1);
 
-                messageMQService
-                        .create(new MessageMQDTO(mapper.writeValueAsString(messagePagoManual), new QueueMQDTO(ConstantesMQ.Queues.PAGO)));
+                messageMQService.create(new MessageMQDTO(mapper.writeValueAsString(messagePagoManual), new QueueMQDTO(ConstantesMQ.Queues.PAGO)));
             }
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);

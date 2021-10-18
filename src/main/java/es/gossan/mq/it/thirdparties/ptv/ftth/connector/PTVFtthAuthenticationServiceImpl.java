@@ -1,8 +1,8 @@
 package es.gossan.mq.it.thirdparties.ptv.ftth.connector;
 
 import org.apache.commons.lang3.StringUtils;
-import org.apache.log4j.LogManager;
-import org.apache.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import es.gossan.it.telecom.ptv.ftth.client.api.SubscripcionesApi;
 import es.gossan.it.telecom.ptv.ftth.client.model.Auth;

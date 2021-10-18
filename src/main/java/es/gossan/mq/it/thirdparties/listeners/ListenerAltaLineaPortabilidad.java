@@ -8,8 +8,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.apache.commons.lang3.StringUtils;
-import org.apache.log4j.LogManager;
-import org.apache.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoAtributoCCDTO;
@@ -40,6 +40,7 @@ import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 public class ListenerAltaLineaPortabilidad implements ActionListener {
 
+    private static final String MAIL_VALUE_ERROR = "Error: ";
     private static final String MAIL_VALUE_MENSAJE_ID = "Mensaje id: ";
     private static final String MAIL_VALUE_ABONADO = "Abonado: ";
     private static final Logger LOGGER = LogManager.getLogger(ListenerAltaLineaPortabilidad.class);
@@ -180,7 +181,7 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
                     values.put(MAIL_VALUE_ABONADO, "No disponible");
                 }
 
-                values.put("Error", e.getMessage());
+                values.put(MAIL_VALUE_ERROR, e.getMessage());
 
                 Map<String, Object> params = new HashMap<>();
                 params.put("values", values);

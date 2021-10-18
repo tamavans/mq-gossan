@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.apache.commons.lang3.StringUtils;
-import org.apache.log4j.LogManager;
-import org.apache.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -31,6 +31,7 @@ import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 public class ListenerPTVRestMovilCargosExtraComponent extends ListenerPTVRestMovilModificacionAbonadoComponent {
 
+    private static final String MAIL_VALUE_ERROR = "Error: ";
     private static final String MAIL_VALUE_DESCRIPCION_CONCEPTO = "Descripción concepto: ";
     private static final String MAIL_VALUE_ID_CONCEPTO = "Id concepto: ";
     private static final String MAIL_VALUE_ID_ABONADO = "Id abonado: ";
@@ -111,7 +112,7 @@ public class ListenerPTVRestMovilCargosExtraComponent extends ListenerPTVRestMov
                     values.put(MAIL_VALUE_DESCRIPCION_CONCEPTO, "No disponible");
                 }
 
-                values.put("Error", e.getMessage());
+                values.put(MAIL_VALUE_ERROR, e.getMessage());
 
                 Map<String, Object> params = new HashMap<>();
                 params.put("values", values);
