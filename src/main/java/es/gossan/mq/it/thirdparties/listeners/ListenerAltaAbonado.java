@@ -2,7 +2,6 @@ package es.gossan.mq.it.thirdparties.listeners;
 
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -12,11 +11,11 @@ import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoAtributoCCDTO;
-import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
-import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
+import es.gossan.common.dto.app.cc.clientes.TipoIdentificacionEnum;
+import es.gossan.common.dto.app.cc.clientes.TipoIdentificadorCCDTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.mail.MailDTO;
@@ -89,42 +88,31 @@ public class ListenerAltaAbonado implements ActionListener {
             Map<String, ?> values = MessageTransform.instance.toMap(message);
             Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
 
-            abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
+            abonado = configureAbonado(codAbonado);
 
-            if (abonado != null) {
+            if (!procesoEnCurso(abonado) //
+                    && abonado.getServicios() != null //
+                    && !abonado.getServicios().isEmpty() //
+                    && servicePhoneConnector.hasContractableServices(abonado.getServicios())) {
 
-                configureAttributes(abonado);
+                String idCustomer = addCustomer(abonado.getCliente());
 
-                if (!procesoEnCurso(abonado)) {
+                if (esOtroElTitularDeLinea(abonado)) {
+                    ClienteCCDTO cliente = otroTitularToCliente(abonado);
+                    idCustomer = addCustomer(cliente);
+                    abonado.setCliente(cliente);
+                }
 
-                    List<AbonadoServicioCCDTO> serviciosContratados = abonadoServiceLocator.acquireServices(abonado);
-                    if (serviciosContratados != null && !serviciosContratados.isEmpty()) {
-
-                        if (servicePhoneConnector.hasContractableServices(serviciosContratados)) {
-                            ClienteCCDTO cliente = clientesCCService.findById(abonado.getCliente());
-
-                            abonado.setCliente(cliente);
-                            abonado.setServicios(serviciosContratados);
-
-                            String idCustomer = addCustomer(cliente);
-
-                            if (!existsLine(cliente, abonado)) {
-
-                                if (UtilsEnum.instance.esTelefono(abonado.getTxtTerminal())) {
-                                    Optional<String> idOrder = altaLineaPortabilidad.crear(servicePhoneConnector, cliente, abonado);
-                                    crearMensajeEnColaDePortabilidad(abonado, idCustomer, idOrder.orElse(StringUtils.EMPTY));
-                                } else {
-                                    Optional<String> idOrder = altaLineaNueva.crear(servicePhoneConnector, cliente, abonado);
-                                    crearMensajeEnColaDeAlta(abonado, idCustomer, idOrder.orElse(StringUtils.EMPTY));
-                                }
-                            }
-                        }
+                if (!existsLine(abonado.getCliente(), abonado)) {
+                    if (UtilsEnum.instance.esTelefono(abonado.getTxtTerminal())) {
+                        Optional<String> idOrder = altaLineaPortabilidad.crear(servicePhoneConnector, abonado.getCliente(), abonado);
+                        crearMensajeEnColaDePortabilidad(abonado, idCustomer, idOrder.orElse(StringUtils.EMPTY));
+                    } else {
+                        Optional<String> idOrder = altaLineaNueva.crear(servicePhoneConnector, abonado.getCliente(), abonado);
+                        crearMensajeEnColaDeAlta(abonado, idCustomer, idOrder.orElse(StringUtils.EMPTY));
                     }
                 }
-            } else {
-                error = ErrorMQBuilder.create.from(this.getClass(), "No existe el abonado");
             }
-
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
@@ -132,11 +120,6 @@ public class ListenerAltaAbonado implements ActionListener {
         }
 
         return error;
-    }
-
-    protected void configureAttributes(AbonadosCCDTO abonado) throws DataErrorException, DataRuleException {
-        List<AbonadoAtributoCCDTO> atributos = abonadosAtributosCCService.find(new AbonadoAtributoCCDTO(new AbonadosCCDTO(abonado.getId())));
-        abonado.setAtributos(atributos);
     }
 
     private boolean existsLine(ClienteCCDTO customer, AbonadosCCDTO abonado) throws DataErrorException {
@@ -179,39 +162,51 @@ public class ListenerAltaAbonado implements ActionListener {
         }
     }
 
-    protected String addCustomer(ClienteCCDTO customer) throws DataRuleException, DataErrorException {
-        return addCustomer(customer, Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID);
-    }
-
-    protected String addCustomer(ClienteCCDTO customer, long atributoCustomerExternalId) throws DataRuleException, DataErrorException {
-
+    private String addCustomer(ClienteCCDTO customer) throws DataErrorException {
         String idCustomer = null;
 
-        if (customer.getAtributos() == null) {
-            customer.setAtributos(clienteAtributoCCService.find(new ClienteAtributoCCDTO(new ClienteCCDTO(customer.getId()))));
-        }
-
-        Optional<ClienteAtributoCCDTO> attribute = customer.getAttribute(atributoCustomerExternalId);
-
-        if (attribute.isPresent()) {
-            idCustomer = attribute.get().getValue();
+        Optional<String> locatedExternalId = servicePhoneConnector.getCustomerId(customer);
+        if (locatedExternalId.isPresent()) {
+            idCustomer = locatedExternalId.get();
         } else {
-
-            Optional<String> locatedExternalId = servicePhoneConnector.getCustomerId(customer);
-            if (locatedExternalId.isPresent()) {
-                idCustomer = locatedExternalId.get();
-            } else {
-                idCustomer = servicePhoneConnector.createCustomer(customer);
-            }
-
-            ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(customer);
-            attrCustomerExternalId.setAtributo(new AtributosDTO(atributoCustomerExternalId));
-            attrCustomerExternalId.setValue(idCustomer);
-            clienteAtributoCCService.persistir(attrCustomerExternalId);
-            customer.addAtribute(attrCustomerExternalId);
+            idCustomer = servicePhoneConnector.createCustomer(customer);
         }
 
         return idCustomer;
+    }
+
+    private TipoIdentificadorCCDTO txtToTipoIdentificadorFiscal(String txt) throws DataErrorException {
+        if (txt.equalsIgnoreCase("CIF")) {
+            return new TipoIdentificadorCCDTO(TipoIdentificacionEnum.CIF.getValue(), "CIF");
+        } else if (txt.equalsIgnoreCase("DNI")) {
+            return new TipoIdentificadorCCDTO(TipoIdentificacionEnum.DNI.getValue(), "DNI");
+        } else if (txt.equalsIgnoreCase("NIE")) {
+            return new TipoIdentificadorCCDTO(TipoIdentificacionEnum.NIE.getValue(), "NIE");
+        } else if (txt.equalsIgnoreCase("NIF")) {
+            return new TipoIdentificadorCCDTO(TipoIdentificacionEnum.NIF.getValue(), "NIF");
+        } else if (txt.equalsIgnoreCase("PAS")) {
+            return new TipoIdentificadorCCDTO(TipoIdentificacionEnum.PASAPORTE.getValue(), "PAS");
+        } else {
+            throw new DataErrorException("Identificador fiscal " + txt + " no válido");
+        }
+    }
+
+    private boolean esOtroElTitularDeLinea(AbonadosCCDTO abonado) {
+        String otroTitular = abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_OTRO_TITULAR);
+        return !StringUtils.isBlank(otroTitular) && UtilsEnum.instance.esConfirmacionPositiva(otroTitular);
+    }
+
+    private ClienteCCDTO otroTitularToCliente(AbonadosCCDTO abonado) throws DataErrorException {
+        ClienteCCDTO cliente = new ClienteCCDTO();
+        cliente.setTxtIndfiscal(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_FISCAL_ID));
+        cliente.setTipoIdentificador(
+                txtToTipoIdentificadorFiscal(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_FISCAL_TIPO)));
+        cliente.setNacionalidad(null);
+        cliente.setTxtNombre(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_NOMBRE));
+        cliente.setTxtApellido(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_PRIMER_APELLIDO));
+        cliente.setTxtLastApellido(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_SEGUNDO_APELLIDO));
+
+        return cliente;
     }
 
     private boolean procesoEnCurso(AbonadosCCDTO abonado) {
@@ -254,5 +249,29 @@ public class ListenerAltaAbonado implements ActionListener {
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }
+    }
+
+    protected AbonadosCCDTO configureAbonado(Long codAbonado) throws DataRuleException, DataErrorException {
+        AbonadosCCDTO abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
+
+        if (abonado == null)
+            throw new DataErrorException("No existe el abonado");
+
+        if (abonado.getAtributos() == null)
+            abonado.setAtributos(abonadosAtributosCCService.find(new AbonadoAtributoCCDTO(new AbonadosCCDTO(abonado.getId()))));
+
+        abonado.setCliente(configureCliente(abonado.getCliente().getId()));
+        abonado.setServicios(abonadoServiceLocator.acquireServices(abonado));
+
+        return abonado;
+    }
+
+    private ClienteCCDTO configureCliente(Long codCliente) throws DataRuleException, DataErrorException {
+        ClienteCCDTO cliente = clientesCCService.findById(new ClienteCCDTO(codCliente));
+
+        if (cliente.getAtributos() == null)
+            cliente.setAtributos(clienteAtributoCCService.find(new ClienteAtributoCCDTO(new ClienteCCDTO(cliente.getId()))));
+
+        return cliente;
     }
 }

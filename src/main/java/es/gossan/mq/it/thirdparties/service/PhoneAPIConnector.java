@@ -13,7 +13,7 @@ public interface PhoneAPIConnector {
 
     Optional<String> getCustomerId(ClienteCCDTO customer) throws DataErrorException;
 
-    boolean existsCustomer(ClienteCCDTO customer) throws DataErrorException;
+    boolean existsCustomerId(ClienteCCDTO customer) throws DataErrorException;
 
     String createCustomer(ClienteCCDTO customer) throws DataErrorException;
 
@@ -28,4 +28,6 @@ public interface PhoneAPIConnector {
     Optional<LineInfo> statusLine(LineInfo filter) throws DataErrorException;
 
     void updateLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
+
+    void changeHolder(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
 }

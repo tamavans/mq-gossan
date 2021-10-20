@@ -71,7 +71,7 @@ class OpencableConnectorImplTest {
         final boolean expected = false;
         final ClienteCCDTO customer = new ClienteCCDTO(-1l);
         // when
-        boolean result = opencableConnectorImpl.existsCustomer(customer);
+        boolean result = opencableConnectorImpl.existsCustomerId(customer);
 
         Assertions.assertThat(result).isEqualTo(expected);
     }
@@ -81,10 +81,10 @@ class OpencableConnectorImplTest {
         // given
         final boolean expected = true;
         final ClienteCCDTO customer = new ClienteCCDTO(-1l);
-        customer.addAtribute(
-                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID), UUID.randomUUID().toString()));
+        customer.addAtribute(new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.Opencable.MOVIL_CUSTOMER_EXTERNAL_ID),
+                UUID.randomUUID().toString()));
         // when
-        boolean result = opencableConnectorImpl.existsCustomer(customer);
+        boolean result = opencableConnectorImpl.existsCustomerId(customer);
 
         Assertions.assertThat(result).isEqualTo(expected);
     }
@@ -118,8 +118,8 @@ class OpencableConnectorImplTest {
         final String token = "token";
 
         final ClienteCCDTO customer = new ClienteCCDTO();
-        customer.addAtribute(
-                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID), opencableRefCustomer));
+        customer.addAtribute(new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.Opencable.MOVIL_CUSTOMER_EXTERNAL_ID),
+                opencableRefCustomer));
 
         final AbonadosCCDTO subscriber = new AbonadosCCDTO();
         subscriber.addAttribute(new AbonadoAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_ICCID), iccid));
@@ -164,7 +164,8 @@ class OpencableConnectorImplTest {
         final String refCustomer = "16549898";
         final String phone = "602214099";
         final ClienteCCDTO customer = new ClienteCCDTO();
-        customer.addAtribute(new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID), refCustomer));
+        customer.addAtribute(
+                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.Opencable.MOVIL_CUSTOMER_EXTERNAL_ID), refCustomer));
         final OmvLine omvLineSearch = new OmvLine();
         omvLineSearch.setMsisdn(phone);
         final List<OmvLine> returnListOmvLine = new ArrayList<>();
@@ -186,7 +187,8 @@ class OpencableConnectorImplTest {
         final String refCustomer = "16549898";
         final String phone = "602214099";
         final ClienteCCDTO customer = new ClienteCCDTO();
-        customer.addAtribute(new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID), refCustomer));
+        customer.addAtribute(
+                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.Opencable.MOVIL_CUSTOMER_EXTERNAL_ID), refCustomer));
 
         final List<OmvLine> returnListOmvLine = new ArrayList<>();
 

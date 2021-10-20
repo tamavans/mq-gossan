@@ -11,9 +11,11 @@ import org.apache.commons.lang3.StringUtils;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
+import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.pr.PTVMovilServicioTipoEnum;
 import es.gossan.common.dto.app.pr.ServicioPTVMovilPRDTO;
+import es.gossan.common.utils.Constantes;
 import es.gossan.common.utils.UtilsEnum;
 import es.gossan.it.telecom.ptv.rest.movil.client.ApiException;
 import es.gossan.it.telecom.ptv.rest.movil.client.api.LineasMovilesApi;
@@ -23,6 +25,8 @@ import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasActivateBonusRespo
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasAdvancedFindBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasBonusForLineBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasBonusForLineResponse;
+import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasCambioTitularBody;
+import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasCambioTitularResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasForzarCambioTarifaBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonosBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonosResponseRegistro;
@@ -72,12 +76,20 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
 
     @Override
     public Optional<String> getCustomerId(ClienteCCDTO customer) throws DataErrorException {
-        return Optional.empty();
+        Optional<ClienteAtributoCCDTO> attribute = customer.getAttribute(Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID);
+
+        if (attribute.isPresent()) {
+            return Optional.of(attribute.get().getValue());
+        } else {
+            return Optional.empty();
+        }
     }
 
     @Override
-    public boolean existsCustomer(ClienteCCDTO customer) throws DataErrorException {
-        return false;
+    public boolean existsCustomerId(ClienteCCDTO customer) throws DataErrorException {
+        Optional<ClienteAtributoCCDTO> externalID = customer.getAttribute(Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID);
+
+        return (externalID.isPresent() && StringUtils.isNotBlank(externalID.get().getValue()));
     }
 
     @Override
@@ -88,15 +100,9 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
     @Override
     public boolean existsLine(ClienteCCDTO customer, String msisdn) throws DataErrorException {
         try {
-            LineasAdvancedFindBody lineasAdvancedFindBody = new LineasAdvancedFindBody();
+            Linea linea = linea(msisdn);
 
-            lineasAdvancedFindBody.setTercero(pTVAuthenticationService.login().getCod());
-            lineasAdvancedFindBody.setTelefono(msisdn);
-
-            Linea linea = lineasMovilesApi.advancedFind(lineasAdvancedFindBody, pTVAuthenticationService.getPwd(), pTVAuthenticationService.getUsr(),
-                    pTVAuthenticationService.getToken());
-
-            return StringUtils.isNotBlank(linea.getTelf());
+            return linea != null && StringUtils.isNotBlank(linea.getTelf());
         } catch (ApiException e) {
             throw new DataErrorException(e.getResponseBody(), e);
         }
@@ -135,15 +141,9 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
     @Override
     public void updateLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
         try {
-            LineasAdvancedFindBody lineasAdvancedFindBody = new LineasAdvancedFindBody();
+            Linea linea = linea(abonado.getTxtTerminal());
 
-            lineasAdvancedFindBody.setTercero(pTVAuthenticationService.login().getCod());
-            lineasAdvancedFindBody.setTelefono(abonado.getTxtTerminal());
-
-            Linea linea = lineasMovilesApi.advancedFind(lineasAdvancedFindBody, pTVAuthenticationService.getPwd(), pTVAuthenticationService.getUsr(),
-                    pTVAuthenticationService.getToken());
-
-            if (StringUtils.isBlank(linea.getTelf()))
+            if (linea == null || StringUtils.isBlank(linea.getTelf()))
                 throw new DataErrorException("Línea " + abonado.getTxtTerminal() + " no encontrada en PTV");
 
             updateTarifa(linea, abonado.getServicios());
@@ -314,7 +314,7 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
                         lineasActivateBonusBody.setBono(idBono);
 
                         LineasActivateBonusResponse lineasActivateBonusResponse = lineasMovilesApi.activateBonus(lineasActivateBonusBody,
-                                pTVAuthenticationService.getPwd(), pTVAuthenticationService.getUsr(), pTVAuthenticationService.getToken());
+                                pTVAuthenticationService.getUsr(), pTVAuthenticationService.getToken(), pTVAuthenticationService.getPwd());
 
                         if (!lineasActivateBonusResponse.getId().equalsIgnoreCase("OK")) {
                             throw new DataErrorException(lineasActivateBonusResponse.getId() + ": " + lineasActivateBonusResponse.getDes());
@@ -323,5 +323,48 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
                 }
             }
         }
+    }
+
+    @Override
+    public void changeHolder(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+        try {
+            Optional<ClienteAtributoCCDTO> customerExternalId = cliente.getAttribute(Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID);
+
+            if (!customerExternalId.isPresent() || StringUtils.isNotBlank(customerExternalId.get().getValue()))
+                throw new DataErrorException("No existe el atributo " + Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID
+                        + " en el cliente " + cliente.getId());
+
+            Linea linea = linea(abonado.getTxtTerminal());
+
+            if (linea == null || StringUtils.isBlank(linea.getTelf()))
+                throw new DataErrorException("Línea " + abonado.getTxtTerminal() + " no encontrada en PTV");
+
+            if (!linea.getCuarto().equals(customerExternalId.get().getValue())) {
+                LineasCambioTitularBody lineasCambioTitularBody = new LineasCambioTitularBody();
+
+                lineasCambioTitularBody.setCuarto(customerExternalId.get().getValue());
+                lineasCambioTitularBody.setTelefono(abonado.getTxtTerminal());
+                lineasCambioTitularBody.setTercero(pTVAuthenticationService.login().getCod());
+
+                LineasCambioTitularResponse lineasCambioTitularResponse = lineasMovilesApi.cambioTitular(lineasCambioTitularBody,
+                        pTVAuthenticationService.getUsr(), pTVAuthenticationService.getToken(), pTVAuthenticationService.getPwd());
+
+                if (lineasCambioTitularResponse.getEst().equalsIgnoreCase("ERROR")) {
+                    throw new DataErrorException("PTV: " + lineasCambioTitularResponse.getDetalle());
+                }
+            }
+        } catch (ApiException e) {
+            throw new DataErrorException(e.getResponseBody(), e);
+        }
+    }
+
+    private Linea linea(String msisdn) throws DataErrorException, ApiException {
+        LineasAdvancedFindBody lineasAdvancedFindBody = new LineasAdvancedFindBody();
+
+        lineasAdvancedFindBody.setTercero(pTVAuthenticationService.login().getCod());
+        lineasAdvancedFindBody.setTelefono(msisdn);
+
+        return lineasMovilesApi.advancedFind(lineasAdvancedFindBody, pTVAuthenticationService.getPwd(), pTVAuthenticationService.getUsr(),
+                pTVAuthenticationService.getToken());
     }
 }

@@ -15,6 +15,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import es.gossan.common.dto.app.cc.abonados.AbonadoAtributoCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
+import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
+import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.mail.MailDTO;
@@ -31,6 +33,8 @@ import es.gossan.mq.core.MessageTransform;
 import es.gossan.mq.it.comunication.MailService;
 import es.gossan.mq.it.data.cc.AbonadosAtributosCCService;
 import es.gossan.mq.it.data.cc.AbonadosCCService;
+import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
+import es.gossan.mq.it.data.cc.ClientesCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.data.system.GSParamService;
@@ -55,6 +59,10 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
     protected MailService mailService;
     @Autowired
     protected GSParamService gsParamService;
+    @Autowired
+    private ClientesCCService clientesCCService;
+    @Autowired
+    private ClienteAtributoCCService clienteAtributoCCService;
 
     private PhoneAPIConnector servicePhoneConnector;
     private PostCreateLineAbonadoAction postCreateLineAbonadoAction;
@@ -77,10 +85,7 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
             String idCustomer = (String) values.get(ConstantesMQ.AttributesJSON.REFRENCIA);
             String phone = (String) values.get(ConstantesMQ.AttributesJSON.PHONE);
 
-            abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
-
-            if (abonado == null)
-                throw new DataErrorException("No existe el abonado");
+            abonado = configureAbonado(codAbonado);
 
             if (validaciones(abonado)) {
                 LineInfo lineToSearch = new LineInfo(LineInfo.Action.PORT_LINE);
@@ -92,17 +97,16 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
 
                 if (lineInfo.isPresent()) {
                     if (lineInfo.get().getStatus().equals(LineInfo.Status.ACTIVE)) {
-                        abonado = new AbonadosCCDTO(codAbonado);
-                        abonado.setFechaOperacion(Date.from(lineInfo.get().getPortDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
-                        abonado.setTxtTerminal(lineInfo.get().getPhone());
-                        postCreateLineAbonadoAction.configure(abonado);
+                        configureAbonado(abonado.getId(), lineInfo.get());
+                        actualizarAtributoEstadoTelefonia(abonado.getId(), ConstantesMQ.Messages.PORTABILIDAD_LINEA_FINALIZADA);
 
-                        actualizarAtributoEstadoTelefonia(abonado, ConstantesMQ.Messages.PORTABILIDAD_LINEA_FINALIZADA);
+                        if (esOtroElTitularDeLinea(abonado))
+                            servicePhoneConnector.changeHolder(abonado.getCliente(), abonado);
+
                         return error;
 
                     } else if (lineInfo.get().getStatus().equals(LineInfo.Status.REJECTED)) {
-                        abonado = new AbonadosCCDTO(codAbonado);
-                        actualizarAtributoEstadoTelefonia(abonado, ConstantesMQ.Messages.PORTABILIDAD_LINEA_RECHAZADA);
+                        actualizarAtributoEstadoTelefonia(abonado.getId(), ConstantesMQ.Messages.PORTABILIDAD_LINEA_RECHAZADA);
                         return error;
                     }
                 }
@@ -125,8 +129,9 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
         return true;
     }
 
-    private void actualizarAtributoEstadoTelefonia(AbonadosCCDTO abonado, String message) throws DataErrorException, DataRuleException {
-        AbonadoAtributoCCDTO atributoEnCurso = new AbonadoAtributoCCDTO(abonado, new AtributosDTO(Constantes.Atributos.Telefonia.ESTADO_PROCESO));
+    private void actualizarAtributoEstadoTelefonia(Long codAbonado, String message) throws DataErrorException, DataRuleException {
+        AbonadoAtributoCCDTO atributoEnCurso = new AbonadoAtributoCCDTO(new AbonadosCCDTO(codAbonado),
+                new AtributosDTO(Constantes.Atributos.Telefonia.ESTADO_PROCESO));
         atributoEnCurso.setName(message);
         abonadosAtributosCCService.persistir(atributoEnCurso);
     }
@@ -198,5 +203,40 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }
+    }
+
+    private AbonadosCCDTO configureAbonado(Long codAbonado) throws DataRuleException, DataErrorException {
+        AbonadosCCDTO abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
+
+        if (abonado == null)
+            throw new DataErrorException("No existe el abonado");
+
+        if (abonado.getAtributos() == null)
+            abonado.setAtributos(abonadosAtributosCCService.find(new AbonadoAtributoCCDTO(new AbonadosCCDTO(abonado.getId()))));
+
+        abonado.setCliente(configureCliente(abonado.getCliente().getId()));
+
+        return abonado;
+    }
+
+    private ClienteCCDTO configureCliente(Long codCliente) throws DataRuleException, DataErrorException {
+        ClienteCCDTO cliente = clientesCCService.findById(new ClienteCCDTO(codCliente));
+
+        if (cliente.getAtributos() == null)
+            cliente.setAtributos(clienteAtributoCCService.find(new ClienteAtributoCCDTO(new ClienteCCDTO(cliente.getId()))));
+
+        return cliente;
+    }
+
+    private void configureAbonado(Long codAbonado, LineInfo lineInfo) throws DataRuleException, DataErrorException {
+        AbonadosCCDTO abonado = new AbonadosCCDTO(codAbonado);
+        abonado.setFechaOperacion(Date.from(lineInfo.getPortDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+        abonado.setTxtTerminal(lineInfo.getPhone());
+        postCreateLineAbonadoAction.configure(abonado);
+    }
+
+    private boolean esOtroElTitularDeLinea(AbonadosCCDTO abonado) {
+        String otroTitular = abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_OTRO_TITULAR);
+        return !StringUtils.isBlank(otroTitular) && UtilsEnum.instance.esConfirmacionPositiva(otroTitular);
     }
 }

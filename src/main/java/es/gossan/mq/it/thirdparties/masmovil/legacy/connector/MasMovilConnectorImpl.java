@@ -26,6 +26,7 @@ import org.springframework.web.client.RestTemplate;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
+import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.cc.clientes.TipoIdentificacionEnum;
@@ -39,6 +40,7 @@ import es.gossan.common.utils.Constantes;
 import es.gossan.common.utils.formatters.DireccionFormatter;
 import es.gossan.common.utils.formatters.GosFormatter;
 import es.gossan.mq.it.connector.TokenGosServiceConnector;
+import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.data.ge.PaisGEService;
@@ -58,6 +60,8 @@ class MasMovilConnectorImpl implements PhoneAPIConnector {
     private RestTemplate restTemplate;
     @Autowired
     private PaisGEService paisGEService;
+    @Autowired
+    private ClienteAtributoCCService clienteAtributoCCService;
 
     private SimpleDateFormat gossanDateFormat = new SimpleDateFormat(GosFormatter.Date.DATE_FORMAT);
     private SimpleDateFormat masmovilDateFormat = new SimpleDateFormat(MasMovilConstantes.Formatos.FECHA_PORTABILIDAD);
@@ -124,7 +128,12 @@ class MasMovilConnectorImpl implements PhoneAPIConnector {
                 String url = new StringBuilder(tokenGosServiceConnector.getUrl()).append("/telefonia/mm/customer/").toString();
                 ResponseEntity<ClienteTelfoniaDTO> response = restTemplate.postForEntity(url,
                         new HttpEntity<ClienteTelfoniaDTO>(entity, httpHeaders()), ClienteTelfoniaDTO.class);
-                return response.getBody().getReferencia();
+
+                String customerId = response.getBody().getReferencia();
+
+                customerExternalIdPersistir(cliente, customerId);
+
+                return customerId;
             } catch (Exception ex) {
                 throw new DataErrorException(ex);
             }
@@ -168,11 +177,18 @@ class MasMovilConnectorImpl implements PhoneAPIConnector {
 
     @Override
     public Optional<String> getCustomerId(ClienteCCDTO customer) throws DataErrorException {
-        List<ClienteTelfoniaDTO> customerFind = findCustomer(customer);
-        if (customerFind.isEmpty()) {
-            return Optional.empty();
+        Optional<ClienteAtributoCCDTO> attribute = customer.getAttribute(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID);
+
+        if (attribute.isPresent()) {
+            return Optional.of(attribute.get().getValue());
         } else {
-            return Optional.of(customerFind.get(0).getReferencia());
+            List<ClienteTelfoniaDTO> customerFind = findCustomer(customer);
+            if (customerFind.isEmpty()) {
+                return Optional.empty();
+            } else {
+                customerExternalIdPersistir(customer, customerFind.get(0).getReferencia());
+                return Optional.of(customerFind.get(0).getReferencia());
+            }
         }
     }
 
@@ -197,10 +213,10 @@ class MasMovilConnectorImpl implements PhoneAPIConnector {
         List<LineaTelefonicaDTO> lineas = null;
 
         Optional<ClienteAtributoCCDTO> clienteAtributoMovilCustomerExternalId = customer
-                .getAttribute(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID);
+                .getAttribute(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID);
 
         if (!clienteAtributoMovilCustomerExternalId.isPresent()) {
-            throw new DataErrorException("Falta atributo de cliente " + Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID);
+            throw new DataErrorException("Falta atributo de cliente " + Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID);
         }
 
         LineaTelefonicaDTO filtroLinea = new LineaTelefonicaDTO(customer.getTxtIndfiscal(), msisdn);
@@ -307,10 +323,10 @@ class MasMovilConnectorImpl implements PhoneAPIConnector {
         // public Optional<String> createNewLine(LineaTelefonicaDTO linea) throws DataErrorException {
         try {
             Optional<ClienteAtributoCCDTO> clienteAtributoMovilCustomerExternalId = cliente
-                    .getAttribute(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID);
+                    .getAttribute(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID);
 
             if (!clienteAtributoMovilCustomerExternalId.isPresent()) {
-                throw new DataErrorException("Falta atributo de cliente " + Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID);
+                throw new DataErrorException("Falta atributo de cliente " + Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID);
             }
 
             LineaTelefonicaDTO linea = new LineaTelefonicaDTO(abonado.getCliente().getTxtIndfiscal(), abonado.getTxtTerminal());
@@ -358,10 +374,10 @@ class MasMovilConnectorImpl implements PhoneAPIConnector {
     public Optional<String> createPortLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
         try {
             Optional<ClienteAtributoCCDTO> clienteAtributoMovilCustomerExternalId = cliente
-                    .getAttribute(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID);
+                    .getAttribute(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID);
 
             if (!clienteAtributoMovilCustomerExternalId.isPresent()) {
-                throw new DataErrorException("Falta atributo de cliente " + Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID);
+                throw new DataErrorException("Falta atributo de cliente " + Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID);
             }
 
             LineaTelefonicaDTO linea = new LineaTelefonicaDTO(abonado.getCliente().getTxtIndfiscal(), abonado.getTxtTerminal());
@@ -570,8 +586,8 @@ class MasMovilConnectorImpl implements PhoneAPIConnector {
     }
 
     @Override
-    public boolean existsCustomer(ClienteCCDTO customer) throws DataErrorException {
-        Optional<ClienteAtributoCCDTO> externalID = customer.getAttribute(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID);
+    public boolean existsCustomerId(ClienteCCDTO customer) throws DataErrorException {
+        Optional<ClienteAtributoCCDTO> externalID = customer.getAttribute(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID);
 
         return (externalID.isPresent() && StringUtils.isNotBlank(externalID.get().getValue()));
     }
@@ -594,5 +610,24 @@ class MasMovilConnectorImpl implements PhoneAPIConnector {
     @Override
     public void updateLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
         throw new DataErrorException("No implementado");
+    }
+
+    @Override
+    public void changeHolder(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+        // No hacemos nada
+    }
+
+    private void customerExternalIdPersistir(ClienteCCDTO customer, String movilCustomerExternalId) throws DataErrorException {
+        try {
+            if (customer.getId() != null) {
+                ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(customer);
+                attrCustomerExternalId.setAtributo(new AtributosDTO(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID));
+                attrCustomerExternalId.setValue(movilCustomerExternalId);
+                clienteAtributoCCService.persistir(attrCustomerExternalId);
+                customer.addAtribute(attrCustomerExternalId);
+            }
+        } catch (DataRuleException | DataErrorException e) {
+            throw new DataErrorException(e);
+        }
     }
 }

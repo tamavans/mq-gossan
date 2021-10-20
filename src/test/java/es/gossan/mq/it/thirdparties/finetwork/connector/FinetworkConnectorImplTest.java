@@ -86,7 +86,7 @@ class FinetworkConnectorImplTest {
         final boolean expected = false;
         final ClienteCCDTO customer = new ClienteCCDTO(-1l);
         // when
-        boolean result = finetworkConnectorImpl.existsCustomer(customer);
+        boolean result = finetworkConnectorImpl.existsCustomerId(customer);
 
         Assertions.assertThat(result).isEqualTo(expected);
     }
@@ -96,10 +96,10 @@ class FinetworkConnectorImplTest {
         // given
         final boolean expected = true;
         final ClienteCCDTO customer = new ClienteCCDTO(-1l);
-        customer.addAtribute(
-                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID), UUID.randomUUID().toString()));
+        customer.addAtribute(new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.Finetwork.MOVIL_CUSTOMER_EXTERNAL_ID),
+                UUID.randomUUID().toString()));
         // when
-        boolean result = finetworkConnectorImpl.existsCustomer(customer);
+        boolean result = finetworkConnectorImpl.existsCustomerId(customer);
 
         Assertions.assertThat(result).isEqualTo(expected);
     }
@@ -165,8 +165,8 @@ class FinetworkConnectorImplTest {
         final int codServicioFinetwork = 1;
 
         final ClienteCCDTO customer = new ClienteCCDTO();
-        customer.addAtribute(
-                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID), finetworkRefCustomer));
+        customer.addAtribute(new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.Finetwork.MOVIL_CUSTOMER_EXTERNAL_ID),
+                finetworkRefCustomer));
 
         final AbonadosCCDTO subscriber = new AbonadosCCDTO();
         subscriber.setTxtTerminal("Nueva línea");
@@ -218,7 +218,8 @@ class FinetworkConnectorImplTest {
         final String refCustomer = "3216549898";
         final String phone = "602214099";
         final ClienteCCDTO customer = new ClienteCCDTO();
-        customer.addAtribute(new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID), refCustomer));
+        customer.addAtribute(
+                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.Finetwork.MOVIL_CUSTOMER_EXTERNAL_ID), refCustomer));
 
         given(phonelinesApi.apiV1PhonelineSearchByMsisdnGet(argThat(session -> true), argThat(msisdn -> msisdn.equals(phone))))
                 .willReturn(new PhonelineSearchByMsisdnResponse());
@@ -236,7 +237,8 @@ class FinetworkConnectorImplTest {
         final String refCustomer = "3216549898";
         final String phone = "602214099";
         final ClienteCCDTO customer = new ClienteCCDTO();
-        customer.addAtribute(new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID), refCustomer));
+        customer.addAtribute(
+                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.Finetwork.MOVIL_CUSTOMER_EXTERNAL_ID), refCustomer));
 
         given(phonelinesApi.apiV1PhonelineSearchByMsisdnGet(argThat(session -> true), argThat(msisdn -> msisdn.equals(phone))))
                 .willThrow(new ApiException(404, ""));
@@ -263,8 +265,8 @@ class FinetworkConnectorImplTest {
         customer.setTxtApellido("Apellidos");
         customer.setTxtIndfiscal("12345678z");
         customer.setTipoIdentificador(new TipoIdentificadorCCDTO(TipoIdentificacionEnum.DNI.getValue(), "CIF"));
-        customer.addAtribute(
-                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID), finetworkRefCustomer));
+        customer.addAtribute(new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.Finetwork.MOVIL_CUSTOMER_EXTERNAL_ID),
+                finetworkRefCustomer));
 
         final AbonadosCCDTO subscriber = new AbonadosCCDTO();
         subscriber.setTxtTerminal(phone);

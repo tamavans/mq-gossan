@@ -4,7 +4,6 @@ import java.text.SimpleDateFormat;
 import java.util.List;
 import java.util.Map;
 
-import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +20,7 @@ import es.gossan.common.dto.app.pr.ProvisionEnum;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.common.utils.Constantes;
+import es.gossan.common.utils.UtilsEnum;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.MessageTransform;
@@ -117,8 +117,7 @@ public class ListenerAvzMasMovilAltaAbonado extends ListenerAltaAbonado {
         List<AbonadoAtributoCCDTO> atributos = abonadosAtributosCCService
                 .find(new AbonadoAtributoCCDTO(new AbonadosCCDTO(codAboando), new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_PROVISIONABLE)));
         if (atributos != null && !atributos.isEmpty()) {
-            String value = atributos.get(0).getValue();
-            return StringUtils.equalsAnyIgnoreCase(value, Constantes.Values.CONFIRMACION_POSITIVA);
+            return UtilsEnum.instance.esConfirmacionPositiva(atributos.get(0).getValue());
         }
 
         return false;

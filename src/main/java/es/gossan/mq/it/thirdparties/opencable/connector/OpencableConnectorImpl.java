@@ -9,9 +9,11 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
+import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.pr.OpencableServicioTipoEnum;
@@ -30,6 +32,7 @@ import es.gossan.it.opencable.client.model.Language;
 import es.gossan.it.opencable.client.model.LineProfile;
 import es.gossan.it.opencable.client.model.OmvLine;
 import es.gossan.it.opencable.client.model.Simcard;
+import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.thirdparties.model.LineInfo;
@@ -37,6 +40,9 @@ import es.gossan.mq.it.thirdparties.opencable.actions.ServiciosContratablesOpenc
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 public class OpencableConnectorImpl implements PhoneAPIConnector {
+
+    @Autowired
+    private ClienteAtributoCCService clienteAtributoCCService;
 
     private ServiciosContratablesOpencable serviciosContratablesOpencable;
     private AuthenticationService authenticationService;
@@ -78,8 +84,8 @@ public class OpencableConnectorImpl implements PhoneAPIConnector {
     }
 
     @Override
-    public boolean existsCustomer(ClienteCCDTO cliente) {
-        Optional<ClienteAtributoCCDTO> externalID = cliente.getAttribute(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID);
+    public boolean existsCustomerId(ClienteCCDTO cliente) {
+        Optional<ClienteAtributoCCDTO> externalID = cliente.getAttribute(Constantes.Atributos.Telefonia.Opencable.MOVIL_CUSTOMER_EXTERNAL_ID);
 
         return (externalID.isPresent() && StringUtils.isNotBlank(externalID.get().getValue()));
     }
@@ -102,7 +108,8 @@ public class OpencableConnectorImpl implements PhoneAPIConnector {
         try {
             String sessionId = authenticationService.login();
 
-            Optional<ClienteAtributoCCDTO> idClienteOpencable = customer.getAttribute(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID);
+            Optional<ClienteAtributoCCDTO> idClienteOpencable = customer
+                    .getAttribute(Constantes.Atributos.Telefonia.Opencable.MOVIL_CUSTOMER_EXTERNAL_ID);
             if (!idClienteOpencable.isPresent())
                 return false;
 
@@ -178,8 +185,8 @@ public class OpencableConnectorImpl implements PhoneAPIConnector {
             omvLine.setMsisdn(this.searchFreePhoneNumber());
 
             Customer customerOpenCable = new Customer();
-            customerOpenCable
-                    .setId(Integer.parseInt(cliente.getAttribute(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID).get().getValue()));
+            customerOpenCable.setId(
+                    Integer.parseInt(cliente.getAttribute(Constantes.Atributos.Telefonia.Opencable.MOVIL_CUSTOMER_EXTERNAL_ID).get().getValue()));
             omvLine.setCustomer(customerOpenCable);
 
             Simcard simcard = new Simcard();
@@ -280,16 +287,24 @@ public class OpencableConnectorImpl implements PhoneAPIConnector {
     @Override
     public Optional<String> getCustomerId(ClienteCCDTO cliente) throws DataErrorException {
         try {
-            String sessionId = authenticationService.login();
-            Customer customer = new Customer();
-            customer.setNifcif(cliente.getTxtIndfiscal());
+            Optional<ClienteAtributoCCDTO> attribute = cliente.getAttribute(Constantes.Atributos.Telefonia.Opencable.MOVIL_CUSTOMER_EXTERNAL_ID);
 
-            List<Customer> listCustomer = customersApi.list(sessionId, customer);
+            if (attribute.isPresent()) {
+                return Optional.of(attribute.get().getValue());
+            } else {
+                String sessionId = authenticationService.login();
+                Customer customer = new Customer();
+                customer.setNifcif(cliente.getTxtIndfiscal());
 
-            if (!listCustomer.isEmpty())
-                return Optional.of(listCustomer.get(0).getId().toString());
+                List<Customer> listCustomer = customersApi.list(sessionId, customer);
 
-            return Optional.empty();
+                if (!listCustomer.isEmpty()) {
+                    customerExternalIdPersistir(cliente, listCustomer.get(0).getId().toString());
+                    return Optional.of(listCustomer.get(0).getId().toString());
+                } else {
+                    return Optional.empty();
+                }
+            }
         } catch (ApiException apiEx) {
             throw new DataErrorException(apiEx.getResponseBody(), apiEx);
         }
@@ -312,5 +327,24 @@ public class OpencableConnectorImpl implements PhoneAPIConnector {
     @Override
     public void updateLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
         throw new DataErrorException("No implementado");
+    }
+
+    @Override
+    public void changeHolder(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+        // No hacemos nada
+    }
+
+    private void customerExternalIdPersistir(ClienteCCDTO customer, String movilCustomerExternalId) throws DataErrorException {
+        try {
+            if (customer.getId() != null) {
+                ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(customer);
+                attrCustomerExternalId.setAtributo(new AtributosDTO(Constantes.Atributos.Telefonia.Opencable.MOVIL_CUSTOMER_EXTERNAL_ID));
+                attrCustomerExternalId.setValue(movilCustomerExternalId);
+                clienteAtributoCCService.persistir(attrCustomerExternalId);
+                customer.addAtribute(attrCustomerExternalId);
+            }
+        } catch (DataRuleException | DataErrorException e) {
+            throw new DataErrorException(e);
+        }
     }
 }

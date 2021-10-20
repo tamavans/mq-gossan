@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
+import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.cc.clientes.GestionDocumentalCCDTO;
@@ -30,6 +31,7 @@ import es.gossan.it.finetwork.client.model.ServicesFileUploadResponse;
 import es.gossan.it.finetwork.client.model.ServicesNewlineRequest;
 import es.gossan.it.finetwork.client.model.ServicesPortabilityRequest;
 import es.gossan.it.finetwork.client.model.ServicesPortabilityResponse;
+import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
 import es.gossan.mq.it.data.cc.GestionDocumentalCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
@@ -41,6 +43,9 @@ public class FinetworkConnectorImpl implements PhoneAPIConnector {
 
     @Autowired
     private GestionDocumentalCCService gestionDocumentalCCService;
+    @Autowired
+    private ClienteAtributoCCService clienteAtributoCCService;
+
     private ServiciosContratablesFinetwork serviciosContratablesFinetwork;
     private AuthenticationService authenticationService;
     private CustomerApi customerApi;
@@ -103,8 +108,8 @@ public class FinetworkConnectorImpl implements PhoneAPIConnector {
     }
 
     @Override
-    public boolean existsCustomer(ClienteCCDTO cliente) {
-        Optional<ClienteAtributoCCDTO> externalID = cliente.getAttribute(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID);
+    public boolean existsCustomerId(ClienteCCDTO cliente) {
+        Optional<ClienteAtributoCCDTO> externalID = cliente.getAttribute(Constantes.Atributos.Telefonia.Finetwork.MOVIL_CUSTOMER_EXTERNAL_ID);
 
         return (externalID.isPresent() && StringUtils.isNotBlank(externalID.get().getValue()));
     }
@@ -115,6 +120,8 @@ public class FinetworkConnectorImpl implements PhoneAPIConnector {
             String sessionId = authenticationService.login();
 
             CustomersCreateResponse customersCreateResponse = customerApi.apiV1CustomersPost(GetAccountRequest.from.customer(cliente), sessionId);
+
+            customerExternalIdPersistir(cliente, customersCreateResponse.getId().toString());
 
             return customersCreateResponse.getId().toString();
         } catch (ApiException apiEx) {
@@ -127,7 +134,8 @@ public class FinetworkConnectorImpl implements PhoneAPIConnector {
         try {
             String sessionId = authenticationService.login();
 
-            Optional<ClienteAtributoCCDTO> idClienteFinetwork = customer.getAttribute(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID);
+            Optional<ClienteAtributoCCDTO> idClienteFinetwork = customer
+                    .getAttribute(Constantes.Atributos.Telefonia.Finetwork.MOVIL_CUSTOMER_EXTERNAL_ID);
             if (!idClienteFinetwork.isPresent())
                 return false;
 
@@ -225,7 +233,7 @@ public class FinetworkConnectorImpl implements PhoneAPIConnector {
 
             ServicesNewlineRequest servicesNewlineRequest = new ServicesNewlineRequest();
             servicesNewlineRequest.setCustomerId(
-                    Integer.parseInt(cliente.getAttribute(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID).get().getValue()));
+                    Integer.parseInt(cliente.getAttribute(Constantes.Atributos.Telefonia.Finetwork.MOVIL_CUSTOMER_EXTERNAL_ID).get().getValue()));
             servicesNewlineRequest.setIccId(attributes.get(Constantes.Atributos.Telefonia.MOVIL_ICCID));
             servicesNewlineRequest.setProductId(searchProduct(abonado));
             servicesNewlineRequest.setShopId(this.shopId);
@@ -258,7 +266,7 @@ public class FinetworkConnectorImpl implements PhoneAPIConnector {
 
             ServicesPortabilityRequest servicesPortabilityRequest = new ServicesPortabilityRequest();
             servicesPortabilityRequest.setCustomerId(
-                    Integer.parseInt(cliente.getAttribute(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID).get().getValue()));
+                    Integer.parseInt(cliente.getAttribute(Constantes.Atributos.Telefonia.Finetwork.MOVIL_CUSTOMER_EXTERNAL_ID).get().getValue()));
 
             servicesPortabilityRequest.setDonorOperatorId(Integer.parseInt(attributes.get(Constantes.Atributos.Telefonia.MOVIL_OPERADOR_DONANTE)));
             servicesPortabilityRequest.setOldIccId(attributes.get(Constantes.Atributos.Telefonia.MOVIL_ICCID_DONANTE));
@@ -317,12 +325,37 @@ public class FinetworkConnectorImpl implements PhoneAPIConnector {
     }
 
     @Override
-    public Optional<String> getCustomerId(ClienteCCDTO customer) {
-        return Optional.empty();
+    public Optional<String> getCustomerId(ClienteCCDTO customer) throws DataErrorException {
+        Optional<ClienteAtributoCCDTO> attribute = customer.getAttribute(Constantes.Atributos.Telefonia.Finetwork.MOVIL_CUSTOMER_EXTERNAL_ID);
+
+        if (attribute.isPresent()) {
+            return Optional.of(attribute.get().getValue());
+        } else {
+            return Optional.empty();
+        }
     }
 
     @Override
     public void updateLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
         throw new DataErrorException("No implementado");
+    }
+
+    @Override
+    public void changeHolder(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+        // No hacemos nada
+    }
+
+    private void customerExternalIdPersistir(ClienteCCDTO customer, String movilCustomerExternalId) throws DataErrorException {
+        try {
+            if (customer.getId() != null) {
+                ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(customer);
+                attrCustomerExternalId.setAtributo(new AtributosDTO(Constantes.Atributos.Telefonia.Finetwork.MOVIL_CUSTOMER_EXTERNAL_ID));
+                attrCustomerExternalId.setValue(movilCustomerExternalId);
+                clienteAtributoCCService.persistir(attrCustomerExternalId);
+                customer.addAtribute(attrCustomerExternalId);
+            }
+        } catch (DataRuleException | DataErrorException e) {
+            throw new DataErrorException(e);
+        }
     }
 }

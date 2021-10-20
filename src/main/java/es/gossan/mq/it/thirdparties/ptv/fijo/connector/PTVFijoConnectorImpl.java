@@ -10,9 +10,11 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
+import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.cc.clientes.GestionDocumentalCCDTO;
@@ -36,6 +38,7 @@ import es.gossan.it.telecom.ptv.fijo.client.model.ResponseGetContrato;
 import es.gossan.it.telecom.ptv.fijo.client.model.ResponsePostDocumento;
 import es.gossan.it.telecom.ptv.fijo.client.model.ResponseSetLineaFija;
 import es.gossan.it.telecom.ptv.fijo.client.model.ResponseSetUsuario;
+import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
 import es.gossan.mq.it.data.cc.GestionDocumentalCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
@@ -44,6 +47,9 @@ import es.gossan.mq.it.thirdparties.ptv.fijo.actions.ServiciosContratablesPTVFij
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 public class PTVFijoConnectorImpl implements PhoneAPIConnector {
+
+    @Autowired
+    private ClienteAtributoCCService clienteAtributoCCService;
 
     private ServiciosContratablesPTVFijo serviciosContratables;
     private PTVFijoAuthenticationService authenticationService;
@@ -98,11 +104,17 @@ public class PTVFijoConnectorImpl implements PhoneAPIConnector {
 
     @Override
     public Optional<String> getCustomerId(ClienteCCDTO customer) throws DataErrorException {
-        return Optional.empty();
+        Optional<ClienteAtributoCCDTO> attribute = customer.getAttribute(Constantes.Atributos.Telefonia.Ptv.FIJO_CUSTOMER_EXTERNAL_ID);
+
+        if (attribute.isPresent()) {
+            return Optional.of(attribute.get().getValue());
+        } else {
+            return Optional.empty();
+        }
     }
 
     @Override
-    public boolean existsCustomer(ClienteCCDTO customer) throws DataErrorException {
+    public boolean existsCustomerId(ClienteCCDTO customer) throws DataErrorException {
         Optional<ClienteAtributoCCDTO> externalID = customer.getAttribute(Constantes.Atributos.Telefonia.Ptv.FIJO_CUSTOMER_EXTERNAL_ID);
 
         return (externalID.isPresent() && StringUtils.isNotBlank(externalID.get().getValue()));
@@ -115,16 +127,21 @@ public class PTVFijoConnectorImpl implements PhoneAPIConnector {
             requestSetUsuario.setIdcliente(authenticationService.getIdCliente());
 
             ResponseSetUsuario responseSetUsuario = contratosApi.setUsuario(requestSetUsuario, authenticationService.getAuth());
+            String usuarioId;
 
             if (StringUtils.isNotBlank(responseSetUsuario.getError())) {
                 if (responseSetUsuario.getError().contains("Ya existe codigo para este cliente: ")) {
-                    return responseSetUsuario.getError().replace("Ya existe codigo para este cliente: ", "").trim();
+                    usuarioId = responseSetUsuario.getError().replace("Ya existe codigo para este cliente: ", "").trim();
                 } else {
                     throw new DataErrorException(responseSetUsuario.getError());
                 }
             } else {
-                return responseSetUsuario.getCodTercero();
+                usuarioId = responseSetUsuario.getCodTercero();
             }
+
+            customerExternalIdPersistir(customer, usuarioId);
+
+            return usuarioId;
         } catch (ApiException e) {
             throw new DataErrorException(e.getResponseBody(), e);
         }
@@ -335,5 +352,24 @@ public class PTVFijoConnectorImpl implements PhoneAPIConnector {
     @Override
     public void updateLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
         throw new DataErrorException("No implementado");
+    }
+
+    @Override
+    public void changeHolder(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+        // No hacemos nada
+    }
+
+    private void customerExternalIdPersistir(ClienteCCDTO customer, String movilCustomerExternalId) throws DataErrorException {
+        try {
+            if (customer.getId() != null) {
+                ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(customer);
+                attrCustomerExternalId.setAtributo(new AtributosDTO(Constantes.Atributos.Telefonia.Ptv.FIJO_CUSTOMER_EXTERNAL_ID));
+                attrCustomerExternalId.setValue(movilCustomerExternalId);
+                clienteAtributoCCService.persistir(attrCustomerExternalId);
+                customer.addAtribute(attrCustomerExternalId);
+            }
+        } catch (DataRuleException | DataErrorException e) {
+            throw new DataErrorException(e);
+        }
     }
 }

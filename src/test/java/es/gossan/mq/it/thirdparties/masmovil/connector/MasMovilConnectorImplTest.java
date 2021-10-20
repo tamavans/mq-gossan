@@ -78,7 +78,7 @@ public class MasMovilConnectorImplTest {
         final boolean expected = false;
         final ClienteCCDTO customer = new ClienteCCDTO(-1l);
         // when
-        boolean result = masMovilConnectorImpl.existsCustomer(customer);
+        boolean result = masMovilConnectorImpl.existsCustomerId(customer);
 
         Assertions.assertThat(result).isEqualTo(expected);
     }
@@ -88,10 +88,10 @@ public class MasMovilConnectorImplTest {
         // given
         final boolean expected = true;
         final ClienteCCDTO customer = new ClienteCCDTO(-1l);
-        customer.addAtribute(
-                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID), UUID.randomUUID().toString()));
+        customer.addAtribute(new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID),
+                UUID.randomUUID().toString()));
         // when
-        boolean result = masMovilConnectorImpl.existsCustomer(customer);
+        boolean result = masMovilConnectorImpl.existsCustomerId(customer);
 
         Assertions.assertThat(result).isEqualTo(expected);
     }
@@ -121,7 +121,7 @@ public class MasMovilConnectorImplTest {
 
         final ClienteCCDTO customer = new ClienteCCDTO();
         customer.addAtribute(
-                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID), masmovilRefCustomer));
+                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID), masmovilRefCustomer));
 
         final AbonadosCCDTO subscriber = new AbonadosCCDTO();
         subscriber.addAttribute(new AbonadoAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_ICCID), iccid));
@@ -168,7 +168,8 @@ public class MasMovilConnectorImplTest {
         final String refCustomer = "3216549898";
         final String phone = "453645634";
         final ClienteCCDTO customer = new ClienteCCDTO();
-        customer.addAtribute(new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID), refCustomer));
+        customer.addAtribute(
+                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID), refCustomer));
 
         final AssetsResponse phoneAssets = new AssetsResponse();
         phoneAssets.addRowsItem(new AssetListRows());
@@ -189,7 +190,8 @@ public class MasMovilConnectorImplTest {
         final String refCustomer = "3216549898";
         final String phone = "453645634";
         final ClienteCCDTO customer = new ClienteCCDTO();
-        customer.addAtribute(new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID), refCustomer));
+        customer.addAtribute(
+                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID), refCustomer));
 
         final AssetsResponse emptyPhoneAssets = new AssetsResponse();
         emptyPhoneAssets.setRows(Collections.emptyList());
@@ -218,7 +220,8 @@ public class MasMovilConnectorImplTest {
         final String refCustomer = "3216549898";
         final String phone = "453645634";
         final ClienteCCDTO customer = new ClienteCCDTO();
-        customer.addAtribute(new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID), refCustomer));
+        customer.addAtribute(
+                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID), refCustomer));
 
         final AssetsResponse emptyPhoneAssets = new AssetsResponse();
         emptyPhoneAssets.setRows(Collections.emptyList());
@@ -245,7 +248,8 @@ public class MasMovilConnectorImplTest {
         final String refCustomer = "3216549898";
         final String phone = "453645634";
         final ClienteCCDTO customer = new ClienteCCDTO();
-        customer.addAtribute(new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID), refCustomer));
+        customer.addAtribute(
+                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID), refCustomer));
 
         final AssetsResponse emptyPhoneAssets = new AssetsResponse();
         emptyPhoneAssets.setRows(Collections.emptyList());
@@ -274,7 +278,8 @@ public class MasMovilConnectorImplTest {
         final String refCustomer = "3216549898";
         final String phone = "453645634";
         final ClienteCCDTO customer = new ClienteCCDTO();
-        customer.addAtribute(new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID), refCustomer));
+        customer.addAtribute(
+                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID), refCustomer));
 
         final AssetsResponse emptyPhoneAssets = new AssetsResponse();
         emptyPhoneAssets.setRows(Collections.emptyList());
@@ -312,7 +317,7 @@ public class MasMovilConnectorImplTest {
         customer.setTxtIndfiscal("12345678z");
         customer.setTipoIdentificador(new TipoIdentificadorCCDTO(TipoIdentificacionEnum.DNI.getValue(), "CIF"));
         customer.addAtribute(
-                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_CUSTOMER_EXTERNAL_ID), masmovilRefCustomer));
+                new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID), masmovilRefCustomer));
 
         final AbonadosCCDTO subscriber = new AbonadosCCDTO();
         subscriber.addAttribute(new AbonadoAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.MOVIL_ICCID), iccid));

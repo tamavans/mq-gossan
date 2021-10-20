@@ -14,7 +14,6 @@ import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
-import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.cc.clientes.GestionDocumentalCCDTO;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
@@ -26,8 +25,6 @@ import es.gossan.mq.core.MessageTransform;
 import es.gossan.mq.core.exceptions.BusinessException;
 import es.gossan.mq.core.exceptions.RuleBusinessException;
 import es.gossan.mq.it.data.cc.GestionDocumentalCCService;
-import es.gossan.mq.it.data.exception.DataErrorException;
-import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
 import es.gossan.mq.it.thirdparties.actions.AltaLineaNueva;
 import es.gossan.mq.it.thirdparties.actions.AltaLineaPortabilidad;
@@ -60,22 +57,13 @@ public class ListenerFinetworkAltaAbonado extends ListenerAltaAbonado {
     @Override
     public ErrorMQDTO doAction(MessageMQDTO message) {
         ErrorMQDTO error = null;
+        AbonadosCCDTO abonado = null;
 
         try {
-            /*
-             * Verifico que es un abonado de telefonía si tienen el atributo ICCID
-             */
-
             Map<String, ?> values = MessageTransform.instance.toMap(message);
-
             Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
 
-            AbonadosCCDTO abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
-
-            if (abonado == null)
-                throw new DataErrorException("No existe el abonado");
-
-            configureAttributes(abonado);
+            abonado = configureAbonado(codAbonado);
 
             Optional<String> iccid = abonado.getAttribute(Constantes.Atributos.Telefonia.MOVIL_ICCID);
 
@@ -97,6 +85,7 @@ public class ListenerFinetworkAltaAbonado extends ListenerAltaAbonado {
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
+            sendMail(message, abonado, ex);
         }
 
         return error;
@@ -108,10 +97,5 @@ public class ListenerFinetworkAltaAbonado extends ListenerAltaAbonado {
 
         messageMQService
                 .create(new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage), new QueueMQDTO(ConstantesMQ.Queues.CREAR_ABONADO)));
-    }
-
-    @Override
-    protected String addCustomer(ClienteCCDTO customer) throws DataRuleException, DataErrorException {
-        return super.addCustomer(customer, Constantes.Atributos.Telefonia.Finetwork.MOVIL_CUSTOMER_EXTERNAL_ID);
     }
 }

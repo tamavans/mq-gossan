@@ -14,12 +14,10 @@ import org.springframework.stereotype.Component;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
-import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.cc.clientes.GestionDocumentalCCDTO;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.common.dto.mq.QueueMQDTO;
-import es.gossan.common.utils.Constantes;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.MessageTransform;
@@ -27,7 +25,6 @@ import es.gossan.mq.core.exceptions.BusinessException;
 import es.gossan.mq.core.exceptions.RuleBusinessException;
 import es.gossan.mq.it.data.cc.GestionDocumentalCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
-import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
 import es.gossan.mq.it.thirdparties.actions.AltaLineaNueva;
 import es.gossan.mq.it.thirdparties.actions.AltaLineaPortabilidad;
@@ -105,10 +102,5 @@ public class ListenerPTVFijoAltaAbonado extends ListenerAltaAbonado {
 
         messageMQService
                 .create(new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage), new QueueMQDTO(ConstantesMQ.Queues.CREAR_ABONADO)));
-    }
-
-    @Override
-    protected String addCustomer(ClienteCCDTO customer) throws DataRuleException, DataErrorException {
-        return super.addCustomer(customer, Constantes.Atributos.Telefonia.Ptv.FIJO_CUSTOMER_EXTERNAL_ID);
     }
 }

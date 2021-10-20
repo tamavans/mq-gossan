@@ -10,7 +10,6 @@ import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
-import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.cc.clientes.GestionDocumentalCCDTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
@@ -18,7 +17,6 @@ import es.gossan.common.dto.app.pr.ProvisionEnum;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.common.dto.mq.QueueMQDTO;
-import es.gossan.common.utils.Constantes;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.MessageTransform;
@@ -54,19 +52,13 @@ public class ListenerPTVMovilAltaAbonadoComponent extends ListenerAltaAbonado {
             Map<String, ?> values = MessageTransform.instance.toMap(message);
             Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
 
-            abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
-
-            if (abonado == null)
-                throw new DataErrorException("No existe el abonado");
+            abonado = configureAbonado(codAbonado);
 
             if (abonado.getCodProvision() != null //
-                    && abonado.getCodProvision() == ProvisionEnum.PTV_MOVIL.getValue()) {
+                    && abonado.getCodProvision() == ProvisionEnum.PTV_MOVIL.getValue() //
+                    && (error = validarSubirDocumentacion(codAbonado)) == null) {
 
-                configureAttributes(abonado);
-
-                if ((error = validarSubirDocumentacion(codAbonado)) == null) {
-                    return super.doAction(message);
-                }
+                return super.doAction(message);
             }
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
@@ -83,11 +75,6 @@ public class ListenerPTVMovilAltaAbonadoComponent extends ListenerAltaAbonado {
 
         messageMQService
                 .create(new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage), new QueueMQDTO(ConstantesMQ.Queues.CREAR_ABONADO)));
-    }
-
-    @Override
-    protected String addCustomer(ClienteCCDTO customer) throws DataRuleException, DataErrorException {
-        return super.addCustomer(customer, Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID);
     }
 
     private ErrorMQDTO validarSubirDocumentacion(long codAbonado)

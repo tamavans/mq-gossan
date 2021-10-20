@@ -99,7 +99,7 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
         Optional<AbonadoAtributoCCDTO> movilProvisionable = getMovilProvisionable(abonado.getId());
 
         if (movilProvisionable.isPresent()) {
-            if (!StringUtils.equalsAnyIgnoreCase(movilProvisionable.get().getValue(), Constantes.Values.CONFIRMACION_POSITIVA)) {
+            if (!UtilsEnum.instance.esConfirmacionPositiva(movilProvisionable.get().getValue())) {
                 return true;
             } else {
                 String estadoProceso = abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.ESTADO_PROCESO);

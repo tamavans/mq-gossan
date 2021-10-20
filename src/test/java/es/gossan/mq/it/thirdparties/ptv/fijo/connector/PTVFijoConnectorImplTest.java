@@ -84,7 +84,7 @@ class PTVFijoConnectorImplTest {
         final boolean expected = false;
         final ClienteCCDTO customer = new ClienteCCDTO(-1l);
         // when
-        boolean result = PTVFijoConnectorImpl.existsCustomer(customer);
+        boolean result = PTVFijoConnectorImpl.existsCustomerId(customer);
 
         Assertions.assertThat(result).isEqualTo(expected);
     }
@@ -97,7 +97,7 @@ class PTVFijoConnectorImplTest {
         cliente.addAtribute(new ClienteAtributoCCDTO(new AtributosDTO(Constantes.Atributos.Telefonia.Ptv.FIJO_CUSTOMER_EXTERNAL_ID),
                 UUID.randomUUID().toString()));
         // when
-        boolean result = PTVFijoConnectorImpl.existsCustomer(cliente);
+        boolean result = PTVFijoConnectorImpl.existsCustomerId(cliente);
 
         Assertions.assertThat(result).isEqualTo(expected);
     }
