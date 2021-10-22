@@ -34,6 +34,7 @@ import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasForzarCambioTarifa
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGestionPortabilidadesBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGestionPortabilidadesResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonosBody;
+import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonusResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonosResponseRegistro;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonusResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetLineasResponse;
