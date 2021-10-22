@@ -692,16 +692,24 @@ public class ConnectorFactory {
             if (!token.isPresent())
                 throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_REST_MOVIL_TOKEN);
 
-            Optional<ParamGSDTO> contrato = gsParamService.find(FinalParamGSEnum.PTV_REST_MOVIL_CONTRATO);
+            Optional<ParamGSDTO> contratoProvisional = gsParamService.find(FinalParamGSEnum.PTV_REST_MOVIL_CONTRATO_PROVISIONAL);
+            if (!contratoProvisional.isPresent())
+                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_REST_MOVIL_CONTRATO_PROVISIONAL);
+
+            Optional<ParamGSDTO> contratoOficial = gsParamService.find(FinalParamGSEnum.PTV_REST_MOVIL_CONTRATO_OFICIAL);
+            if (!contratoOficial.isPresent())
+                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_REST_MOVIL_CONTRATO_OFICIAL);
 
             PTVRestMovilAuthenticationService pTVRestMovilAuthenticationService = new PTVRestMovilAuthenticationServiceImpl(//
                     url.get().getValor(), //
                     usr.get().getValor(), //
                     pwd.get().getValor(), //
                     token.get().getValor(), //
-                    contrato.isPresent() ? contrato.get().getValor() : StringUtils.EMPTY);
+                    contratoProvisional.get().getValor(), //
+                    contratoOficial.get().getValor());
 
-            return new PTVRestMovilConnectorImpl(url.get().getValor(), serviciosContratablesPTV, pTVRestMovilAuthenticationService, gestionDocumentalCCService);
+            return new PTVRestMovilConnectorImpl(url.get().getValor(), serviciosContratablesPTV, pTVRestMovilAuthenticationService,
+                    gestionDocumentalCCService);
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }

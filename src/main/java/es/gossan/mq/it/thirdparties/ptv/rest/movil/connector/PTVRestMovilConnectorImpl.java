@@ -1,5 +1,8 @@
 package es.gossan.mq.it.thirdparties.ptv.rest.movil.connector;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
@@ -28,9 +31,12 @@ import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasBonusForLineRespon
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasCambioTitularBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasCambioTitularResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasForzarCambioTarifaBody;
+import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGestionPortabilidadesBody;
+import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGestionPortabilidadesResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonosBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonosResponseRegistro;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonusResponse;
+import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetLineasResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasUpdateTarifaBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasUpdateTarifaResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.ObjetoModelo;
@@ -38,6 +44,7 @@ import es.gossan.mq.it.data.cc.GestionDocumentalCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.thirdparties.model.LineInfo;
+import es.gossan.mq.it.thirdparties.model.LineInfo.Action;
 import es.gossan.mq.it.thirdparties.ptv.movil.actions.ServiciosContratablesPTV;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
@@ -68,9 +75,11 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
         this.pTVAuthenticationService = pTVAuthenticationService;
         this.gestionDocumentalCCService = gestionDocumentalCCService;
 
-        if (lineasMovilesApi == null) {
-            lineasMovilesApi = new LineasMovilesApi();
-            lineasMovilesApi.getApiClient().setBasePath(url).setDebugging(true).setVerifyingSsl(false);
+        if (lineasMovilesApi != null) {
+            this.lineasMovilesApi = lineasMovilesApi;
+        } else {
+            this.lineasMovilesApi = new LineasMovilesApi();
+            this.lineasMovilesApi.getApiClient().setBasePath(url).setDebugging(true).setVerifyingSsl(false);
         }
     }
 
@@ -135,7 +144,78 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
 
     @Override
     public Optional<LineInfo> statusLine(LineInfo filter) throws DataErrorException {
-        return Optional.empty();
+        try {
+            filter.setStatus(LineInfo.Status.IN_PROGRESS);
+
+            if (filter.getAction() == Action.NEW_LINE) {
+                LineasGetLineasBody lineasGetLineasBody = new LineasGetLineasBody();
+
+                lineasGetLineasBody.setTercero(pTVAuthenticationService.login().getCod());
+                lineasGetLineasBody.setContratoProvisional(pTVAuthenticationService.getContratoProvisional());
+
+                List<LineasGetLineasResponse> lineasGetLineasResponseList = lineasMovilesApi.lineasContratos(lineasGetLineasBody,
+                        pTVAuthenticationService.getPwd(), pTVAuthenticationService.getUsr(), pTVAuthenticationService.getToken());
+
+                if (lineasGetLineasResponseList != null) {
+
+                    for (LineasGetLineasResponse lineasGetLineasResponseLoop : lineasGetLineasResponseList) {
+
+                        if (lineasGetLineasResponseLoop.getSim().equalsIgnoreCase(filter.getIccid())) {
+                            filter.setPhone(lineasGetLineasResponseLoop.getNumero());
+                            filter.setStatus(LineInfo.Status.ACTIVE);
+
+                            break;
+                        }
+                    }
+                }
+
+            } else if (filter.getAction() == Action.PORT_LINE) {
+                LineasGestionPortabilidadesBody lineasGestionPortabilidadesBody = new LineasGestionPortabilidadesBody();
+
+                lineasGestionPortabilidadesBody.setDni(pTVAuthenticationService.getUsr());
+                lineasGestionPortabilidadesBody.setTercero(pTVAuthenticationService.login().getCod());
+                lineasGestionPortabilidadesBody.setCprovisional(pTVAuthenticationService.getContratoProvisional());
+                lineasGestionPortabilidadesBody.setContrato(pTVAuthenticationService.getContratoOficial());
+
+                List<LineasGestionPortabilidadesResponse> lineasGestionPortabilidadesResponseList = lineasMovilesApi.gestionPortabilidades(
+                        lineasGestionPortabilidadesBody, pTVAuthenticationService.getPwd(), pTVAuthenticationService.getUsr(),
+                        pTVAuthenticationService.getToken());
+
+                if (lineasGestionPortabilidadesResponseList != null) {
+
+                    for (LineasGestionPortabilidadesResponse lineasGestionPortabilidadesResponseLoop : lineasGestionPortabilidadesResponseList) {
+
+                        if (lineasGestionPortabilidadesResponseLoop.getSim().equalsIgnoreCase(filter.getIccid())) {
+
+                            if (lineasGestionPortabilidadesResponseLoop.getEstado().equalsIgnoreCase("A")) { // Aceptada
+                                SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");
+                                Calendar ventanaCambio = Calendar.getInstance();
+                                ventanaCambio.setTime(sdf.parse(lineasGestionPortabilidadesResponseLoop.getVentanaCambio()));
+
+                                filter.setPortDate(LocalDate.of(ventanaCambio.get(Calendar.YEAR), ventanaCambio.get(Calendar.MONTH) + 1,
+                                        ventanaCambio.get(Calendar.DAY_OF_MONTH)));
+                                filter.setPhone(lineasGestionPortabilidadesResponseLoop.getNumero());
+                                filter.setStatus(LineInfo.Status.ACTIVE);
+                            } else if (lineasGestionPortabilidadesResponseLoop.getEstado().equalsIgnoreCase("R")) { // Rechazada
+                                filter.setStatus(LineInfo.Status.REJECTED);
+                            } else if (lineasGestionPortabilidadesResponseLoop.getEstado().equalsIgnoreCase("C")) { // Cancelada por el usuario
+                                filter.setStatus(LineInfo.Status.REJECTED);
+                            }
+
+                            break;
+                        }
+                    }
+                }
+            } else {
+                throw new DataErrorException("Acción no implementada");
+            }
+
+            return Optional.of(filter);
+        } catch (ApiException e) {
+            throw new DataErrorException(e.getResponseBody(), e);
+        } catch (ParseException e) {
+            throw new DataErrorException(e.getMessage(), e);
+        }
     }
 
     @Override

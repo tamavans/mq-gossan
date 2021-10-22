@@ -12,17 +12,20 @@ public class PTVRestMovilAuthenticationServiceImpl implements PTVRestMovilAuthen
     private String usr;
     private String pwd;
     private String token;
-    private String contrato;
+    private String contratoProvisional;
+    private String contratoOficial;
     private ClienteGetClienteResponse cliente;
 
     private ClienteApi clienteApi;
 
-    public PTVRestMovilAuthenticationServiceImpl(String url, String usr, String pwd, String token, String contrato) {
+    public PTVRestMovilAuthenticationServiceImpl(String url, String usr, String pwd, String token, String contratoProvisional,
+            String contratoOficial) {
         this.url = url;
         this.usr = usr;
         this.pwd = pwd;
         this.token = token;
-        this.contrato = contrato;
+        this.contratoProvisional = contratoProvisional;
+        this.contratoOficial = contratoOficial;
 
         clienteApi = new ClienteApi();
         clienteApi.getApiClient().setBasePath(url).setDebugging(true).setVerifyingSsl(false);
@@ -48,23 +51,33 @@ public class PTVRestMovilAuthenticationServiceImpl implements PTVRestMovilAuthen
         }
     }
 
+    @Override
     public String getUrl() {
         return url;
     }
 
+    @Override
     public String getUsr() {
         return usr;
     }
 
+    @Override
     public String getPwd() {
         return pwd;
     }
 
+    @Override
     public String getToken() {
         return token;
     }
 
-    public String getContrato() {
-        return contrato;
+    @Override
+    public String getContratoProvisional() {
+        return contratoProvisional;
+    }
+
+    @Override
+    public String getContratoOficial() {
+        return contratoOficial;
     }
 }

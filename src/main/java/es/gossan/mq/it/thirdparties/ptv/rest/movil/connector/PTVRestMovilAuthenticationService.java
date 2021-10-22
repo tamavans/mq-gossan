@@ -15,5 +15,7 @@ public interface PTVRestMovilAuthenticationService {
 
     String getToken();
 
-    String getContrato();
+    String getContratoProvisional();
+
+    String getContratoOficial();
 }
