@@ -2,7 +2,7 @@ package es.gossan.mq.it.thirdparties.ptv.rest.movil.connector;
 
 import es.gossan.it.telecom.ptv.rest.movil.client.ApiException;
 import es.gossan.it.telecom.ptv.rest.movil.client.api.ClienteApi;
-import es.gossan.it.telecom.ptv.rest.movil.client.model.Cliente;
+import es.gossan.it.telecom.ptv.rest.movil.client.model.ClienteGetClienteResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.ClienteGetclienteBody;
 import es.gossan.mq.it.data.exception.DataErrorException;
 
@@ -13,7 +13,7 @@ public class PTVRestMovilAuthenticationServiceImpl implements PTVRestMovilAuthen
     private String pwd;
     private String token;
     private String contrato;
-    private Cliente cliente;
+    private ClienteGetClienteResponse cliente;
 
     private ClienteApi clienteApi;
 
@@ -28,14 +28,14 @@ public class PTVRestMovilAuthenticationServiceImpl implements PTVRestMovilAuthen
         clienteApi.getApiClient().setBasePath(url).setDebugging(true).setVerifyingSsl(false);
     }
 
-    public Cliente login() throws DataErrorException {
+    public ClienteGetClienteResponse login() throws DataErrorException {
         if (cliente == null) {
             cliente = requestApiLogin();
         }
         return cliente;
     }
 
-    private Cliente requestApiLogin() throws DataErrorException {
+    private ClienteGetClienteResponse requestApiLogin() throws DataErrorException {
         try {
             ClienteGetclienteBody clienteGetClienteBody = new ClienteGetclienteBody();
             clienteGetClienteBody.setNif(usr);
