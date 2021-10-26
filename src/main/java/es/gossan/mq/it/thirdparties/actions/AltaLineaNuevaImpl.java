@@ -52,7 +52,7 @@ class AltaLineaNuevaImpl implements AltaLineaNueva {
 
     private void crearAtributoEstadoTelefonia(AbonadosCCDTO abonado, String estado) throws DataErrorException, DataRuleException {
         AbonadoAtributoCCDTO attrStatus = new AbonadoAtributoCCDTO(abonado, new AtributosDTO(Constantes.Atributos.Telefonia.ESTADO_PROCESO));
-        attrStatus.setName(StringUtils.substring(estado, 0, 100));
+        attrStatus.setName(StringUtils.substring(estado, 0, 1800));
         abonadosAtributosCCService.persistir(attrStatus);
     }
 

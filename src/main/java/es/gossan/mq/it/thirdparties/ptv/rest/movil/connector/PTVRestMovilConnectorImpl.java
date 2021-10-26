@@ -143,7 +143,7 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
                 }
             }
         } catch (ApiException e) {
-            throw new DataErrorException(e.getResponseBody(), e);
+            throw new DataErrorException("Msg: " + e.getMessage() + " - Response: " + e.getResponseBody(), e);
         }
     }
 
@@ -170,7 +170,7 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
 
             return clienteSetClienteResponse.getMessage();
         } catch (ApiException e) {
-            throw new DataErrorException(e.getMessage(), e);
+            throw new DataErrorException("Msg: " + e.getMessage() + " - Response: " + e.getResponseBody(), e);
         }
     }
 
@@ -181,7 +181,7 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
 
             return linea != null && StringUtils.isNotBlank(linea.getTelf());
         } catch (ApiException e) {
-            throw new DataErrorException(e.getResponseBody(), e);
+            throw new DataErrorException("Msg: " + e.getMessage() + " - Response: " + e.getResponseBody(), e);
         }
     }
 
@@ -249,7 +249,9 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
             fileUpload(abonado, lineasSetLineaResponse.getLinea());
 
             return Optional.of(lineasSetLineaResponse.getLineapet());
-        } catch (DataRuleException | ApiException e) {
+        } catch (ApiException e) {
+            throw new DataErrorException("Msg: " + e.getMessage() + " - Response: " + e.getResponseBody(), e);
+        } catch (DataRuleException e) {
             throw new DataErrorException(e.getMessage(), e);
         }
     }
@@ -308,7 +310,9 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
                     pTVAuthenticationService.getToken(), pTVAuthenticationService.getPwd());
 
             return Optional.of(lineasSetLineaResponse.getLineapet());
-        } catch (DataRuleException | ApiException e) {
+        } catch (ApiException e) {
+            throw new DataErrorException("Msg: " + e.getMessage() + " - Response: " + e.getResponseBody(), e);
+        } catch (DataRuleException e) {
             throw new DataErrorException(e.getMessage(), e);
         }
     }
@@ -383,7 +387,7 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
 
             return Optional.of(filter);
         } catch (ApiException e) {
-            throw new DataErrorException(e.getResponseBody(), e);
+            throw new DataErrorException("Msg: " + e.getMessage() + " - Response: " + e.getResponseBody(), e);
         } catch (ParseException e) {
             throw new DataErrorException(e.getMessage(), e);
         }
@@ -401,7 +405,7 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
 
             updateBonos(linea, abonado.getServicios());
         } catch (ApiException e) {
-            throw new DataErrorException(e.getResponseBody(), e);
+            throw new DataErrorException("Msg: " + e.getMessage() + " - Response: " + e.getResponseBody(), e);
         } catch (DataRuleException e) {
             throw new DataErrorException(e);
         }
@@ -605,7 +609,7 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
                 }
             }
         } catch (ApiException e) {
-            throw new DataErrorException(e.getResponseBody(), e);
+            throw new DataErrorException("Msg: " + e.getMessage() + " - Response: " + e.getResponseBody(), e);
         }
     }
 
@@ -690,7 +694,7 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
                 for (ServicioPTVMovilPRDTO servicioPTVMovil : serviciosDisponibles.get(servicioContratado.getServicio().getId())) {
 
                     if (servicioPTVMovil.getIndTipo() == pTVServicioTipo.ordinal()) {
-                        return Optional.of(servicioPTVMovil.getIdPTV());
+                        return Optional.of(servicioPTVMovil.getIdPTV().split("@")[0].trim());
                     }
                 }
             }

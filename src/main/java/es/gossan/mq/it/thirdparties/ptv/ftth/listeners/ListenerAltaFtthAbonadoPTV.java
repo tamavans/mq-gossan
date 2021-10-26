@@ -79,7 +79,7 @@ public class ListenerAltaFtthAbonadoPTV extends ListenerAltaFtthAbonado {
     }
 
     private void crearAtributoEstado(AbonadosCCDTO abonado, String estado) throws DataErrorException, DataRuleException {
-        crearAtributo(abonado, Constantes.Atributos.Telefonia.ESTADO_PROCESO, StringUtils.substring(estado, 0, 100));
+        crearAtributo(abonado, Constantes.Atributos.Telefonia.ESTADO_PROCESO, StringUtils.substring(estado, 0, 1800));
     }
 
     private void crearAtributoExternalServiceId(AbonadosCCDTO abonado, String externalServiceId) throws DataErrorException, DataRuleException {
