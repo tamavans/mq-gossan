@@ -23,13 +23,13 @@ import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasActivateBonusRespo
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasAdvancedFindBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasBonusForLineBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasBonusForLineResponse;
-import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasBonusForLineResponseObjetoModelo;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasForzarCambioTarifaBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonosBody;
-import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonosResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonosResponseRegistro;
+import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonusResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasUpdateTarifaBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasUpdateTarifaResponse;
+import es.gossan.it.telecom.ptv.rest.movil.client.model.ObjetoModelo;
 import es.gossan.mq.it.data.cc.GestionDocumentalCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
@@ -274,8 +274,7 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
                 String idBono = servicioPTVMovil.getIdPTV().split("@")[0].trim();
 
                 // Tengo que verificar si el bono a instalar está disponible para la línea
-                for (LineasBonusForLineResponseObjetoModelo lineasBonusForLineResponseObjetoModeloLoop : lineasBonusForLineResponse
-                        .getObjetoModelo()) {
+                for (ObjetoModelo lineasBonusForLineResponseObjetoModeloLoop : lineasBonusForLineResponse.getObjetoModelo()) {
 
                     if (lineasBonusForLineResponseObjetoModeloLoop.getDescripcion().equalsIgnoreCase(idBono)) {
                         activarBono = true;
@@ -289,7 +288,7 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
 
                     lineasGetBonosBody.setPeticion(linea.getPet());
 
-                    LineasGetBonosResponse lineasGetBonosResponse = lineasMovilesApi.getBonos(lineasGetBonosBody, pTVAuthenticationService.getPwd(),
+                    LineasGetBonusResponse lineasGetBonosResponse = lineasMovilesApi.getBonos(lineasGetBonosBody, pTVAuthenticationService.getPwd(),
                             pTVAuthenticationService.getUsr(), pTVAuthenticationService.getToken());
 
                     // Sí la línea tiene algun bono asignado verifico ai el bono a asignar ya está asigando
