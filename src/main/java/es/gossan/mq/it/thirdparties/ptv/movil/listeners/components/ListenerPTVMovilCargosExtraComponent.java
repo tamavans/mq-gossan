@@ -1,4 +1,4 @@
-package es.gossan.mq.it.thirdparties.ptv.rest.movil.listeners.component;
+package es.gossan.mq.it.thirdparties.ptv.movil.listeners.components;
 
 import java.io.IOException;
 import java.util.Arrays;
@@ -29,7 +29,7 @@ import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
 import es.gossan.mq.it.thirdparties.actions.ModificarLinea;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
-public class ListenerPTVRestMovilCargosExtraComponent extends ListenerPTVRestMovilModificacionAbonadoComponent {
+public class ListenerPTVMovilCargosExtraComponent extends ListenerPTVMovilModificacionAbonadoComponent {
 
     private static final String MAIL_VALUE_ERROR = "Error: ";
     private static final String MAIL_VALUE_DESCRIPCION_CONCEPTO = "Descripción concepto: ";
@@ -37,9 +37,9 @@ public class ListenerPTVRestMovilCargosExtraComponent extends ListenerPTVRestMov
     private static final String MAIL_VALUE_ID_ABONADO = "Id abonado: ";
     private static final String MAIL_VALUE_CLIENTE = "Cliente: ";
     private static final String MAIL_VALUE_MENSAJE_ID = "Mensaje id: ";
-    private static final Logger LOGGER = LogManager.getLogger(ListenerPTVRestMovilCargosExtraComponent.class);
+    private static final Logger LOGGER = LogManager.getLogger(ListenerPTVMovilCargosExtraComponent.class);
 
-    public ListenerPTVRestMovilCargosExtraComponent(
+    public ListenerPTVMovilCargosExtraComponent(
 
             PhoneAPIConnector servicePhoneConnector,
 

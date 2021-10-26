@@ -1,4 +1,4 @@
-package es.gossan.mq.itx.personalize.avz.ptv.rest.movil.listeners;
+package es.gossan.mq.itx.personalize.avz.ptv.movil.listeners;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -13,10 +13,10 @@ import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 @Component("listenerAvzPTVRestMovilModificacionAbonado")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
-public class ListenerAvzPTVRestMovilModificacionAbonado extends ListenerModificacionAbonado {
+public class ListenerAvzPTVMovilModificacionAbonado extends ListenerModificacionAbonado {
 
     @Autowired
-    public ListenerAvzPTVRestMovilModificacionAbonado(
+    public ListenerAvzPTVMovilModificacionAbonado(
 
             @Qualifier("pTVRestMovilConnector") PhoneAPIConnector servicePhoneConnector,
 

@@ -1,4 +1,4 @@
-package es.gossan.mq.itx.personalize.avz.ptv.rest.movil.listeners;
+package es.gossan.mq.it.thirdparties.ptv.movil.listeners;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -8,19 +8,19 @@ import org.springframework.stereotype.Component;
 
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
 import es.gossan.mq.it.thirdparties.actions.ModificarLinea;
-import es.gossan.mq.it.thirdparties.ptv.rest.movil.listeners.component.ListenerPTVRestMovilCargosExtraComponent;
+import es.gossan.mq.it.thirdparties.ptv.movil.listeners.components.ListenerPTVMovilModificacionAbonadoComponent;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
-@Component("listenerAvzPTVRestMovilCargosExtra")
+@Component("listenerPTVRestMovilModificacionAbonado")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
-public class ListenerAvzPTVRestMovilCargosExtra extends ListenerPTVRestMovilCargosExtraComponent {
+public class ListenerPTVMovilModificacionAbonado extends ListenerPTVMovilModificacionAbonadoComponent {
 
     @Autowired
-    public ListenerAvzPTVRestMovilCargosExtra(
+    public ListenerPTVMovilModificacionAbonado(
 
             @Qualifier("pTVRestMovilConnector") PhoneAPIConnector servicePhoneConnector,
 
-            @Qualifier("avzAbonadoServiceLocatorImpl") AbonadoServiceLocator abonadoServiceLocator,
+            @Qualifier("abonadoServiceLocatorCargoExtraImpl") AbonadoServiceLocator abonadoServiceLocator,
 
             @Qualifier("modificarLinea") ModificarLinea modificarLinea) {
 

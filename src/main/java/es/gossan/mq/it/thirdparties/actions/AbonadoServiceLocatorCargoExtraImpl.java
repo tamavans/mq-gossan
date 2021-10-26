@@ -90,7 +90,13 @@ public class AbonadoServiceLocatorCargoExtraImpl implements AbonadoServiceLocato
                 abonadoServicio.setAbonado(abonado);
                 abonadoServicio.setServicio(servicioLoop);
                 abonadoServicio.setFecDesde(cargo.getFecCargos());
-                abonadoServicio.setFecHasta(cargo.getPeriodo().getFecHasta());
+
+                // El servicio por defecto le establecemos un mes de vigencia
+                Calendar calendar = Calendar.getInstance();
+                calendar.setTime(cargo.getFecCargos());
+                calendar.add(Calendar.MONTH, 1);
+
+                abonadoServicio.setFecHasta(calendar.getTime());
 
                 return abonadoServicio;
             }

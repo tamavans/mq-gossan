@@ -31,6 +31,7 @@ public class PTVRestMovilAuthenticationServiceImpl implements PTVRestMovilAuthen
         clienteApi.getApiClient().setBasePath(url).setDebugging(true).setVerifyingSsl(false);
     }
 
+    @Override
     public ClienteGetClienteResponse login() throws DataErrorException {
         if (cliente == null) {
             cliente = requestApiLogin();

@@ -1,4 +1,4 @@
-package es.gossan.mq.it.thirdparties.ptv.rest.movil.listeners.component;
+package es.gossan.mq.it.thirdparties.ptv.movil.listeners.components;
 
 import java.util.Map;
 
@@ -19,12 +19,12 @@ import es.gossan.mq.it.thirdparties.actions.ModificarLinea;
 import es.gossan.mq.it.thirdparties.listeners.ListenerModificacionAbonado;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
-public class ListenerPTVRestMovilModificacionAbonadoComponent extends ListenerModificacionAbonado {
+public class ListenerPTVMovilModificacionAbonadoComponent extends ListenerModificacionAbonado {
 
-    private static final Logger LOGGER = LogManager.getLogger(ListenerPTVRestMovilModificacionAbonadoComponent.class);
+    private static final Logger LOGGER = LogManager.getLogger(ListenerPTVMovilModificacionAbonadoComponent.class);
 
     @Autowired
-    public ListenerPTVRestMovilModificacionAbonadoComponent(
+    public ListenerPTVMovilModificacionAbonadoComponent(
 
             PhoneAPIConnector servicePhoneConnector,
 

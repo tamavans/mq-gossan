@@ -55,7 +55,7 @@ public class ListenerAvzPTVMovilAltaAbonado extends ListenerPTVMovilAltaAbonadoC
     @Autowired
     public ListenerAvzPTVMovilAltaAbonado(
 
-            @Qualifier("pTVConnector") PhoneAPIConnector servicePhoneConnector,
+            @Qualifier("pTVRestMovilConnector") PhoneAPIConnector servicePhoneConnector,
 
             @Qualifier("avzAbonadoServiceLocatorImpl") AbonadoServiceLocator abonadoServiceLocator,
 

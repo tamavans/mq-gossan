@@ -1,7 +1,6 @@
 package es.gossan.mq.it.thirdparties.ptv.rest.movil.connector;
 
 import java.text.SimpleDateFormat;
-import java.util.Date;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -9,26 +8,24 @@ import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.cc.clientes.DireccionClienteCCDTO;
 import es.gossan.common.dto.app.cc.clientes.TipoIdentificacionEnum;
 import es.gossan.common.dto.app.ge.direccion.TipoDireccionEnum;
-import es.gossan.it.telecom.ptv.model.SetUsuarioRequest;
+import es.gossan.it.telecom.ptv.rest.movil.client.model.ClienteSetClienteBody;
 
 public enum GetAccountRequest {
     from;
 
-    public SetUsuarioRequest customer(ClienteCCDTO customerGossan) {
-        SetUsuarioRequest account = new SetUsuarioRequest();
+    public ClienteSetClienteBody customer(ClienteCCDTO customerGossan) {
+        ClienteSetClienteBody account = new ClienteSetClienteBody();
 
         setFiscalData(customerGossan, account);
 
-        setContactData(customerGossan, account);
-
         setBillingAddress(customerGossan, account);
 
-        setOthers(account);
+        setOthers(customerGossan, account);
 
         return account;
     }
 
-    private void setBillingAddress(ClienteCCDTO customerGossan, SetUsuarioRequest setUsuarioRequest) {
+    private void setBillingAddress(ClienteCCDTO customerGossan, ClienteSetClienteBody setUsuarioRequest) {
         for (DireccionClienteCCDTO direccionCliente : customerGossan.getDirecciones()) {
             if (direccionCliente.getDireccion().getTipoDireccion().getId() == TipoDireccionEnum.FACTURACION.getValor()) {
 
@@ -39,10 +36,10 @@ public enum GetAccountRequest {
                         ? direccionCliente.getDireccion().getLocalidad().getName()
                         : "");
 
-                setUsuarioRequest.setCp(
+                setUsuarioRequest.setCodigopostal(
                         !StringUtils.isBlank(direccionCliente.getDireccion().getCodPostal()) ? direccionCliente.getDireccion().getCodPostal() : "");
 
-                setUsuarioRequest.setProvinica(direccionCliente.getDireccion().getLocalidad().getProvinciaGEDTO().getName() != null
+                setUsuarioRequest.setProvincia(direccionCliente.getDireccion().getLocalidad().getProvinciaGEDTO().getName() != null
                         ? direccionCliente.getDireccion().getLocalidad().getProvinciaGEDTO().getName()
                         : "");
                 break;
@@ -50,30 +47,31 @@ public enum GetAccountRequest {
         }
     }
 
-    private void setOthers(SetUsuarioRequest setUsuarioRequest) {
-        setUsuarioRequest.setFechanac(new SimpleDateFormat("yyyyMMdd").format(new Date()));
+    private void setOthers(ClienteCCDTO customerGossan, ClienteSetClienteBody setUsuarioRequest) {
+        if (customerGossan.getFecNacimiento() != null)
+            setUsuarioRequest.setFechaNacimiento(new SimpleDateFormat("yyyy/MM/dd").format(customerGossan.getFecNacimiento()));
+        else
+            setUsuarioRequest.setFechaNacimiento("");
+
+        setUsuarioRequest.setPais("34");
     }
 
-    private void setContactData(ClienteCCDTO customerGossan, SetUsuarioRequest setUsuarioRequest) {
-        setUsuarioRequest.setEmail(!StringUtils.isBlank(customerGossan.getTxtEmail()) ? customerGossan.getTxtEmail() : "");
-    }
-
-    private void setFiscalData(ClienteCCDTO customerGossan, SetUsuarioRequest setUsuarioRequest) {
+    private void setFiscalData(ClienteCCDTO customerGossan, ClienteSetClienteBody setUsuarioRequest) {
         setUsuarioRequest.setNombre(!StringUtils.isBlank(customerGossan.getTxtNombre()) ? customerGossan.getTxtNombre() : "");
-        setUsuarioRequest.setApellido1(!StringUtils.isBlank(customerGossan.getTxtApellido()) ? customerGossan.getTxtApellido() : "");
-        setUsuarioRequest.setApellido2(!StringUtils.isBlank(customerGossan.getTxtLastApellido()) ? customerGossan.getTxtLastApellido() : "");
+        setUsuarioRequest.setApellido1(!StringUtils.isBlank(customerGossan.getTxtApellido()) ? customerGossan.getTxtApellido() : "-");
+        setUsuarioRequest.setApellido2(!StringUtils.isBlank(customerGossan.getTxtLastApellido()) ? customerGossan.getTxtLastApellido() : "-");
         setUsuarioRequest.setNif(!StringUtils.isBlank(customerGossan.getTxtIndfiscal()) ? customerGossan.getTxtIndfiscal() : "");
 
         if (customerGossan.getTipoIdentificador().getId() == TipoIdentificacionEnum.CIF.getValue()) {
-            setUsuarioRequest.setTiponif("C");
-            setUsuarioRequest.setTipoCliente("S");
+            setUsuarioRequest.setTipoNif("C");
+            setUsuarioRequest.setTipocliente("S");
         } else if (customerGossan.getTipoIdentificador().getId() == TipoIdentificacionEnum.NIF.getValue()
                 || customerGossan.getTipoIdentificador().getId() == TipoIdentificacionEnum.DNI.getValue()) {
-            setUsuarioRequest.setTiponif("N");
-            setUsuarioRequest.setTipoCliente("R");
+            setUsuarioRequest.setTipoNif("N");
+            setUsuarioRequest.setTipocliente("R");
         } else {
-            setUsuarioRequest.setTiponif("P");
-            setUsuarioRequest.setTipoCliente("R");
+            setUsuarioRequest.setTipoNif("P");
+            setUsuarioRequest.setTipocliente("R");
         }
     }
 }

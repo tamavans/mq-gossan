@@ -1,4 +1,4 @@
-package es.gossan.mq.it.thirdparties.ptv.rest.movil.listeners;
+package es.gossan.mq.it.thirdparties.ptv.movil.listeners;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -8,15 +8,15 @@ import org.springframework.stereotype.Component;
 
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
 import es.gossan.mq.it.thirdparties.actions.ModificarLinea;
-import es.gossan.mq.it.thirdparties.ptv.rest.movil.listeners.component.ListenerPTVRestMovilModificacionAbonadoComponent;
+import es.gossan.mq.it.thirdparties.ptv.movil.listeners.components.ListenerPTVMovilCargosExtraComponent;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
-@Component("listenerPTVRestMovilModificacionAbonado")
+@Component("listenerPTVRestMovilCargosExtra")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
-public class ListenerPTVRestMovilModificacionAbonado extends ListenerPTVRestMovilModificacionAbonadoComponent {
+public class ListenerPTVMovilCargosExtra extends ListenerPTVMovilCargosExtraComponent {
 
     @Autowired
-    public ListenerPTVRestMovilModificacionAbonado(
+    public ListenerPTVMovilCargosExtra(
 
             @Qualifier("pTVRestMovilConnector") PhoneAPIConnector servicePhoneConnector,
 
@@ -26,4 +26,5 @@ public class ListenerPTVRestMovilModificacionAbonado extends ListenerPTVRestMovi
 
         super(servicePhoneConnector, abonadoServiceLocator, modificarLinea);
     }
+
 }
