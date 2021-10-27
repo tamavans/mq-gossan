@@ -68,6 +68,8 @@ import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
 
+    private static final int TIMEOUT = 1_000 * 60 * 5; // Minutes
+
     @Autowired
     private ClienteAtributoCCService clienteAtributoCCService;
 
@@ -103,21 +105,24 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
             this.lineasMovilesApi = lineasMovilesApi;
         } else {
             this.lineasMovilesApi = new LineasMovilesApi();
-            this.lineasMovilesApi.getApiClient().setBasePath(url).setDebugging(true).setVerifyingSsl(false);
+            this.lineasMovilesApi.getApiClient().setBasePath(url).setDebugging(true).setVerifyingSsl(false).setConnectTimeout(TIMEOUT)
+                    .setReadTimeout(TIMEOUT).setWriteTimeout(TIMEOUT);
         }
 
         if (contratosApi != null) {
             this.contratosApi = contratosApi;
         } else {
             this.contratosApi = new ContratosApi();
-            this.contratosApi.getApiClient().setBasePath(url).setDebugging(true).setVerifyingSsl(false);
+            this.contratosApi.getApiClient().setBasePath(url).setDebugging(true).setVerifyingSsl(false).setConnectTimeout(TIMEOUT)
+                    .setReadTimeout(TIMEOUT).setWriteTimeout(TIMEOUT);
         }
 
         if (clienteApi != null) {
             this.clienteApi = clienteApi;
         } else {
             this.clienteApi = new ClienteApi();
-            this.clienteApi.getApiClient().setBasePath(url).setDebugging(true).setVerifyingSsl(false);
+            this.clienteApi.getApiClient().setBasePath(url).setDebugging(true).setVerifyingSsl(false).setConnectTimeout(TIMEOUT)
+                    .setReadTimeout(TIMEOUT).setWriteTimeout(TIMEOUT);
         }
     }
 
@@ -135,7 +140,7 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
                 ClienteGetClienteResponse clienteGetClienteResponse = clienteApi.getCliente(clienteGetclienteBody, pTVAuthenticationService.getPwd(),
                         pTVAuthenticationService.getUsr(), pTVAuthenticationService.getToken());
 
-                if (clienteGetClienteResponse != null) {
+                if (clienteGetClienteResponse != null && clienteGetClienteResponse.getCod() != null) {
                     customerExternalIdPersistir(customer, clienteGetClienteResponse.getCod());
                     return Optional.of(clienteGetClienteResponse.getCod());
                 } else {
@@ -164,6 +169,8 @@ public class PTVRestMovilConnectorImpl implements PhoneAPIConnector {
             }
 
             ClienteSetClienteBody clienteSetClienteBody = GetAccountRequest.from.customer(customer);
+
+            clienteSetClienteBody.setTercero(pTVAuthenticationService.login().getCod());
 
             ClienteSetClienteResponse clienteSetClienteResponse = clienteApi.setCliente(clienteSetClienteBody, pTVAuthenticationService.getPwd(),
                     pTVAuthenticationService.getUsr(), pTVAuthenticationService.getToken());
