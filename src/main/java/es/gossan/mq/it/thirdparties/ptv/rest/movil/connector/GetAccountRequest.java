@@ -27,23 +27,32 @@ public enum GetAccountRequest {
     }
 
     private void setBillingAddress(ClienteCCDTO customerGossan, ClienteSetClienteBody setUsuarioRequest) {
-        for (DireccionClienteCCDTO direccionCliente : customerGossan.getDirecciones()) {
-            if (direccionCliente.getDireccion().getTipoDireccion().getId() == TipoDireccionEnum.FACTURACION.getValor()) {
+        if (customerGossan.getDirecciones() == null || customerGossan.getDirecciones().isEmpty()) {
+            setUsuarioRequest.setDireccion("-");
+            setUsuarioRequest.setPoblacion("-");
+            setUsuarioRequest.setCodigopostal("-");
+            setUsuarioRequest.setProvincia("-");
+        } else {
+            for (DireccionClienteCCDTO direccionCliente : customerGossan.getDirecciones()) {
+                if (direccionCliente.getDireccion().getTipoDireccion().getId() == TipoDireccionEnum.FACTURACION.getValor()) {
 
-                setUsuarioRequest.setDireccion(
-                        !StringUtils.isBlank(direccionCliente.getDireccion().getTxtCalle()) ? direccionCliente.getDireccion().getTxtCalle() : "-");
+                    setUsuarioRequest.setDireccion(
+                            !StringUtils.isBlank(direccionCliente.getDireccion().getTxtCalle()) ? direccionCliente.getDireccion().getTxtCalle()
+                                    : "-");
 
-                setUsuarioRequest.setPoblacion(!StringUtils.isBlank(direccionCliente.getDireccion().getLocalidad().getName())
-                        ? direccionCliente.getDireccion().getLocalidad().getName()
-                        : "-");
+                    setUsuarioRequest.setPoblacion(!StringUtils.isBlank(direccionCliente.getDireccion().getLocalidad().getName())
+                            ? direccionCliente.getDireccion().getLocalidad().getName()
+                            : "-");
 
-                setUsuarioRequest.setCodigopostal(
-                        !StringUtils.isBlank(direccionCliente.getDireccion().getCodPostal()) ? direccionCliente.getDireccion().getCodPostal() : "-");
+                    setUsuarioRequest.setCodigopostal(
+                            !StringUtils.isBlank(direccionCliente.getDireccion().getCodPostal()) ? direccionCliente.getDireccion().getCodPostal()
+                                    : "-");
 
-                setUsuarioRequest.setProvincia(direccionCliente.getDireccion().getLocalidad().getProvinciaGEDTO().getName() != null
-                        ? direccionCliente.getDireccion().getLocalidad().getProvinciaGEDTO().getName()
-                        : "-");
-                break;
+                    setUsuarioRequest.setProvincia(direccionCliente.getDireccion().getLocalidad().getProvinciaGEDTO().getName() != null
+                            ? direccionCliente.getDireccion().getLocalidad().getProvinciaGEDTO().getName()
+                            : "-");
+                    break;
+                }
             }
         }
     }

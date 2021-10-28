@@ -5,18 +5,24 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
+import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.cc.clientes.GestionDocumentalCCDTO;
+import es.gossan.common.dto.app.cc.clientes.TipoIdentificacionEnum;
+import es.gossan.common.dto.app.cc.clientes.TipoIdentificadorCCDTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.app.pr.ProvisionEnum;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.common.dto.mq.QueueMQDTO;
+import es.gossan.common.utils.Constantes;
+import es.gossan.common.utils.UtilsEnum;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.MessageTransform;
@@ -96,5 +102,48 @@ public class ListenerPTVMovilAltaAbonadoComponent extends ListenerAltaAbonado {
         }
 
         return null;
+    }
+
+    @Override
+    protected boolean esOtroTitular(AbonadosCCDTO abonado) {
+        String otroTitular = abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_OTRO_TITULAR);
+        return !StringUtils.isBlank(otroTitular) && UtilsEnum.instance.esConfirmacionPositiva(otroTitular);
+    }
+
+    @Override
+    protected ClienteCCDTO otroTitularToCliente(AbonadosCCDTO abonado) throws DataErrorException {
+        ClienteCCDTO cliente = new ClienteCCDTO();
+        cliente.setTxtIndfiscal(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_FISCAL_ID));
+        cliente.setTipoIdentificador(
+                txtToTipoIdentificadorFiscal(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_FISCAL_TIPO)));
+        cliente.setNacionalidad(null);
+        cliente.setTxtNombre(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_NOMBRE));
+        cliente.setTxtApellido(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_PRIMER_APELLIDO));
+        cliente.setTxtLastApellido(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_SEGUNDO_APELLIDO));
+
+        return cliente;
+    }
+
+    @Override
+    protected String addCustomerOtroTitular(AbonadosCCDTO abonado) throws DataErrorException {
+        ClienteCCDTO cliente = otroTitularToCliente(abonado);
+        abonado.setCliente(cliente);
+        return addCustomer(cliente);
+    }
+
+    private TipoIdentificadorCCDTO txtToTipoIdentificadorFiscal(String txt) throws DataErrorException {
+        if (txt.equalsIgnoreCase("CIF")) {
+            return new TipoIdentificadorCCDTO(TipoIdentificacionEnum.CIF.getValue(), "CIF");
+        } else if (txt.equalsIgnoreCase("DNI")) {
+            return new TipoIdentificadorCCDTO(TipoIdentificacionEnum.DNI.getValue(), "DNI");
+        } else if (txt.equalsIgnoreCase("NIE")) {
+            return new TipoIdentificadorCCDTO(TipoIdentificacionEnum.NIE.getValue(), "NIE");
+        } else if (txt.equalsIgnoreCase("NIF")) {
+            return new TipoIdentificadorCCDTO(TipoIdentificacionEnum.NIF.getValue(), "NIF");
+        } else if (txt.equalsIgnoreCase("PAS")) {
+            return new TipoIdentificadorCCDTO(TipoIdentificacionEnum.PASAPORTE.getValue(), "PAS");
+        } else {
+            throw new DataErrorException("Identificador fiscal " + txt + " no válido");
+        }
     }
 }

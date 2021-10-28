@@ -54,5 +54,5 @@ public abstract class PhoneAPIConnector {
 
     public abstract void updateLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
 
-    public abstract void changeHolder(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
+    public abstract void changeCustomer(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
 }

@@ -66,7 +66,7 @@ public class AltaLineaPortabilidadImpl implements AltaLineaPortabilidad {
 
     private void crearAtributoEstadoTelefonia(AbonadosCCDTO abonado, String status) throws DataErrorException, DataRuleException {
         AbonadoAtributoCCDTO atributoEnCurso = new AbonadoAtributoCCDTO(abonado, new AtributosDTO(Constantes.Atributos.Telefonia.ESTADO_PROCESO));
-        atributoEnCurso.setName(StringUtils.substring(status, 0, 1800));
+        atributoEnCurso.setName(StringUtils.substring(status, 0, 100));
 
         abonadosAtributosCCService.persistir(atributoEnCurso);
     }

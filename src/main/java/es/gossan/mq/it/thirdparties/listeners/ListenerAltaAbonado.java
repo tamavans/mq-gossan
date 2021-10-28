@@ -14,8 +14,6 @@ import es.gossan.common.dto.app.cc.abonados.AbonadoAtributoCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
-import es.gossan.common.dto.app.cc.clientes.TipoIdentificacionEnum;
-import es.gossan.common.dto.app.cc.clientes.TipoIdentificadorCCDTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.mail.MailDTO;
@@ -97,14 +95,13 @@ public class ListenerAltaAbonado implements ActionListener {
 
                 String idCustomer = addCustomer(abonado.getCliente());
 
-                if (esOtroElTitularDeLinea(abonado)) {
-                    ClienteCCDTO cliente = otroTitularToCliente(abonado);
-                    idCustomer = addCustomer(cliente);
-                    abonado.setCliente(cliente);
-                }
-
                 if (!existsLine(abonado.getCliente(), abonado)) {
                     if (UtilsEnum.instance.esTelefono(abonado.getTxtTerminal())) {
+
+                        if (esOtroTitular(abonado)) {
+                            idCustomer = addCustomerOtroTitular(abonado);
+                        }
+
                         Optional<String> idOrder = altaLineaPortabilidad.crear(servicePhoneConnector, abonado.getCliente(), abonado);
                         crearMensajeEnColaDePortabilidad(abonado, idCustomer, idOrder.orElse(StringUtils.EMPTY));
                     } else {
@@ -162,7 +159,7 @@ public class ListenerAltaAbonado implements ActionListener {
         }
     }
 
-    private String addCustomer(ClienteCCDTO customer) throws DataErrorException {
+    protected String addCustomer(ClienteCCDTO customer) throws DataErrorException {
         String idCustomer = null;
 
         Optional<String> locatedExternalId = servicePhoneConnector.getCustomerId(customer);
@@ -175,38 +172,12 @@ public class ListenerAltaAbonado implements ActionListener {
         return idCustomer;
     }
 
-    private TipoIdentificadorCCDTO txtToTipoIdentificadorFiscal(String txt) throws DataErrorException {
-        if (txt.equalsIgnoreCase("CIF")) {
-            return new TipoIdentificadorCCDTO(TipoIdentificacionEnum.CIF.getValue(), "CIF");
-        } else if (txt.equalsIgnoreCase("DNI")) {
-            return new TipoIdentificadorCCDTO(TipoIdentificacionEnum.DNI.getValue(), "DNI");
-        } else if (txt.equalsIgnoreCase("NIE")) {
-            return new TipoIdentificadorCCDTO(TipoIdentificacionEnum.NIE.getValue(), "NIE");
-        } else if (txt.equalsIgnoreCase("NIF")) {
-            return new TipoIdentificadorCCDTO(TipoIdentificacionEnum.NIF.getValue(), "NIF");
-        } else if (txt.equalsIgnoreCase("PAS")) {
-            return new TipoIdentificadorCCDTO(TipoIdentificacionEnum.PASAPORTE.getValue(), "PAS");
-        } else {
-            throw new DataErrorException("Identificador fiscal " + txt + " no válido");
-        }
+    protected boolean esOtroTitular(AbonadosCCDTO abonado) {
+        return false;
     }
 
-    private boolean esOtroElTitularDeLinea(AbonadosCCDTO abonado) {
-        String otroTitular = abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_OTRO_TITULAR);
-        return !StringUtils.isBlank(otroTitular) && UtilsEnum.instance.esConfirmacionPositiva(otroTitular);
-    }
-
-    private ClienteCCDTO otroTitularToCliente(AbonadosCCDTO abonado) throws DataErrorException {
-        ClienteCCDTO cliente = new ClienteCCDTO();
-        cliente.setTxtIndfiscal(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_FISCAL_ID));
-        cliente.setTipoIdentificador(
-                txtToTipoIdentificadorFiscal(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_FISCAL_TIPO)));
-        cliente.setNacionalidad(null);
-        cliente.setTxtNombre(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_NOMBRE));
-        cliente.setTxtApellido(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_PRIMER_APELLIDO));
-        cliente.setTxtLastApellido(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_SEGUNDO_APELLIDO));
-
-        return cliente;
+    protected ClienteCCDTO otroTitularToCliente(AbonadosCCDTO abonado) throws DataErrorException {
+        return null;
     }
 
     private boolean procesoEnCurso(AbonadosCCDTO abonado) {
@@ -273,5 +244,9 @@ public class ListenerAltaAbonado implements ActionListener {
             cliente.setAtributos(clienteAtributoCCService.find(new ClienteAtributoCCDTO(new ClienteCCDTO(cliente.getId()))));
 
         return cliente;
+    }
+
+    protected String addCustomerOtroTitular(AbonadosCCDTO abonado) throws DataErrorException {
+        return StringUtils.EMPTY;
     }
 }

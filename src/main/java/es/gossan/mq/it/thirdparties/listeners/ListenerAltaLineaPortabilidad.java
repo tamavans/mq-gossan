@@ -64,7 +64,7 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
     @Autowired
     private ClienteAtributoCCService clienteAtributoCCService;
 
-    private PhoneAPIConnector servicePhoneConnector;
+    protected PhoneAPIConnector servicePhoneConnector;
     private PostCreateLineAbonadoAction postCreateLineAbonadoAction;
 
     public ListenerAltaLineaPortabilidad(PhoneAPIConnector servicePhoneConnector, PostCreateLineAbonadoAction postCreateLineAbonadoAction) {
@@ -100,8 +100,8 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
                         configureAbonado(abonado.getId(), lineInfo.get());
                         actualizarAtributoEstadoTelefonia(abonado.getId(), ConstantesMQ.Messages.PORTABILIDAD_LINEA_FINALIZADA);
 
-                        if (esOtroElTitularDeLinea(abonado))
-                            servicePhoneConnector.changeHolder(abonado.getCliente(), abonado);
+                        if (esOtroTitular(abonado))
+                            changeCustomer(abonado);
 
                         return error;
 
@@ -235,8 +235,11 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
         postCreateLineAbonadoAction.configure(abonado);
     }
 
-    private boolean esOtroElTitularDeLinea(AbonadosCCDTO abonado) {
-        String otroTitular = abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_OTRO_TITULAR);
-        return !StringUtils.isBlank(otroTitular) && UtilsEnum.instance.esConfirmacionPositiva(otroTitular);
+    protected boolean esOtroTitular(AbonadosCCDTO abonado) {
+        return false;
+    }
+
+    protected void changeCustomer(AbonadosCCDTO abonado) throws DataErrorException {
+        // No hacemos nada
     }
 }
