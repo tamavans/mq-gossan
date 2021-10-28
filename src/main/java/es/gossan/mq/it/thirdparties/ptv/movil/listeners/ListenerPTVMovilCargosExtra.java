@@ -11,7 +11,7 @@ import es.gossan.mq.it.thirdparties.actions.ModificarLinea;
 import es.gossan.mq.it.thirdparties.ptv.movil.listeners.components.ListenerPTVMovilCargosExtraComponent;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
-@Component("listenerPTVRestMovilCargosExtra")
+@Component("listenerPTVMovilCargosExtra")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 public class ListenerPTVMovilCargosExtra extends ListenerPTVMovilCargosExtraComponent {
 

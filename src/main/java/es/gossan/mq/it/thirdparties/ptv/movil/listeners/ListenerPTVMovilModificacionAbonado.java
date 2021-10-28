@@ -11,7 +11,7 @@ import es.gossan.mq.it.thirdparties.actions.ModificarLinea;
 import es.gossan.mq.it.thirdparties.ptv.movil.listeners.components.ListenerPTVMovilModificacionAbonadoComponent;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
-@Component("listenerPTVRestMovilModificacionAbonado")
+@Component("listenerPTVMovilModificacionAbonado")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 public class ListenerPTVMovilModificacionAbonado extends ListenerPTVMovilModificacionAbonadoComponent {
 
