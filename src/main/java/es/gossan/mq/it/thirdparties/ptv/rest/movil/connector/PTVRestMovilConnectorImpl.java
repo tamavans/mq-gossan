@@ -48,7 +48,7 @@ import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGestionPortabilida
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonosBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonosResponseRegistro;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonusResponse;
-import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonusResponse;
+import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetLineasBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetLineasResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasSetLineaBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasSetLineaResponse;
