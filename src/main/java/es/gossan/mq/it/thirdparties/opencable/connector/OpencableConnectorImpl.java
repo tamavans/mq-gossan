@@ -299,7 +299,7 @@ public class OpencableConnectorImpl implements PhoneAPIConnector {
                 List<Customer> listCustomer = customersApi.list(sessionId, customer);
 
                 if (!listCustomer.isEmpty()) {
-                    customerExternalIdPersistir(cliente, listCustomer.get(0).getId().toString());
+                    addCustomerExternalId(cliente, listCustomer.get(0).getId().toString());
                     return Optional.of(listCustomer.get(0).getId().toString());
                 } else {
                     return Optional.empty();
@@ -334,14 +334,15 @@ public class OpencableConnectorImpl implements PhoneAPIConnector {
         // No hacemos nada
     }
 
-    private void customerExternalIdPersistir(ClienteCCDTO customer, String movilCustomerExternalId) throws DataErrorException {
+    private void addCustomerExternalId(ClienteCCDTO cliente, String movilCustomerExternalId) throws DataErrorException {
         try {
-            if (customer.getId() != null) {
-                ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(customer);
-                attrCustomerExternalId.setAtributo(new AtributosDTO(Constantes.Atributos.Telefonia.Opencable.MOVIL_CUSTOMER_EXTERNAL_ID));
-                attrCustomerExternalId.setValue(movilCustomerExternalId);
+            ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(cliente);
+            attrCustomerExternalId.setAtributo(new AtributosDTO(Constantes.Atributos.Telefonia.Opencable.MOVIL_CUSTOMER_EXTERNAL_ID));
+            attrCustomerExternalId.setValue(movilCustomerExternalId);
+            cliente.addAtribute(attrCustomerExternalId);
+
+            if (cliente.getId() != null) {
                 clienteAtributoCCService.persistir(attrCustomerExternalId);
-                customer.addAtribute(attrCustomerExternalId);
             }
         } catch (DataRuleException | DataErrorException e) {
             throw new DataErrorException(e);

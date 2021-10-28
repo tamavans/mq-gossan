@@ -139,7 +139,7 @@ public class PTVFijoConnectorImpl implements PhoneAPIConnector {
                 usuarioId = responseSetUsuario.getCodTercero();
             }
 
-            customerExternalIdPersistir(customer, usuarioId);
+            addCustomerExternalId(customer, usuarioId);
 
             return usuarioId;
         } catch (ApiException e) {
@@ -359,14 +359,15 @@ public class PTVFijoConnectorImpl implements PhoneAPIConnector {
         // No hacemos nada
     }
 
-    private void customerExternalIdPersistir(ClienteCCDTO customer, String movilCustomerExternalId) throws DataErrorException {
+    private void addCustomerExternalId(ClienteCCDTO cliente, String fijoCustomerExternalId) throws DataErrorException {
         try {
-            if (customer.getId() != null) {
-                ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(customer);
-                attrCustomerExternalId.setAtributo(new AtributosDTO(Constantes.Atributos.Telefonia.Ptv.FIJO_CUSTOMER_EXTERNAL_ID));
-                attrCustomerExternalId.setValue(movilCustomerExternalId);
+            ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(cliente);
+            attrCustomerExternalId.setAtributo(new AtributosDTO(Constantes.Atributos.Telefonia.Ptv.FIJO_CUSTOMER_EXTERNAL_ID));
+            attrCustomerExternalId.setValue(fijoCustomerExternalId);
+            cliente.addAtribute(attrCustomerExternalId);
+
+            if (cliente.getId() != null) {
                 clienteAtributoCCService.persistir(attrCustomerExternalId);
-                customer.addAtribute(attrCustomerExternalId);
             }
         } catch (DataRuleException | DataErrorException e) {
             throw new DataErrorException(e);

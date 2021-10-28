@@ -103,7 +103,7 @@ public class PTVConnectorImpl implements PhoneAPIConnector {
                 Optional<GetUsuarioResponse> optionalGetUsuarioResponse = pTVService.getUsuario(getUsuarioRequest);
 
                 if (optionalGetUsuarioResponse.isPresent()) {
-                    customerExternalIdPersistir(customer, optionalGetUsuarioResponse.get().getCodigo());
+                    addCustomerExternalId(customer, optionalGetUsuarioResponse.get().getCodigo());
                     return Optional.of(optionalGetUsuarioResponse.get().getCodigo());
                 } else {
                     return Optional.empty();
@@ -133,7 +133,7 @@ public class PTVConnectorImpl implements PhoneAPIConnector {
 
             String customerId = pTVService.setUsuario(setUsuarioRequest);
             if (StringUtils.isNotBlank(customerId)) {
-                customerExternalIdPersistir(customer, customerId);
+                addCustomerExternalId(customer, customerId);
                 return customerId;
             } else {
                 throw new DataErrorException("No se ha podido obtener el customerId");
@@ -447,14 +447,15 @@ public class PTVConnectorImpl implements PhoneAPIConnector {
         throw new DataErrorException("No implementado");
     }
 
-    private void customerExternalIdPersistir(ClienteCCDTO customer, String movilCustomerExternalId) throws DataErrorException {
+    private void addCustomerExternalId(ClienteCCDTO cliente, String movilCustomerExternalId) throws DataErrorException {
         try {
-            if (customer.getId() != null) {
-                ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(customer);
-                attrCustomerExternalId.setAtributo(new AtributosDTO(Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID));
-                attrCustomerExternalId.setValue(movilCustomerExternalId);
+            ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(cliente);
+            attrCustomerExternalId.setAtributo(new AtributosDTO(Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID));
+            attrCustomerExternalId.setValue(movilCustomerExternalId);
+            cliente.addAtribute(attrCustomerExternalId);
+
+            if (cliente.getId() != null) {
                 clienteAtributoCCService.persistir(attrCustomerExternalId);
-                customer.addAtribute(attrCustomerExternalId);
             }
         } catch (DataRuleException | DataErrorException e) {
             throw new DataErrorException(e);

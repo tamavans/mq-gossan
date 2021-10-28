@@ -112,7 +112,7 @@ public class MasMovilConnectorImpl implements PhoneAPIConnector {
             String sessionId = authenticationService.login();
             String accountId = accountService().addAccount(sessionId, GetAccountRequest.from.customer(cliente));
 
-            customerExternalIdPersistir(cliente, accountId);
+            addCustomerExternalId(cliente, accountId);
 
             return accountId;
         } catch (ApiException apiEx) {
@@ -346,14 +346,15 @@ public class MasMovilConnectorImpl implements PhoneAPIConnector {
         // No hacemos nada
     }
 
-    private void customerExternalIdPersistir(ClienteCCDTO customer, String movilCustomerExternalId) throws DataErrorException {
+    private void addCustomerExternalId(ClienteCCDTO cliente, String movilCustomerExternalId) throws DataErrorException {
         try {
-            if (customer.getId() != null) {
-                ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(customer);
-                attrCustomerExternalId.setAtributo(new AtributosDTO(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID));
-                attrCustomerExternalId.setValue(movilCustomerExternalId);
+            ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(cliente);
+            attrCustomerExternalId.setAtributo(new AtributosDTO(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID));
+            attrCustomerExternalId.setValue(movilCustomerExternalId);
+            cliente.addAtribute(attrCustomerExternalId);
+
+            if (cliente.getId() != null) {
                 clienteAtributoCCService.persistir(attrCustomerExternalId);
-                customer.addAtribute(attrCustomerExternalId);
             }
         } catch (DataRuleException | DataErrorException e) {
             throw new DataErrorException(e);

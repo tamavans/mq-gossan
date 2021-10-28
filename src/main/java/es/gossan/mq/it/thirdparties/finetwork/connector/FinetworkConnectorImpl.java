@@ -121,7 +121,7 @@ public class FinetworkConnectorImpl implements PhoneAPIConnector {
 
             CustomersCreateResponse customersCreateResponse = customerApi.apiV1CustomersPost(GetAccountRequest.from.customer(cliente), sessionId);
 
-            customerExternalIdPersistir(cliente, customersCreateResponse.getId().toString());
+            addCustomerExternalId(cliente, customersCreateResponse.getId().toString());
 
             return customersCreateResponse.getId().toString();
         } catch (ApiException apiEx) {
@@ -345,14 +345,15 @@ public class FinetworkConnectorImpl implements PhoneAPIConnector {
         // No hacemos nada
     }
 
-    private void customerExternalIdPersistir(ClienteCCDTO customer, String movilCustomerExternalId) throws DataErrorException {
+    private void addCustomerExternalId(ClienteCCDTO cliente, String movilCustomerExternalId) throws DataErrorException {
         try {
-            if (customer.getId() != null) {
-                ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(customer);
-                attrCustomerExternalId.setAtributo(new AtributosDTO(Constantes.Atributos.Telefonia.Finetwork.MOVIL_CUSTOMER_EXTERNAL_ID));
-                attrCustomerExternalId.setValue(movilCustomerExternalId);
+            ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(cliente);
+            attrCustomerExternalId.setAtributo(new AtributosDTO(Constantes.Atributos.Telefonia.Finetwork.MOVIL_CUSTOMER_EXTERNAL_ID));
+            attrCustomerExternalId.setValue(movilCustomerExternalId);
+            cliente.addAtribute(attrCustomerExternalId);
+
+            if (cliente.getId() != null) {
                 clienteAtributoCCService.persistir(attrCustomerExternalId);
-                customer.addAtribute(attrCustomerExternalId);
             }
         } catch (DataRuleException | DataErrorException e) {
             throw new DataErrorException(e);
