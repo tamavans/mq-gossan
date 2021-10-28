@@ -11,13 +11,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.google.gson.JsonParser;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
-import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.pr.ServicioMasMovilPRDTO;
@@ -35,17 +33,13 @@ import es.gossan.it.masmovil.client.model.NewLineRequestProductInfoAdditionalBon
 import es.gossan.it.masmovil.client.model.NewLineRequestProductInfoPromotions;
 import es.gossan.it.masmovil.client.model.OrderListRows;
 import es.gossan.it.masmovil.client.model.OrdersResponse;
-import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.thirdparties.masmovil.actions.ServiciosContratablesMasMovil;
 import es.gossan.mq.it.thirdparties.model.LineInfo;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
-public class MasMovilConnectorImpl implements PhoneAPIConnector {
-
-    @Autowired
-    private ClienteAtributoCCService clienteAtributoCCService;
+public class MasMovilConnectorImpl extends PhoneAPIConnector {
 
     static final String STATUS_CANCEL = "Cancelada";
     static final String STATUS_COMPLETED = "Completada";
@@ -112,7 +106,7 @@ public class MasMovilConnectorImpl implements PhoneAPIConnector {
             String sessionId = authenticationService.login();
             String accountId = accountService().addAccount(sessionId, GetAccountRequest.from.customer(cliente));
 
-            addCustomerExternalId(cliente, accountId);
+            addCustomerExternalId(cliente, Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID, accountId);
 
             return accountId;
         } catch (ApiException apiEx) {
@@ -344,20 +338,5 @@ public class MasMovilConnectorImpl implements PhoneAPIConnector {
     @Override
     public void changeHolder(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
         // No hacemos nada
-    }
-
-    private void addCustomerExternalId(ClienteCCDTO cliente, String movilCustomerExternalId) throws DataErrorException {
-        try {
-            ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(cliente);
-            attrCustomerExternalId.setAtributo(new AtributosDTO(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID));
-            attrCustomerExternalId.setValue(movilCustomerExternalId);
-            cliente.addAtribute(attrCustomerExternalId);
-
-            if (cliente.getId() != null) {
-                clienteAtributoCCService.persistir(attrCustomerExternalId);
-            }
-        } catch (DataRuleException | DataErrorException e) {
-            throw new DataErrorException(e);
-        }
     }
 }

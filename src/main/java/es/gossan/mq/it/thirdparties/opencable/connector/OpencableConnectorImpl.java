@@ -9,11 +9,9 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
-import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.pr.OpencableServicioTipoEnum;
@@ -32,17 +30,13 @@ import es.gossan.it.opencable.client.model.Language;
 import es.gossan.it.opencable.client.model.LineProfile;
 import es.gossan.it.opencable.client.model.OmvLine;
 import es.gossan.it.opencable.client.model.Simcard;
-import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.thirdparties.model.LineInfo;
 import es.gossan.mq.it.thirdparties.opencable.actions.ServiciosContratablesOpencable;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
-public class OpencableConnectorImpl implements PhoneAPIConnector {
-
-    @Autowired
-    private ClienteAtributoCCService clienteAtributoCCService;
+public class OpencableConnectorImpl extends PhoneAPIConnector {
 
     private ServiciosContratablesOpencable serviciosContratablesOpencable;
     private AuthenticationService authenticationService;
@@ -299,7 +293,8 @@ public class OpencableConnectorImpl implements PhoneAPIConnector {
                 List<Customer> listCustomer = customersApi.list(sessionId, customer);
 
                 if (!listCustomer.isEmpty()) {
-                    addCustomerExternalId(cliente, listCustomer.get(0).getId().toString());
+                    addCustomerExternalId(cliente, Constantes.Atributos.Telefonia.Opencable.MOVIL_CUSTOMER_EXTERNAL_ID,
+                            listCustomer.get(0).getId().toString());
                     return Optional.of(listCustomer.get(0).getId().toString());
                 } else {
                     return Optional.empty();
@@ -332,20 +327,5 @@ public class OpencableConnectorImpl implements PhoneAPIConnector {
     @Override
     public void changeHolder(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
         // No hacemos nada
-    }
-
-    private void addCustomerExternalId(ClienteCCDTO cliente, String movilCustomerExternalId) throws DataErrorException {
-        try {
-            ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(cliente);
-            attrCustomerExternalId.setAtributo(new AtributosDTO(Constantes.Atributos.Telefonia.Opencable.MOVIL_CUSTOMER_EXTERNAL_ID));
-            attrCustomerExternalId.setValue(movilCustomerExternalId);
-            cliente.addAtribute(attrCustomerExternalId);
-
-            if (cliente.getId() != null) {
-                clienteAtributoCCService.persistir(attrCustomerExternalId);
-            }
-        } catch (DataRuleException | DataErrorException e) {
-            throw new DataErrorException(e);
-        }
     }
 }

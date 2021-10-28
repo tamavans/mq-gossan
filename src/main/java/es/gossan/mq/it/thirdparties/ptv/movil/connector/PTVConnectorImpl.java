@@ -10,11 +10,9 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
-import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.cc.clientes.GestionDocumentalCCDTO;
@@ -37,7 +35,6 @@ import es.gossan.it.telecom.ptv.model.SetDocRequest;
 import es.gossan.it.telecom.ptv.model.SetLineaRequest;
 import es.gossan.it.telecom.ptv.model.SetLineaResponse;
 import es.gossan.it.telecom.ptv.model.SetUsuarioRequest;
-import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
 import es.gossan.mq.it.data.cc.GestionDocumentalCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
@@ -45,10 +42,7 @@ import es.gossan.mq.it.thirdparties.model.LineInfo;
 import es.gossan.mq.it.thirdparties.ptv.movil.actions.ServiciosContratablesPTV;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
-public class PTVConnectorImpl implements PhoneAPIConnector {
-
-    @Autowired
-    private ClienteAtributoCCService clienteAtributoCCService;
+public class PTVConnectorImpl extends PhoneAPIConnector {
 
     private ServiciosContratablesPTV serviciosContratablesPTV;
     private PTVAuthenticationService pTVAuthenticationService;
@@ -103,7 +97,8 @@ public class PTVConnectorImpl implements PhoneAPIConnector {
                 Optional<GetUsuarioResponse> optionalGetUsuarioResponse = pTVService.getUsuario(getUsuarioRequest);
 
                 if (optionalGetUsuarioResponse.isPresent()) {
-                    addCustomerExternalId(customer, optionalGetUsuarioResponse.get().getCodigo());
+                    addCustomerExternalId(customer, Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID,
+                            optionalGetUsuarioResponse.get().getCodigo());
                     return Optional.of(optionalGetUsuarioResponse.get().getCodigo());
                 } else {
                     return Optional.empty();
@@ -133,7 +128,7 @@ public class PTVConnectorImpl implements PhoneAPIConnector {
 
             String customerId = pTVService.setUsuario(setUsuarioRequest);
             if (StringUtils.isNotBlank(customerId)) {
-                addCustomerExternalId(customer, customerId);
+                addCustomerExternalId(customer, Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID, customerId);
                 return customerId;
             } else {
                 throw new DataErrorException("No se ha podido obtener el customerId");
@@ -445,20 +440,5 @@ public class PTVConnectorImpl implements PhoneAPIConnector {
     @Override
     public void changeHolder(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
         throw new DataErrorException("No implementado");
-    }
-
-    private void addCustomerExternalId(ClienteCCDTO cliente, String movilCustomerExternalId) throws DataErrorException {
-        try {
-            ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(cliente);
-            attrCustomerExternalId.setAtributo(new AtributosDTO(Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID));
-            attrCustomerExternalId.setValue(movilCustomerExternalId);
-            cliente.addAtribute(attrCustomerExternalId);
-
-            if (cliente.getId() != null) {
-                clienteAtributoCCService.persistir(attrCustomerExternalId);
-            }
-        } catch (DataRuleException | DataErrorException e) {
-            throw new DataErrorException(e);
-        }
     }
 }

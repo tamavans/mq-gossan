@@ -13,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
-import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.cc.clientes.GestionDocumentalCCDTO;
@@ -31,7 +30,6 @@ import es.gossan.it.finetwork.client.model.ServicesFileUploadResponse;
 import es.gossan.it.finetwork.client.model.ServicesNewlineRequest;
 import es.gossan.it.finetwork.client.model.ServicesPortabilityRequest;
 import es.gossan.it.finetwork.client.model.ServicesPortabilityResponse;
-import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
 import es.gossan.mq.it.data.cc.GestionDocumentalCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
@@ -39,12 +37,10 @@ import es.gossan.mq.it.thirdparties.finetwork.actions.ServiciosContratablesFinet
 import es.gossan.mq.it.thirdparties.model.LineInfo;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
-public class FinetworkConnectorImpl implements PhoneAPIConnector {
+public class FinetworkConnectorImpl extends PhoneAPIConnector {
 
     @Autowired
     private GestionDocumentalCCService gestionDocumentalCCService;
-    @Autowired
-    private ClienteAtributoCCService clienteAtributoCCService;
 
     private ServiciosContratablesFinetwork serviciosContratablesFinetwork;
     private AuthenticationService authenticationService;
@@ -121,7 +117,8 @@ public class FinetworkConnectorImpl implements PhoneAPIConnector {
 
             CustomersCreateResponse customersCreateResponse = customerApi.apiV1CustomersPost(GetAccountRequest.from.customer(cliente), sessionId);
 
-            addCustomerExternalId(cliente, customersCreateResponse.getId().toString());
+            addCustomerExternalId(cliente, Constantes.Atributos.Telefonia.Finetwork.MOVIL_CUSTOMER_EXTERNAL_ID,
+                    customersCreateResponse.getId().toString());
 
             return customersCreateResponse.getId().toString();
         } catch (ApiException apiEx) {
@@ -343,20 +340,5 @@ public class FinetworkConnectorImpl implements PhoneAPIConnector {
     @Override
     public void changeHolder(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
         // No hacemos nada
-    }
-
-    private void addCustomerExternalId(ClienteCCDTO cliente, String movilCustomerExternalId) throws DataErrorException {
-        try {
-            ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(cliente);
-            attrCustomerExternalId.setAtributo(new AtributosDTO(Constantes.Atributos.Telefonia.Finetwork.MOVIL_CUSTOMER_EXTERNAL_ID));
-            attrCustomerExternalId.setValue(movilCustomerExternalId);
-            cliente.addAtribute(attrCustomerExternalId);
-
-            if (cliente.getId() != null) {
-                clienteAtributoCCService.persistir(attrCustomerExternalId);
-            }
-        } catch (DataRuleException | DataErrorException e) {
-            throw new DataErrorException(e);
-        }
     }
 }

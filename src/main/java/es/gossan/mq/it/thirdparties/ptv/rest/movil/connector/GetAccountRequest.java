@@ -31,18 +31,18 @@ public enum GetAccountRequest {
             if (direccionCliente.getDireccion().getTipoDireccion().getId() == TipoDireccionEnum.FACTURACION.getValor()) {
 
                 setUsuarioRequest.setDireccion(
-                        !StringUtils.isBlank(direccionCliente.getDireccion().getTxtCalle()) ? direccionCliente.getDireccion().getTxtCalle() : "");
+                        !StringUtils.isBlank(direccionCliente.getDireccion().getTxtCalle()) ? direccionCliente.getDireccion().getTxtCalle() : "-");
 
                 setUsuarioRequest.setPoblacion(!StringUtils.isBlank(direccionCliente.getDireccion().getLocalidad().getName())
                         ? direccionCliente.getDireccion().getLocalidad().getName()
-                        : "");
+                        : "-");
 
                 setUsuarioRequest.setCodigopostal(
-                        !StringUtils.isBlank(direccionCliente.getDireccion().getCodPostal()) ? direccionCliente.getDireccion().getCodPostal() : "");
+                        !StringUtils.isBlank(direccionCliente.getDireccion().getCodPostal()) ? direccionCliente.getDireccion().getCodPostal() : "-");
 
                 setUsuarioRequest.setProvincia(direccionCliente.getDireccion().getLocalidad().getProvinciaGEDTO().getName() != null
                         ? direccionCliente.getDireccion().getLocalidad().getProvinciaGEDTO().getName()
-                        : "");
+                        : "-");
                 break;
             }
         }
