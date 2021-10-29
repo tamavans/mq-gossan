@@ -135,7 +135,7 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
                         pTVAuthenticationService.getUsr(), pTVAuthenticationService.getToken());
 
                 if (clienteGetClienteResponse != null && clienteGetClienteResponse.getCod() != null) {
-                    addCustomerExternalId(customer, Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID,
+                    addCustomerAtributo(customer, Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID,
                             clienteGetClienteResponse.getCod());
                     return Optional.of(clienteGetClienteResponse.getCod());
                 } else {
@@ -170,7 +170,7 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
             ClienteSetClienteResponse clienteSetClienteResponse = clienteApi.setCliente(clienteSetClienteBody, pTVAuthenticationService.getPwd(),
                     pTVAuthenticationService.getUsr(), pTVAuthenticationService.getToken());
 
-            addCustomerExternalId(customer, Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID, clienteSetClienteResponse.getCodTercero());
+            addCustomerAtributo(customer, Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID, clienteSetClienteResponse.getCodTercero());
 
             return clienteSetClienteResponse.getCodTercero();
         } catch (ApiException e) {
@@ -535,7 +535,8 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
                 for (ServicioPTVMovilPRDTO servicioPTVMovilLoop : listServiciosContratablesPTV.get(servicioContratadoLoop.getServicio().getId())) {
 
                     if (servicioPTVMovilLoop.getIndTipo().equals(PTVMovilServicioTipoEnum.BONO_VOZ.ordinal())
-                            || servicioPTVMovilLoop.getIndTipo().equals(PTVMovilServicioTipoEnum.BONO_DATOS.ordinal())) {
+                            || servicioPTVMovilLoop.getIndTipo().equals(PTVMovilServicioTipoEnum.BONO_DATOS.ordinal())
+                            || servicioPTVMovilLoop.getIndTipo().equals(PTVMovilServicioTipoEnum.BONO_EXTRA.ordinal())) {
 
                         listServiciosPTVMovilActivos.add(servicioPTVMovilLoop);
                     }

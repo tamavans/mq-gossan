@@ -133,7 +133,7 @@ public class PTVFijoConnectorImpl extends PhoneAPIConnector {
                 usuarioId = responseSetUsuario.getCodTercero();
             }
 
-            addCustomerExternalId(customer, Constantes.Atributos.Telefonia.Ptv.FIJO_CUSTOMER_EXTERNAL_ID, usuarioId);
+            addCustomerAtributo(customer, Constantes.Atributos.Telefonia.Ptv.FIJO_CUSTOMER_EXTERNAL_ID, usuarioId);
 
             return usuarioId;
         } catch (ApiException e) {

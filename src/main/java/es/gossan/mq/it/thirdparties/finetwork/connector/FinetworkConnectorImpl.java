@@ -117,7 +117,7 @@ public class FinetworkConnectorImpl extends PhoneAPIConnector {
 
             CustomersCreateResponse customersCreateResponse = customerApi.apiV1CustomersPost(GetAccountRequest.from.customer(cliente), sessionId);
 
-            addCustomerExternalId(cliente, Constantes.Atributos.Telefonia.Finetwork.MOVIL_CUSTOMER_EXTERNAL_ID,
+            addCustomerAtributo(cliente, Constantes.Atributos.Telefonia.Finetwork.MOVIL_CUSTOMER_EXTERNAL_ID,
                     customersCreateResponse.getId().toString());
 
             return customersCreateResponse.getId().toString();

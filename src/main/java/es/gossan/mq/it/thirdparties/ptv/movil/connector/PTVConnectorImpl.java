@@ -97,7 +97,7 @@ public class PTVConnectorImpl extends PhoneAPIConnector {
                 Optional<GetUsuarioResponse> optionalGetUsuarioResponse = pTVService.getUsuario(getUsuarioRequest);
 
                 if (optionalGetUsuarioResponse.isPresent()) {
-                    addCustomerExternalId(customer, Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID,
+                    addCustomerAtributo(customer, Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID,
                             optionalGetUsuarioResponse.get().getCodigo());
                     return Optional.of(optionalGetUsuarioResponse.get().getCodigo());
                 } else {
@@ -128,7 +128,7 @@ public class PTVConnectorImpl extends PhoneAPIConnector {
 
             String customerId = pTVService.setUsuario(setUsuarioRequest);
             if (StringUtils.isNotBlank(customerId)) {
-                addCustomerExternalId(customer, Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID, customerId);
+                addCustomerAtributo(customer, Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID, customerId);
                 return customerId;
             } else {
                 throw new DataErrorException("No se ha podido obtener el customerId");

@@ -20,12 +20,12 @@ public abstract class PhoneAPIConnector {
     @Autowired
     private ClienteAtributoCCService clienteAtributoCCService;
 
-    protected void addCustomerExternalId(ClienteCCDTO cliente, long customerExternalId, String customerExternalIdValue)
+    protected void addCustomerAtributo(ClienteCCDTO cliente, long atributoId, String atributoValue)
             throws DataErrorException {
         try {
             ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(cliente);
-            attrCustomerExternalId.setAtributo(new AtributosDTO(customerExternalId));
-            attrCustomerExternalId.setValue(customerExternalIdValue);
+            attrCustomerExternalId.setAtributo(new AtributosDTO(atributoId));
+            attrCustomerExternalId.setValue(atributoValue);
             cliente.addAtribute(attrCustomerExternalId);
 
             if (cliente.getId() != null) {

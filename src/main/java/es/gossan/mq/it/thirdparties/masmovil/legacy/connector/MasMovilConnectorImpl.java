@@ -127,7 +127,7 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
 
                 String customerId = response.getBody().getReferencia();
 
-                addCustomerExternalId(cliente, Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID, customerId);
+                addCustomerAtributo(cliente, Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID, customerId);
 
                 return customerId;
             } catch (Exception ex) {
@@ -182,7 +182,7 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
             if (customerFind.isEmpty()) {
                 return Optional.empty();
             } else {
-                addCustomerExternalId(customer, Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID,
+                addCustomerAtributo(customer, Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID,
                         customerFind.get(0).getReferencia());
                 return Optional.of(customerFind.get(0).getReferencia());
             }

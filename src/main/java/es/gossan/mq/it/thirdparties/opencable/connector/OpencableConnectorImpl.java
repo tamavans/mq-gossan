@@ -293,7 +293,7 @@ public class OpencableConnectorImpl extends PhoneAPIConnector {
                 List<Customer> listCustomer = customersApi.list(sessionId, customer);
 
                 if (!listCustomer.isEmpty()) {
-                    addCustomerExternalId(cliente, Constantes.Atributos.Telefonia.Opencable.MOVIL_CUSTOMER_EXTERNAL_ID,
+                    addCustomerAtributo(cliente, Constantes.Atributos.Telefonia.Opencable.MOVIL_CUSTOMER_EXTERNAL_ID,
                             listCustomer.get(0).getId().toString());
                     return Optional.of(listCustomer.get(0).getId().toString());
                 } else {

@@ -106,7 +106,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
             String sessionId = authenticationService.login();
             String accountId = accountService().addAccount(sessionId, GetAccountRequest.from.customer(cliente));
 
-            addCustomerExternalId(cliente, Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID, accountId);
+            addCustomerAtributo(cliente, Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID, accountId);
 
             return accountId;
         } catch (ApiException apiEx) {
