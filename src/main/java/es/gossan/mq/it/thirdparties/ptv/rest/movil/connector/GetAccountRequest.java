@@ -10,11 +10,12 @@ import es.gossan.common.dto.app.cc.clientes.DireccionClienteCCDTO;
 import es.gossan.common.dto.app.cc.clientes.TipoIdentificacionEnum;
 import es.gossan.common.dto.app.ge.direccion.TipoDireccionEnum;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.ClienteSetClienteBody;
+import es.gossan.mq.it.data.exception.DataErrorException;
 
 public enum GetAccountRequest {
     from;
 
-    public ClienteSetClienteBody customer(ClienteCCDTO customerGossan) {
+    public ClienteSetClienteBody customer(ClienteCCDTO customerGossan) throws DataErrorException {
         ClienteSetClienteBody account = new ClienteSetClienteBody();
 
         setFiscalData(customerGossan, account);
@@ -66,7 +67,7 @@ public enum GetAccountRequest {
         setUsuarioRequest.setPais("34");
     }
 
-    private void setFiscalData(ClienteCCDTO customerGossan, ClienteSetClienteBody setUsuarioRequest) {
+    private void setFiscalData(ClienteCCDTO customerGossan, ClienteSetClienteBody setUsuarioRequest) throws DataErrorException {
         setUsuarioRequest.setNombre(!StringUtils.isBlank(customerGossan.getTxtNombre()) ? customerGossan.getTxtNombre() : "");
         setUsuarioRequest.setApellido1(!StringUtils.isBlank(customerGossan.getTxtApellido()) ? customerGossan.getTxtApellido() : "-");
         setUsuarioRequest.setApellido2(!StringUtils.isBlank(customerGossan.getTxtLastApellido()) ? customerGossan.getTxtLastApellido() : "-");
@@ -76,12 +77,15 @@ public enum GetAccountRequest {
             setUsuarioRequest.setTipoNif("C");
             setUsuarioRequest.setTipocliente("S");
         } else if (customerGossan.getTipoIdentificador().getId() == TipoIdentificacionEnum.NIF.getValue()
-                || customerGossan.getTipoIdentificador().getId() == TipoIdentificacionEnum.DNI.getValue()) {
+                || customerGossan.getTipoIdentificador().getId() == TipoIdentificacionEnum.DNI.getValue()
+                || customerGossan.getTipoIdentificador().getId() == TipoIdentificacionEnum.DNI_SIN_VALIDAR.getValue()) {
             setUsuarioRequest.setTipoNif("N");
             setUsuarioRequest.setTipocliente("R");
-        } else {
+        } else if (customerGossan.getTipoIdentificador().getId() == TipoIdentificacionEnum.PASAPORTE.getValue()) {
             setUsuarioRequest.setTipoNif("P");
             setUsuarioRequest.setTipocliente("R");
+        } else {
+            throw new DataErrorException("Tipo identificador fiscal " + customerGossan.getTipoIdentificador().getId() + " no válido");
         }
     }
 }

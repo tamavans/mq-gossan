@@ -53,6 +53,7 @@ class AvzAbonadoServiceLocatorImpl extends AbonadoServiceLocatorCargoExtraImpl i
                     AbonadoServicioCCDTO aservicio = new AbonadoServicioCCDTO();
                     aservicio.setAbonado(abonado);
                     aservicio.setServicio(pservicio.getServicio());
+                    aservicio.setFecDesde(abonado.getFecInstalacion() == null ? abonado.getFecAlta() : abonado.getFecInstalacion());
                     return aservicio;
                 }).collect(Collectors.toList());
             }

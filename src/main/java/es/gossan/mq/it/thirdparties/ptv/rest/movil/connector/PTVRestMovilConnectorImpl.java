@@ -135,8 +135,7 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
                         pTVAuthenticationService.getUsr(), pTVAuthenticationService.getToken());
 
                 if (clienteGetClienteResponse != null && clienteGetClienteResponse.getCod() != null) {
-                    addCustomerAtributo(customer, Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID,
-                            clienteGetClienteResponse.getCod());
+                    addCustomerAtributo(customer, Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID, clienteGetClienteResponse.getCod());
                     return Optional.of(clienteGetClienteResponse.getCod());
                 } else {
                     return Optional.empty();
@@ -401,7 +400,8 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
 
                         for (LineasGetLineasResponse lineasGetLineasResponseLoop : lineasGetLineasResponseList) {
 
-                            if (lineasGetLineasResponseLoop.getSim().equalsIgnoreCase(filter.getIccid())) {
+                            if (lineasGetLineasResponseLoop.getSim().equalsIgnoreCase(filter.getIccid())
+                                    && !lineasGetLineasResponseLoop.getCambio().equals("0")) {
                                 SimpleDateFormat sdf = new SimpleDateFormat("dd-MM-yyyy");
                                 Calendar ventanaCambio = Calendar.getInstance();
                                 ventanaCambio.setTime(sdf.parse(lineasGetLineasResponseLoop.getCambio()));
@@ -626,7 +626,7 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
         try {
             Optional<ClienteAtributoCCDTO> customerExternalId = cliente.getAttribute(Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID);
 
-            if (!customerExternalId.isPresent() || StringUtils.isNotBlank(customerExternalId.get().getValue()))
+            if (!customerExternalId.isPresent() || StringUtils.isBlank(customerExternalId.get().getValue()))
                 throw new DataErrorException("No existe el atributo " + Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID
                         + " en el cliente " + cliente.getId());
 
