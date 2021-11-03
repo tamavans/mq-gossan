@@ -205,7 +205,7 @@ public class GolixConnectorImpl implements FtthAPIConnector {
     public boolean existsSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
         try {
             GolixStatusEnum golixStatus = provisionStatus(generarIdExterno(abonado));
-            return golixStatus == GolixStatusEnum.RESERVATION_OK;
+            return golixStatus == GolixStatusEnum.RESERVATION_OK || golixStatus == GolixStatusEnum.CONFIRMED_OK;
         } catch (ApiException e) {
             throw new DataErrorException("Msg: " + e.getMessage() + " - Response: " + e.getResponseBody(), e);
         }
