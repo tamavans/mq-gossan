@@ -64,7 +64,9 @@ public class AbonadoServiceLocatorCargoExtraImpl implements AbonadoServiceLocato
         if (listCargos != null) {
             for (CargosBIDTO cargoLoop : listCargos) {
                 if (cargoActivo(cargoLoop)) {
-                    listAbonadoServicios.add(cargoToServicio(cargoLoop, abonado));
+                    AbonadoServicioCCDTO abonadoServicio = cargoToServicio(cargoLoop, abonado);
+                    if (abonadoServicio != null)
+                        listAbonadoServicios.add(abonadoServicio);
                 }
             }
         }
