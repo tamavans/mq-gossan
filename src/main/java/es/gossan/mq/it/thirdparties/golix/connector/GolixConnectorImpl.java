@@ -33,6 +33,7 @@ import es.gossan.mq.it.thirdparties.service.FtthAPIConnector;
 
 public class GolixConnectorImpl implements FtthAPIConnector {
 
+    private static final int TIMEOUT = 1_000 * 60 * 5; // Minutes
     private static final String TOKEN_ID_SEPARATOR = "#";
     private static final String TECHNOLOGY_VOIP = "VOIP";
 
@@ -65,21 +66,24 @@ public class GolixConnectorImpl implements FtthAPIConnector {
             this.controllerRestClienteApi = controllerRestClienteApi;
         } else {
             this.controllerRestClienteApi = new ControllerRestClienteApi();
-            this.controllerRestClienteApi.getApiClient().setBasePath(url).setDebugging(true).setVerifyingSsl(false);
+            this.controllerRestClienteApi.getApiClient().setBasePath(url).setDebugging(true).setVerifyingSsl(false).setConnectTimeout(TIMEOUT)
+                    .setReadTimeout(TIMEOUT).setWriteTimeout(TIMEOUT);
         }
 
         if (controllerRestOrquestadorApi != null) {
             this.controllerRestOrquestadorApi = controllerRestOrquestadorApi;
         } else {
             this.controllerRestOrquestadorApi = new ControllerRestOrquestadorApi();
-            this.controllerRestOrquestadorApi.getApiClient().setBasePath(url).setDebugging(true).setVerifyingSsl(false);
+            this.controllerRestOrquestadorApi.getApiClient().setBasePath(url).setDebugging(true).setVerifyingSsl(false).setConnectTimeout(TIMEOUT)
+                    .setReadTimeout(TIMEOUT).setWriteTimeout(TIMEOUT);
         }
 
         if (controllerRestFelixApi != null) {
             this.controllerRestFelixApi = controllerRestFelixApi;
         } else {
             this.controllerRestFelixApi = new ControllerRestFelixApi();
-            this.controllerRestFelixApi.getApiClient().setBasePath(url).setDebugging(true).setVerifyingSsl(false);
+            this.controllerRestFelixApi.getApiClient().setBasePath(url).setDebugging(true).setVerifyingSsl(false).setConnectTimeout(TIMEOUT)
+                    .setReadTimeout(TIMEOUT).setWriteTimeout(TIMEOUT);
         }
     }
 
@@ -201,7 +205,7 @@ public class GolixConnectorImpl implements FtthAPIConnector {
     public boolean existsSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
         try {
             GolixStatusEnum golixStatus = provisionStatus(generarIdExterno(abonado));
-            return golixStatus == GolixStatusEnum.CONFIRMED_OK;
+            return golixStatus == GolixStatusEnum.RESERVATION_OK;
         } catch (ApiException e) {
             throw new DataErrorException("Msg: " + e.getMessage() + " - Response: " + e.getResponseBody(), e);
         }

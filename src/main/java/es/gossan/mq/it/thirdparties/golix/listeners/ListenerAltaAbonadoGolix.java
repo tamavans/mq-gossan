@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
-import es.gossan.common.dto.app.pr.GolixStatusEnum;
+import es.gossan.common.dto.app.pr.GolixProcessStatusEnum;
 import es.gossan.common.dto.app.pr.ProvisionEnum;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
@@ -56,7 +56,7 @@ public class ListenerAltaAbonadoGolix extends ListenerAltaFtthAbonado {
         if (abonado.getAbonadoGolix() == null)
             throw new DataRuleException("El abonado no tiene configurado los parámetros para Golix");
 
-        return true;
+        return abonado.getAbonadoGolix().isBprovide();
     }
 
     @Override
@@ -73,12 +73,12 @@ public class ListenerAltaAbonadoGolix extends ListenerAltaFtthAbonado {
 
             referencia = super.addSuscription(cliente, abonado);
 
-            updateProcessStatus(abonado, null, null);
+            updateProcessStatus(abonado.getId(), GolixProcessStatusEnum.OK, null);
         } catch (DataRuleException e) {
-            updateProcessStatus(abonado, GolixStatusEnum.ERROR, "Error " + ExtractMessageException.messages(e));
+            updateProcessStatus(abonado.getId(), GolixProcessStatusEnum.ERROR, "Error " + ExtractMessageException.messages(e));
             throw e;
         } catch (Exception e) {
-            updateProcessStatus(abonado, GolixStatusEnum.ERROR, "Error " + e.getMessage());
+            updateProcessStatus(abonado.getId(), GolixProcessStatusEnum.ERROR, "Error " + e.getMessage());
             throw e;
         }
 
@@ -93,10 +93,12 @@ public class ListenerAltaAbonadoGolix extends ListenerAltaFtthAbonado {
             throw new DataRuleException("Falta el parámetro de Golix SerialNumber");
     }
 
-    private void updateProcessStatus(AbonadosCCDTO abonado, GolixStatusEnum status, String statusDetail)
+    private void updateProcessStatus(long codAbonado, GolixProcessStatusEnum status, String statusDetail)
             throws DataRuleException, DataErrorException {
+        AbonadosCCDTO abonado = abonadosCCService.findById(new AbonadosCCDTO(codAbonado));
         abonado.getAbonadoGolix().setProcessStatus(status.getValue());
         abonado.getAbonadoGolix().setProcessStatusDetail(statusDetail);
+
         abonadosCCService.modify(abonado);
     }
 
@@ -109,12 +111,12 @@ public class ListenerAltaAbonadoGolix extends ListenerAltaFtthAbonado {
 
             referencia = super.updateSuscription(cliente, abonado);
 
-            updateProcessStatus(abonado, null, null);
+            updateProcessStatus(abonado.getId(), GolixProcessStatusEnum.OK, null);
         } catch (DataRuleException e) {
-            updateProcessStatus(abonado, GolixStatusEnum.ERROR, "Error " + ExtractMessageException.messages(e));
+            updateProcessStatus(abonado.getId(), GolixProcessStatusEnum.ERROR, "Error " + ExtractMessageException.messages(e));
             throw e;
         } catch (Exception e) {
-            updateProcessStatus(abonado, GolixStatusEnum.ERROR, "Error " + e.getMessage());
+            updateProcessStatus(abonado.getId(), GolixProcessStatusEnum.ERROR, "Error " + e.getMessage());
             throw e;
         }
 
