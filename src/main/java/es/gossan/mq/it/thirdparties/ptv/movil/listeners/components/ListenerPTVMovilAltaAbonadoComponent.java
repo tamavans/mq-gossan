@@ -143,7 +143,7 @@ public class ListenerPTVMovilAltaAbonadoComponent extends ListenerAltaAbonado {
         } else if (txt.equalsIgnoreCase("PAS")) {
             return new TipoIdentificadorCCDTO(TipoIdentificacionEnum.PASAPORTE.getValue(), "PAS");
         } else {
-            throw new DataErrorException("Identificador fiscal " + txt + " no válido");
+            return new TipoIdentificadorCCDTO(TipoIdentificacionEnum.DNI_SIN_VALIDAR.getValue(), txt.toUpperCase());
         }
     }
 }
