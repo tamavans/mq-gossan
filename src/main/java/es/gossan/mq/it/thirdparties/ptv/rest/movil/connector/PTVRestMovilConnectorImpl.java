@@ -370,16 +370,7 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
 
                         if (lineasGestionPortabilidadesResponseLoop.getSim().equalsIgnoreCase(filter.getIccid())) {
 
-                            if (lineasGestionPortabilidadesResponseLoop.getEstado().equalsIgnoreCase("A")) { // Aceptada
-                                SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");
-                                Calendar ventanaCambio = Calendar.getInstance();
-                                ventanaCambio.setTime(sdf.parse(lineasGestionPortabilidadesResponseLoop.getVentanaCambio()));
-
-                                filter.setPortDate(LocalDate.of(ventanaCambio.get(Calendar.YEAR), ventanaCambio.get(Calendar.MONTH) + 1,
-                                        ventanaCambio.get(Calendar.DAY_OF_MONTH)));
-                                filter.setPhone(lineasGestionPortabilidadesResponseLoop.getNumero());
-                                filter.setStatus(LineInfo.Status.ACTIVE);
-                            } else if (lineasGestionPortabilidadesResponseLoop.getEstado().equalsIgnoreCase("R")) { // Rechazada
+                            if (lineasGestionPortabilidadesResponseLoop.getEstado().equalsIgnoreCase("R")) { // Rechazada
                                 filter.setStatus(LineInfo.Status.REJECTED);
                             } else if (lineasGestionPortabilidadesResponseLoop.getEstado().equalsIgnoreCase("C")) { // Cancelada por el usuario
                                 filter.setStatus(LineInfo.Status.REJECTED);
