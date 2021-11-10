@@ -169,6 +169,10 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
             ClienteSetClienteResponse clienteSetClienteResponse = clienteApi.setCliente(clienteSetClienteBody, pTVAuthenticationService.getPwd(),
                     pTVAuthenticationService.getUsr(), pTVAuthenticationService.getToken());
 
+            if (clienteSetClienteResponse == null || StringUtils.isBlank(clienteSetClienteResponse.getCodTercero())) {
+                throw new DataErrorException("No se ha podido crear el cliente en PTV");
+            }
+
             addCustomerAtributo(customer, Constantes.Atributos.Telefonia.Ptv.MOVIL_CUSTOMER_EXTERNAL_ID, clienteSetClienteResponse.getCodTercero());
 
             return clienteSetClienteResponse.getCodTercero();
