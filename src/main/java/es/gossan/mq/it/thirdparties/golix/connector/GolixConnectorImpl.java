@@ -389,4 +389,29 @@ public class GolixConnectorImpl implements FtthAPIConnector {
         return false;
     }
 
+    @Override
+    public void unsubscribeSuscription(AbonadosCCDTO abonado) throws DataErrorException {
+        try {
+            ClienteDTO clienteDto = new ClienteDTO();
+
+            clienteDto.setIdExterno(generarIdExterno(abonado));
+
+            List<Cliente> listCliente = controllerRestClienteApi.buscarClientesUsingPOST(clienteDto);
+
+            if (listCliente == null || listCliente.isEmpty()) {
+                throw new DataErrorException("No se ha encontrado el cliente en Golix");
+            }
+
+            if (listCliente.size() > 1) {
+                throw new DataErrorException("Se ha econtrado más de un cliente en Golix para el mismo identificador");
+            }
+
+            controllerRestOrquestadorApi.getApiClient().setApiKey(authenticationService.login());
+
+            controllerRestOrquestadorApi.bajaServicioUsingDELETE(listCliente.get(0).getId().toString());
+        } catch (ApiException e) {
+            throw new DataErrorException("Msg: " + e.getMessage() + " - Response: " + e.getResponseBody(), e);
+        }
+    }
+
 }

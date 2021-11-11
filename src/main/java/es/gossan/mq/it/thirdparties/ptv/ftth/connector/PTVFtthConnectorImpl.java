@@ -228,4 +228,9 @@ public class PTVFtthConnectorImpl implements FtthAPIConnector {
     public Optional<String> updateSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
         return Optional.empty();
     }
+
+    @Override
+    public void unsubscribeSuscription(AbonadosCCDTO abonado) throws DataErrorException {
+        throw new DataErrorException("Funcionaliad no implementada");
+    }
 }
