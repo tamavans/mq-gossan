@@ -55,11 +55,12 @@ public class TokenBeGossanConnector {
                 Date exp = Jwts.parser().setSigningKey(Constantes.Securty.Jwt.SECURITY_KEY).parseClaimsJws(token).getBody().getExpiration();
 
                 Date now = new Date();
-                if (now.after(exp)) {
+                GregorianCalendar gc = new GregorianCalendar();
+                gc.setTime(exp);
+                gc.add(GregorianCalendar.MINUTE, -2);
+                if (now.after(gc.getTime())) {
                     loginToken();
                 } else {
-                    GregorianCalendar gc = new GregorianCalendar();
-                    gc.setTime(exp);
                     gc.add(GregorianCalendar.MINUTE, -2);
                     if (now.after(gc.getTime())) {
                         refreshToken();
