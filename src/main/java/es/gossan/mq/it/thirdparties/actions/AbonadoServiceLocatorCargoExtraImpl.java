@@ -45,9 +45,12 @@ public class AbonadoServiceLocatorCargoExtraImpl implements AbonadoServiceLocato
 
             List<AbonadoServicioCCDTO> listAbonadoServiciosFromCargos = serviciosFromCargos(abonado);
 
-            listAbonadoServicios.addAll(listAbonadoServiciosFromCargos);
+            List<AbonadoServicioCCDTO> list = new ArrayList<>();
 
-            return listAbonadoServicios;
+            list.addAll(listAbonadoServicios);
+            list.addAll(listAbonadoServiciosFromCargos);
+
+            return list;
         } catch (DataRuleException e) {
             throw new DataErrorException(e);
         }
@@ -86,7 +89,7 @@ public class AbonadoServiceLocatorCargoExtraImpl implements AbonadoServiceLocato
         List<ServiciosMKDTO> listServicios = serviciosMKService.findAll();
 
         for (ServiciosMKDTO servicioLoop : listServicios) {
-            if (servicioLoop.getConceptoCargo().getId().equals(cargo.getId())) {
+            if (servicioLoop.getConceptoCargo().getId().equals(cargo.getConcepto().getId())) {
 
                 AbonadoServicioCCDTO abonadoServicio = new AbonadoServicioCCDTO();
                 abonadoServicio.setAbonado(abonado);

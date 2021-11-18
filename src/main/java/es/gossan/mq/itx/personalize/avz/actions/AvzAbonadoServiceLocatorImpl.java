@@ -64,9 +64,12 @@ class AvzAbonadoServiceLocatorImpl extends AbonadoServiceLocatorCargoExtraImpl i
 
             List<AbonadoServicioCCDTO> listAbonadoServiciosFromCargos = serviciosFromCargos(abonado);
 
-            listAbonadoServicios.addAll(listAbonadoServiciosFromCargos);
+            List<AbonadoServicioCCDTO> list = new ArrayList<>();
 
-            return listAbonadoServicios;
+            list.addAll(listAbonadoServicios);
+            list.addAll(listAbonadoServiciosFromCargos);
+
+            return list;
         } catch (DataRuleException e) {
             throw new DataErrorException(e);
         }

@@ -46,7 +46,6 @@ import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasForzarCambioTarifa
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGestionPortabilidadesBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGestionPortabilidadesResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonosBody;
-import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonosResponseRegistro;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetBonusResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetLineasBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasGetLineasResponse;
@@ -579,17 +578,14 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
 
                     lineasGetBonosBody.setPeticion(linea.getPet());
 
-                    LineasGetBonusResponse lineasGetBonosResponse = lineasMovilesApi.getBonos(lineasGetBonosBody, pTVAuthenticationService.getPwd(),
-                            pTVAuthenticationService.getUsr(), pTVAuthenticationService.getToken());
+                    List<LineasGetBonusResponse> listLineasGetBonosResponse = lineasMovilesApi.getBonos(lineasGetBonosBody,
+                            pTVAuthenticationService.getPwd(), pTVAuthenticationService.getUsr(), pTVAuthenticationService.getToken());
 
                     // Sí la línea tiene algun bono asignado verifico ai el bono a asignar ya está asigando
-                    if (lineasGetBonosResponse != null //
-                            && lineasGetBonosResponse.getRegistro() != null //
-                            && !lineasGetBonosResponse.getRegistro().isEmpty()) {
+                    if (listLineasGetBonosResponse != null) {
+                        for (LineasGetBonusResponse lineasGetBonusResponseLoop : listLineasGetBonosResponse) {
 
-                        for (LineasGetBonosResponseRegistro lineasGetBonosResponseRegistroLoop : lineasGetBonosResponse.getRegistro()) {
-
-                            if (lineasGetBonosResponseRegistroLoop.getObjeto().equalsIgnoreCase(idBono)) {
+                            if (lineasGetBonusResponseLoop.getRegistro().getObjeto().equalsIgnoreCase(idBono)) {
                                 activarBono = false;
                                 break;
                             }
