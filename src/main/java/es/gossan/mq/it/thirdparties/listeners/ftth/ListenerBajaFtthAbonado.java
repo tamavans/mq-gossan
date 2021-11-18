@@ -96,7 +96,7 @@ public class ListenerBajaFtthAbonado implements ActionListener {
         return error;
     }
 
-    protected void unsubscribeSuscription(AbonadosCCDTO abonado) throws DataErrorException {
+    protected void unsubscribeSuscription(AbonadosCCDTO abonado) throws DataErrorException, DataRuleException {
         serviceFtthConnector.unsubscribeSuscription(abonado);
     }
 

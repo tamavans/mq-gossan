@@ -218,6 +218,8 @@ public class GolixConnectorImpl implements FtthAPIConnector {
 
             clienteDto.setIdExterno(generarIdExterno(abonado));
 
+            controllerRestClienteApi.getApiClient().setApiKey(authenticationService.login());
+
             List<Cliente> listCliente = controllerRestClienteApi.buscarClientesUsingPOST(clienteDto);
 
             if (listCliente == null || listCliente.isEmpty()) {
@@ -333,7 +335,8 @@ public class GolixConnectorImpl implements FtthAPIConnector {
         return Optional.empty();
     }
 
-    private List<ProductPackageTemplateDTO> plantillasVoip() throws ApiException {
+    private List<ProductPackageTemplateDTO> plantillasVoip() throws ApiException, DataErrorException {
+        controllerRestFelixApi.getApiClient().setApiKey(authenticationService.login());
         List<ProductPackageTemplateDTO> listPlantillas = controllerRestFelixApi.obtenerProductPackageTemplateUsingGET();
         List<ProductPackageTemplateDTO> listPlantillasVoip = new ArrayList<>();
 
@@ -346,9 +349,11 @@ public class GolixConnectorImpl implements FtthAPIConnector {
         return listPlantillasVoip;
     }
 
-    private GolixStatusEnum provisionStatus(String idExterno) throws ApiException {
+    private GolixStatusEnum provisionStatus(String idExterno) throws ApiException, DataErrorException {
         ClienteDTO clienteDto = new ClienteDTO();
         clienteDto.setIdExterno(idExterno);
+
+        controllerRestClienteApi.getApiClient().setApiKey(authenticationService.login());
 
         List<Cliente> listClientes = controllerRestClienteApi.buscarClientesUsingPOST(clienteDto);
 
@@ -396,6 +401,8 @@ public class GolixConnectorImpl implements FtthAPIConnector {
 
             clienteDto.setIdExterno(generarIdExterno(abonado));
 
+            controllerRestClienteApi.getApiClient().setApiKey(authenticationService.login());
+
             List<Cliente> listCliente = controllerRestClienteApi.buscarClientesUsingPOST(clienteDto);
 
             if (listCliente == null || listCliente.isEmpty()) {
@@ -406,9 +413,18 @@ public class GolixConnectorImpl implements FtthAPIConnector {
                 throw new DataErrorException("Se ha econtrado más de un cliente en Golix para el mismo identificador");
             }
 
-            controllerRestOrquestadorApi.getApiClient().setApiKey(authenticationService.login());
+            GolixStatusEnum golixStatus = provisionStatus(generarIdExterno(abonado));
 
-            controllerRestOrquestadorApi.bajaServicioUsingDELETE(listCliente.get(0).getId().toString());
+            if (golixStatus != null) {
+                controllerRestOrquestadorApi.getApiClient().setApiKey(authenticationService.login());
+
+                if (golixStatus.equals(GolixStatusEnum.CONFIRMED_OK)) {
+                    controllerRestOrquestadorApi.bajaServicioUsingDELETE(listCliente.get(0).getId().toString());
+                    controllerRestOrquestadorApi.cancelarReservaUsingPOST(listCliente.get(0).getId().toString());
+                } else if (golixStatus.equals(GolixStatusEnum.RESERVATION_OK)) {
+                    controllerRestOrquestadorApi.cancelarReservaUsingPOST(listCliente.get(0).getId().toString());
+                }
+            }
         } catch (ApiException e) {
             throw new DataErrorException("Msg: " + e.getMessage() + " - Response: " + e.getResponseBody(), e);
         }
