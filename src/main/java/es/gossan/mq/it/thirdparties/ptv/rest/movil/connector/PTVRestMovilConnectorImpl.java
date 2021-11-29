@@ -285,37 +285,64 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
 
             fileUpload(abonado, abonado.getTxtTerminal());
 
-            LineasSetLineaBody lineasSetLineaBody = new LineasSetLineaBody();
+            if (findIccidEnGestionPortabilidad(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID)) == null) {
+                LineasSetLineaBody lineasSetLineaBody = new LineasSetLineaBody();
 
-            if (bonoDatoId.isPresent())
-                lineasSetLineaBody.setBonoMegas(bonoDatoId.get());
-            else
-                lineasSetLineaBody.setBonoMegas("0");
+                if (bonoDatoId.isPresent())
+                    lineasSetLineaBody.setBonoMegas(bonoDatoId.get());
+                else
+                    lineasSetLineaBody.setBonoMegas("0");
 
-            if (bonoVozId.isPresent())
-                lineasSetLineaBody.setBonoMinutos(bonoVozId.get());
-            else
-                lineasSetLineaBody.setBonoMinutos("0");
+                if (bonoVozId.isPresent())
+                    lineasSetLineaBody.setBonoMinutos(bonoVozId.get());
+                else
+                    lineasSetLineaBody.setBonoMinutos("0");
 
-            lineasSetLineaBody.setContratoProvisional(pTVAuthenticationService.getContratoProvisional());
-            lineasSetLineaBody.setCuarto(clienteAtributoMovilCustomerExternalId.get().getValue());
-            lineasSetLineaBody.setIccNuevo(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID));
+                lineasSetLineaBody.setContratoProvisional(pTVAuthenticationService.getContratoProvisional());
+                lineasSetLineaBody.setCuarto(clienteAtributoMovilCustomerExternalId.get().getValue());
+                lineasSetLineaBody.setIccNuevo(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID));
 
-            if (StringUtils.isNotBlank(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID_DONANTE)))
-                lineasSetLineaBody.setIccPortabilidad(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID_DONANTE));
-            else
-                lineasSetLineaBody.setIccPortabilidad("0");
+                if (StringUtils.isNotBlank(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID_DONANTE)))
+                    lineasSetLineaBody.setIccPortabilidad(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID_DONANTE));
+                else
+                    lineasSetLineaBody.setIccPortabilidad("0");
 
-            lineasSetLineaBody.setNumero(abonado.getTxtTerminal());
-            lineasSetLineaBody.setPortabilidad("C");
-            lineasSetLineaBody.setTarifa(tarifaId.get());
-            lineasSetLineaBody.setTelefono(abonado.getTxtTerminal());
-            lineasSetLineaBody.setTercero(pTVAuthenticationService.login().getCod());
+                lineasSetLineaBody.setNumero(abonado.getTxtTerminal());
+                lineasSetLineaBody.setPortabilidad("C");
+                lineasSetLineaBody.setTarifa(tarifaId.get());
+                lineasSetLineaBody.setTelefono(abonado.getTxtTerminal());
+                lineasSetLineaBody.setTercero(pTVAuthenticationService.login().getCod());
 
-            LineasSetLineaResponse lineasSetLineaResponse = lineasMovilesApi.setLinea(lineasSetLineaBody, pTVAuthenticationService.getUsr(),
-                    pTVAuthenticationService.getToken(), pTVAuthenticationService.getPwd());
+                LineasSetLineaResponse lineasSetLineaResponse = lineasMovilesApi.setLinea(lineasSetLineaBody, pTVAuthenticationService.getUsr(),
+                        pTVAuthenticationService.getToken(), pTVAuthenticationService.getPwd());
 
-            return Optional.of(lineasSetLineaResponse.getPet());
+                return Optional.of(lineasSetLineaResponse.getPet());
+            } else {
+                /*
+                 * String peticion = "a";
+                 * 
+                 * RetryPortabilidadBody retryPortabilidadBody = new RetryPortabilidadBody();
+                 * 
+                 * retryPortabilidadBody.setCttOficial(pTVAuthenticationService.getContratoOficial()); retryPortabilidadBody.setnPeticion(peticion);
+                 * retryPortabilidadBody.setTelefonoPortar(abonado.getTxtTerminal());
+                 * 
+                 * if (StringUtils.isNotBlank(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID_DONANTE)))
+                 * retryPortabilidadBody.setIccPrepago(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID_DONANTE)); else
+                 * retryPortabilidadBody.setIccPrepago("0");
+                 * 
+                 * retryPortabilidadBody.setDocIdentidad(cliente.getTxtIndfiscal());
+                 * 
+                 * RetryPortabilidadResponse retryPortabilidadResponse = lineasMovilesApi.retryPortabilidad(retryPortabilidadBody,
+                 * pTVAuthenticationService.getUsr(), pTVAuthenticationService.getToken(), pTVAuthenticationService.getPwd());
+                 * 
+                 * if (retryPortabilidadResponse == null) { throw new DataErrorException("La peticion retryPortabilidad a PTV no ha devuelto datos");
+                 * } else if (retryPortabilidadResponse.getStatus().equalsIgnoreCase("ERROR")) { throw new DataErrorException("Error PTV: " +
+                 * retryPortabilidadResponse.getDetalle()); }
+                 * 
+                 * return Optional.of(peticion);
+                 */
+                throw new DataErrorException("Pendiente desarrollo");
+            }
         } catch (ApiException e) {
             throw new DataErrorException("Msg: " + e.getMessage() + " - Response: " + e.getResponseBody(), e);
         } catch (DataRuleException e) {
@@ -352,33 +379,17 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
 
             } else if (filter.getAction() == Action.PORT_LINE) {
                 boolean lineaEncontrada = false;
-                LineasGestionPortabilidadesBody lineasGestionPortabilidadesBody = new LineasGestionPortabilidadesBody();
+                LineasGestionPortabilidadesResponse lineasGestionPortabilidadesResponseLoop = findIccidEnGestionPortabilidad(filter.getIccid());
 
-                lineasGestionPortabilidadesBody.setDni(pTVAuthenticationService.getUsr());
-                lineasGestionPortabilidadesBody.setTercero(pTVAuthenticationService.login().getCod());
-                lineasGestionPortabilidadesBody.setCprovisional(pTVAuthenticationService.getContratoProvisional());
-                lineasGestionPortabilidadesBody.setContrato(pTVAuthenticationService.getContratoOficial());
+                if (lineasGestionPortabilidadesResponseLoop != null) {
 
-                List<LineasGestionPortabilidadesResponse> lineasGestionPortabilidadesResponseList = lineasMovilesApi.gestionPortabilidades(
-                        lineasGestionPortabilidadesBody, pTVAuthenticationService.getPwd(), pTVAuthenticationService.getUsr(),
-                        pTVAuthenticationService.getToken());
-
-                if (lineasGestionPortabilidadesResponseList != null) {
-
-                    for (LineasGestionPortabilidadesResponse lineasGestionPortabilidadesResponseLoop : lineasGestionPortabilidadesResponseList) {
-
-                        if (lineasGestionPortabilidadesResponseLoop.getSim().equalsIgnoreCase(filter.getIccid())) {
-
-                            if (lineasGestionPortabilidadesResponseLoop.getEstado().equalsIgnoreCase("R")) { // Rechazada
-                                filter.setStatus(LineInfo.Status.REJECTED);
-                            } else if (lineasGestionPortabilidadesResponseLoop.getEstado().equalsIgnoreCase("C")) { // Cancelada por el usuario
-                                filter.setStatus(LineInfo.Status.REJECTED);
-                            }
-
-                            lineaEncontrada = true;
-                            break;
-                        }
+                    if (lineasGestionPortabilidadesResponseLoop.getEstado().equalsIgnoreCase("R")) { // Rechazada
+                        filter.setStatus(LineInfo.Status.REJECTED);
+                    } else if (lineasGestionPortabilidadesResponseLoop.getEstado().equalsIgnoreCase("C")) { // Cancelada por el usuario
+                        filter.setStatus(LineInfo.Status.REJECTED);
                     }
+
+                    lineaEncontrada = true;
                 }
 
                 if (!lineaEncontrada) {
@@ -733,5 +744,30 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
         }
 
         return Optional.empty();
+    }
+
+    private LineasGestionPortabilidadesResponse findIccidEnGestionPortabilidad(String iccid) throws ApiException, DataErrorException {
+        LineasGestionPortabilidadesBody lineasGestionPortabilidadesBody = new LineasGestionPortabilidadesBody();
+
+        lineasGestionPortabilidadesBody.setDni(pTVAuthenticationService.getUsr());
+        lineasGestionPortabilidadesBody.setTercero(pTVAuthenticationService.login().getCod());
+        lineasGestionPortabilidadesBody.setCprovisional(pTVAuthenticationService.getContratoProvisional());
+        lineasGestionPortabilidadesBody.setContrato(pTVAuthenticationService.getContratoOficial());
+
+        List<LineasGestionPortabilidadesResponse> lineasGestionPortabilidadesResponseList = lineasMovilesApi.gestionPortabilidades(
+                lineasGestionPortabilidadesBody, pTVAuthenticationService.getPwd(), pTVAuthenticationService.getUsr(),
+                pTVAuthenticationService.getToken());
+
+        if (lineasGestionPortabilidadesResponseList != null) {
+
+            for (LineasGestionPortabilidadesResponse lineasGestionPortabilidadesResponseLoop : lineasGestionPortabilidadesResponseList) {
+
+                if (lineasGestionPortabilidadesResponseLoop.getSim().equalsIgnoreCase(iccid)) {
+                    return lineasGestionPortabilidadesResponseLoop;
+                }
+            }
+        }
+
+        return null;
     }
 }
