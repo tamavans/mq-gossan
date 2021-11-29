@@ -118,6 +118,7 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
     private void beforeXAfterX(AbonadosCCDTO abonadoOld, AbonadosCCDTO abonadoNew) throws DataRuleException, DataErrorException {
         if (!abonadoOld.getPaquete().getId().equals(abonadoNew.getPaquete().getId())) {
             List<Long> listIdServiciosOpcionalesPaqueteAbonadoOld = getListIdServiciosOpcionalesPaquete(abonadoOld.getPaquete());
+            List<Long> listIdServiciosOpcionalesPaqueteAbonadoNew = getListIdServiciosOpcionalesPaquete(abonadoNew.getPaquete());
 
             AbonadoServicioCCDTO abonadoServicio = new AbonadoServicioCCDTO();
             abonadoServicio.setAbonado(new AbonadosCCDTO(abonadoNew.getId()));
@@ -130,7 +131,8 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
                 for (AbonadoServicioCCDTO iAbonadoServicioAbonadoNew : abonadoNew.getServicios()) {
 
                     if (iAbonadoServicioAbonadoNew.getFecHasta() == null
-                            && listIdServiciosOpcionalesPaqueteAbonadoOld.contains(iAbonadoServicioAbonadoNew.getServicio().getId())) {
+                            && listIdServiciosOpcionalesPaqueteAbonadoOld.contains(iAbonadoServicioAbonadoNew.getServicio().getId())
+                            && !listIdServiciosOpcionalesPaqueteAbonadoNew.contains(iAbonadoServicioAbonadoNew.getServicio().getId())) {
 
                         modify = true;
                         iAbonadoServicioAbonadoNew.setFecHasta(abonadoOld.getFecHasta());
