@@ -54,6 +54,8 @@ import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasSetLineaResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasUpdateTarifaBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasUpdateTarifaResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.ObjetoModelo;
+import es.gossan.it.telecom.ptv.rest.movil.client.model.RetryPortabilidadBody;
+import es.gossan.it.telecom.ptv.rest.movil.client.model.RetryPortabilidadResponse;
 import es.gossan.mq.it.data.cc.GestionDocumentalCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
@@ -285,7 +287,10 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
 
             fileUpload(abonado, abonado.getTxtTerminal());
 
-            if (findIccidEnGestionPortabilidad(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID)) == null) {
+            LineasGestionPortabilidadesResponse lineasGestionPortabilidadesResponse = findIccidEnGestionPortabilidad(
+                    attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID));
+
+            if (lineasGestionPortabilidadesResponse == null) {
                 LineasSetLineaBody lineasSetLineaBody = new LineasSetLineaBody();
 
                 if (bonoDatoId.isPresent())
@@ -318,30 +323,29 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
 
                 return Optional.of(lineasSetLineaResponse.getPet());
             } else {
-                /*
-                 * String peticion = "a";
-                 * 
-                 * RetryPortabilidadBody retryPortabilidadBody = new RetryPortabilidadBody();
-                 * 
-                 * retryPortabilidadBody.setCttOficial(pTVAuthenticationService.getContratoOficial()); retryPortabilidadBody.setnPeticion(peticion);
-                 * retryPortabilidadBody.setTelefonoPortar(abonado.getTxtTerminal());
-                 * 
-                 * if (StringUtils.isNotBlank(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID_DONANTE)))
-                 * retryPortabilidadBody.setIccPrepago(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID_DONANTE)); else
-                 * retryPortabilidadBody.setIccPrepago("0");
-                 * 
-                 * retryPortabilidadBody.setDocIdentidad(cliente.getTxtIndfiscal());
-                 * 
-                 * RetryPortabilidadResponse retryPortabilidadResponse = lineasMovilesApi.retryPortabilidad(retryPortabilidadBody,
-                 * pTVAuthenticationService.getUsr(), pTVAuthenticationService.getToken(), pTVAuthenticationService.getPwd());
-                 * 
-                 * if (retryPortabilidadResponse == null) { throw new DataErrorException("La peticion retryPortabilidad a PTV no ha devuelto datos");
-                 * } else if (retryPortabilidadResponse.getStatus().equalsIgnoreCase("ERROR")) { throw new DataErrorException("Error PTV: " +
-                 * retryPortabilidadResponse.getDetalle()); }
-                 * 
-                 * return Optional.of(peticion);
-                 */
-                throw new DataErrorException("Pendiente desarrollo");
+                RetryPortabilidadBody retryPortabilidadBody = new RetryPortabilidadBody();
+
+                retryPortabilidadBody.setCttOficial(pTVAuthenticationService.getContratoOficial());
+                retryPortabilidadBody.setnPeticion(lineasGestionPortabilidadesResponse.getPeticion());
+                retryPortabilidadBody.setTelefonoPortar(abonado.getTxtTerminal());
+
+                if (StringUtils.isNotBlank(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID_DONANTE)))
+                    retryPortabilidadBody.setIccPrepago(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID_DONANTE));
+                else
+                    retryPortabilidadBody.setIccPrepago("0");
+
+                retryPortabilidadBody.setDocIdentidad(cliente.getTxtIndfiscal());
+
+                RetryPortabilidadResponse retryPortabilidadResponse = lineasMovilesApi.retryPortabilidad(retryPortabilidadBody,
+                        pTVAuthenticationService.getUsr(), pTVAuthenticationService.getToken(), pTVAuthenticationService.getPwd());
+
+                if (retryPortabilidadResponse == null) {
+                    throw new DataErrorException("La peticion retryPortabilidad a PTV no ha devuelto datos");
+                } else if (retryPortabilidadResponse.getStatus().equalsIgnoreCase("ERROR")) {
+                    throw new DataErrorException("Error PTV: " + retryPortabilidadResponse.getDetalle());
+                }
+
+                return Optional.of(lineasGestionPortabilidadesResponse.getPeticion());
             }
         } catch (ApiException e) {
             throw new DataErrorException("Msg: " + e.getMessage() + " - Response: " + e.getResponseBody(), e);
