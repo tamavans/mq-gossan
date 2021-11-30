@@ -54,8 +54,8 @@ import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasSetLineaResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasUpdateTarifaBody;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasUpdateTarifaResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.ObjetoModelo;
-import es.gossan.it.telecom.ptv.rest.movil.client.model.RetryPortabilidadBody;
-import es.gossan.it.telecom.ptv.rest.movil.client.model.RetryPortabilidadResponse;
+import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasRetryPortabilidadBody;
+import es.gossan.it.telecom.ptv.rest.movil.client.model.LineasRetryPortabilidadResponse;
 import es.gossan.mq.it.data.cc.GestionDocumentalCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
@@ -323,7 +323,7 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
 
                 return Optional.of(lineasSetLineaResponse.getPet());
             } else {
-                RetryPortabilidadBody retryPortabilidadBody = new RetryPortabilidadBody();
+                LineasRetryPortabilidadBody retryPortabilidadBody = new LineasRetryPortabilidadBody();
 
                 retryPortabilidadBody.setCttOficial(pTVAuthenticationService.getContratoOficial());
                 retryPortabilidadBody.setnPeticion(lineasGestionPortabilidadesResponse.getPeticion());
@@ -336,7 +336,7 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
 
                 retryPortabilidadBody.setDocIdentidad(cliente.getTxtIndfiscal());
 
-                RetryPortabilidadResponse retryPortabilidadResponse = lineasMovilesApi.retryPortabilidad(retryPortabilidadBody,
+                LineasRetryPortabilidadResponse retryPortabilidadResponse = lineasMovilesApi.retryPortabilidad(retryPortabilidadBody,
                         pTVAuthenticationService.getUsr(), pTVAuthenticationService.getToken(), pTVAuthenticationService.getPwd());
 
                 if (retryPortabilidadResponse == null) {
