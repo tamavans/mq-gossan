@@ -68,13 +68,17 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
 
     protected abstract boolean hasServicioContratable(long codServicio) throws DataRuleException, DataErrorException;
 
-    private Optional<AbonadosCCDTO> getFatherSubscriber(AbonadosCCDTO subscriberChild) {
+    private Optional<AbonadosCCDTO> getFatherSubscriber(AbonadosCCDTO subscriberChild) throws DataErrorException {
         if (UtilsEnum.instance.esNumero(subscriberChild.getTxtAlias())) {
+
+            if (subscriberChild.getId() == Long.parseLong(subscriberChild.getTxtAlias())) {
+                throw new DataErrorException("El abonado " + subscriberChild.getTxtTerminal() + " tiene establecido como padre a él mismo");
+            }
+
             try {
                 return Optional.of(abonadosCCService.findById(new AbonadosCCDTO(Long.parseLong(subscriberChild.getTxtAlias()))));
             } catch (NumberFormatException | DataRuleException | DataErrorException e) {
-                LOGGER.warn("Padre no encontrado");
-                LOGGER.error(e.getMessage(), e);
+                throw new DataErrorException("Padre con id " + subscriberChild.getTxtAlias() + " no encontrado", e);
             }
         }
         return Optional.empty();
