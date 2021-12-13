@@ -49,6 +49,8 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
             List<AbonadoServicioCCDTO> services = abonadosCCService.serviciosVigentesObligatoriosYOpcionales(new AbonadosCCDTO(entity.getId()));
             entity.setServicios(services);
             copyServicesInFahterSubscriber(fatherSubscriber.get(), entity, abonado.getFechaOperacion());
+            entity.setServicios(null); // Dependiendo de la configuración del abonado puede contener servicios obligatorio, produciendo un error en el
+                                       // modify
         } else {
             addServices(entity, abonado.getFechaOperacion());
         }
