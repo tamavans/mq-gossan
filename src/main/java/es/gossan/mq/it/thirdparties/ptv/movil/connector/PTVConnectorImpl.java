@@ -439,6 +439,11 @@ public class PTVConnectorImpl extends PhoneAPIConnector {
 
     @Override
     public void changeCustomer(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
-        throw new DataErrorException("No implementado");
+        // No hacemos nada
+    }
+
+    @Override
+    public void setRiskLimit(AbonadosCCDTO abonado) throws DataErrorException {
+        // No hacemos nada
     }
 }

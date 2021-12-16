@@ -20,8 +20,7 @@ public abstract class PhoneAPIConnector {
     @Autowired
     private ClienteAtributoCCService clienteAtributoCCService;
 
-    protected void addCustomerAtributo(ClienteCCDTO cliente, long atributoId, String atributoValue)
-            throws DataErrorException {
+    protected void addCustomerAtributo(ClienteCCDTO cliente, long atributoId, String atributoValue) throws DataErrorException {
         try {
             ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(cliente);
             attrCustomerExternalId.setAtributo(new AtributosDTO(atributoId));
@@ -55,4 +54,6 @@ public abstract class PhoneAPIConnector {
     public abstract void updateLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
 
     public abstract void changeCustomer(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
+
+    public abstract void setRiskLimit(AbonadosCCDTO abonado) throws DataErrorException;
 }

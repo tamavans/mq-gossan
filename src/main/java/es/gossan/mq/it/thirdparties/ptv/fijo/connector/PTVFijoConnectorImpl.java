@@ -352,4 +352,9 @@ public class PTVFijoConnectorImpl extends PhoneAPIConnector {
     public void changeCustomer(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
         // No hacemos nada
     }
+
+    @Override
+    public void setRiskLimit(AbonadosCCDTO abonado) throws DataErrorException {
+        // No hacemos nada
+    }
 }

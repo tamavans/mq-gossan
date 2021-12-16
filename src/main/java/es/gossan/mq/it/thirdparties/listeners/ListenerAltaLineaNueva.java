@@ -14,6 +14,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import es.gossan.common.dto.app.cc.abonados.AbonadoAtributoCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
+import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
+import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.mail.MailDTO;
@@ -30,6 +32,8 @@ import es.gossan.mq.core.MessageTransform;
 import es.gossan.mq.it.comunication.MailService;
 import es.gossan.mq.it.data.cc.AbonadosAtributosCCService;
 import es.gossan.mq.it.data.cc.AbonadosCCService;
+import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
+import es.gossan.mq.it.data.cc.ClientesCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.data.system.GSParamService;
@@ -54,6 +58,10 @@ public class ListenerAltaLineaNueva implements ActionListener {
     protected MailService mailService;
     @Autowired
     protected GSParamService gsParamService;
+    @Autowired
+    private ClientesCCService clientesCCService;
+    @Autowired
+    private ClienteAtributoCCService clienteAtributoCCService;
 
     private PhoneAPIConnector servicePhoneConnector;
     private PostCreateLineAbonadoAction postCreateLineAbonadoAction;
@@ -73,28 +81,26 @@ public class ListenerAltaLineaNueva implements ActionListener {
             Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
             String idOrden = ((String) values.get(ConstantesMQ.AttributesJSON.ID));
             String iccid = ((String) values.get(ConstantesMQ.AttributesJSON.ICCID));
-            String idCustomer = ((String) values.get(ConstantesMQ.AttributesJSON.REFRENCIA));
+            String customerId = ((String) values.get(ConstantesMQ.AttributesJSON.REFRENCIA));
 
-            abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
-
-            if (abonado == null)
-                throw new DataErrorException("No existe el abonado");
+            abonado = configureAbonado(codAbonado);
 
             if (validaciones(abonado)) {
                 LineInfo lineToSearch = new LineInfo(LineInfo.Action.NEW_LINE);
                 lineToSearch.setId(idOrden);
+                lineToSearch.setCustomerId(customerId);
                 lineToSearch.setIccid(iccid);
-                lineToSearch.setCustomerId(idCustomer);
                 Optional<LineInfo> lineInfo = servicePhoneConnector.statusLine(lineToSearch);
 
                 if (lineInfo.isPresent() && lineInfo.get().getStatus().equals(LineInfo.Status.ACTIVE)) {
-                    abonado = new AbonadosCCDTO(codAbonado);
                     abonado.setTxtTerminal(lineInfo.get().getPhone());
                     abonado.setFechaOperacion(new Date());
 
                     postCreateLineAbonadoAction.configure(abonado);
 
                     actualizarAtributoEstadoTelefonia(abonado);
+
+                    servicePhoneConnector.setRiskLimit(abonado);
 
                     return error;
                 }
@@ -188,5 +194,28 @@ public class ListenerAltaLineaNueva implements ActionListener {
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }
+    }
+
+    private AbonadosCCDTO configureAbonado(Long codAbonado) throws DataRuleException, DataErrorException {
+        AbonadosCCDTO abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
+
+        if (abonado == null)
+            throw new DataErrorException("No existe el abonado");
+
+        if (abonado.getAtributos() == null)
+            abonado.setAtributos(abonadosAtributosCCService.find(new AbonadoAtributoCCDTO(new AbonadosCCDTO(abonado.getId()))));
+
+        abonado.setCliente(configureCliente(abonado.getCliente().getId()));
+
+        return abonado;
+    }
+
+    private ClienteCCDTO configureCliente(Long codCliente) throws DataRuleException, DataErrorException {
+        ClienteCCDTO cliente = clientesCCService.findById(new ClienteCCDTO(codCliente));
+
+        if (cliente.getAtributos() == null)
+            cliente.setAtributos(clienteAtributoCCService.find(new ClienteAtributoCCDTO(new ClienteCCDTO(cliente.getId()))));
+
+        return cliente;
     }
 }

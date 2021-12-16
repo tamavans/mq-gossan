@@ -82,7 +82,7 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
             Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
             String idOrden = (String) values.get(ConstantesMQ.AttributesJSON.ID);
             String iccid = (String) values.get(ConstantesMQ.AttributesJSON.ICCID);
-            String idCustomer = (String) values.get(ConstantesMQ.AttributesJSON.REFRENCIA);
+            String customerId = (String) values.get(ConstantesMQ.AttributesJSON.REFRENCIA);
             String phone = (String) values.get(ConstantesMQ.AttributesJSON.PHONE);
 
             abonado = configureAbonado(codAbonado);
@@ -90,21 +90,25 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
             if (validaciones(abonado)) {
                 LineInfo lineToSearch = new LineInfo(LineInfo.Action.PORT_LINE);
                 lineToSearch.setId(idOrden);
-                lineToSearch.setCustomerId(idCustomer);
+                lineToSearch.setCustomerId(customerId);
                 lineToSearch.setIccid(iccid);
                 lineToSearch.setPhone(phone);
                 Optional<LineInfo> lineInfo = servicePhoneConnector.statusLine(lineToSearch);
 
                 if (lineInfo.isPresent()) {
                     if (lineInfo.get().getStatus().equals(LineInfo.Status.ACTIVE)) {
-                        configureAbonado(abonado.getId(), lineInfo.get());
+                        abonado.setTxtTerminal(lineInfo.get().getPhone());
+                        abonado.setFechaOperacion(Date.from(lineInfo.get().getPortDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+
+                        postCreateLineAbonadoAction.configure(abonado);
+
                         actualizarAtributoEstadoTelefonia(abonado.getId(), ConstantesMQ.Messages.PORTABILIDAD_LINEA_FINALIZADA);
 
-                        if (esOtroTitular(abonado))
-                            changeCustomer(abonado);
+                        servicePhoneConnector.changeCustomer(abonado.getCliente(), abonado);
+
+                        servicePhoneConnector.setRiskLimit(abonado);
 
                         return error;
-
                     } else if (lineInfo.get().getStatus().equals(LineInfo.Status.REJECTED)) {
                         actualizarAtributoEstadoTelefonia(abonado.getId(), ConstantesMQ.Messages.PORTABILIDAD_LINEA_RECHAZADA);
                         return error;
@@ -226,20 +230,5 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
             cliente.setAtributos(clienteAtributoCCService.find(new ClienteAtributoCCDTO(new ClienteCCDTO(cliente.getId()))));
 
         return cliente;
-    }
-
-    private void configureAbonado(Long codAbonado, LineInfo lineInfo) throws DataRuleException, DataErrorException {
-        AbonadosCCDTO abonado = new AbonadosCCDTO(codAbonado);
-        abonado.setFechaOperacion(Date.from(lineInfo.getPortDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
-        abonado.setTxtTerminal(lineInfo.getPhone());
-        postCreateLineAbonadoAction.configure(abonado);
-    }
-
-    protected boolean esOtroTitular(AbonadosCCDTO abonado) {
-        return false;
-    }
-
-    protected void changeCustomer(AbonadosCCDTO abonado) throws DataErrorException {
-        // No hacemos nada
     }
 }
