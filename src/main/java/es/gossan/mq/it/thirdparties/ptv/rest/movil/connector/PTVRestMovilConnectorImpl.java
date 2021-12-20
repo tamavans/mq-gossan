@@ -797,31 +797,6 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
         return null;
     }
 
-    private LineasGestionPortabilidadesResponse findMsisdnEnGestionPortabilidad(String msisdn) throws ApiException, DataErrorException {
-        LineasGestionPortabilidadesBody lineasGestionPortabilidadesBody = new LineasGestionPortabilidadesBody();
-
-        lineasGestionPortabilidadesBody.setDni(pTVAuthenticationService.getUsr());
-        lineasGestionPortabilidadesBody.setTercero(pTVAuthenticationService.login().getCod());
-        lineasGestionPortabilidadesBody.setCprovisional(pTVAuthenticationService.getContratoProvisional());
-        lineasGestionPortabilidadesBody.setContrato(pTVAuthenticationService.getContratoOficial());
-
-        List<LineasGestionPortabilidadesResponse> lineasGestionPortabilidadesResponseList = lineasMovilesApi.gestionPortabilidades(
-                lineasGestionPortabilidadesBody, pTVAuthenticationService.getPwd(), pTVAuthenticationService.getUsr(),
-                pTVAuthenticationService.getToken());
-
-        if (lineasGestionPortabilidadesResponseList != null) {
-
-            for (LineasGestionPortabilidadesResponse lineasGestionPortabilidadesResponseLoop : lineasGestionPortabilidadesResponseList) {
-
-                if (lineasGestionPortabilidadesResponseLoop.getNumero().equalsIgnoreCase(msisdn)) {
-                    return lineasGestionPortabilidadesResponseLoop;
-                }
-            }
-        }
-
-        return null;
-    }
-
     @Override
     public void setRiskLimit(AbonadosCCDTO abonado) throws DataErrorException {
         try {
