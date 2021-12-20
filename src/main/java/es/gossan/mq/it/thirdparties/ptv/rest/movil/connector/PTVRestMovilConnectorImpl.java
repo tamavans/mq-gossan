@@ -199,18 +199,7 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
         try {
             Linea linea = linea(msisdn);
 
-            boolean existeLinea = linea != null && StringUtils.isNotBlank(linea.getTelf());
-
-            if (!existeLinea) {
-                LineasGestionPortabilidadesResponse lineasGestionPortabilidadesResponse = findMsisdnEnGestionPortabilidad(msisdn);
-
-                if (lineasGestionPortabilidadesResponse != null
-                        && lineasGestionPortabilidadesResponse.getEstado().equalsIgnoreCase(ESTADO_PORTABILIDAD_ACEPTADA)) {
-                    existeLinea = true;
-                }
-            }
-
-            return existeLinea;
+            return linea != null && StringUtils.isNotBlank(linea.getTelf());
         } catch (ApiException e) {
             throw new DataErrorException("Msg: " + e.getMessage() + " - Response: " + e.getResponseBody(), e);
         }
