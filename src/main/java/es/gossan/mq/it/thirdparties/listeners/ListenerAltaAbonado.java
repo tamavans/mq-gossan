@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoAtributoCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
+import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
@@ -36,6 +37,7 @@ import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
 import es.gossan.mq.it.data.cc.ClientesCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
+import es.gossan.mq.it.data.exception.ExtractMessageException;
 import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
 import es.gossan.mq.it.thirdparties.actions.AltaLineaNueva;
@@ -108,12 +110,20 @@ public class ListenerAltaAbonado implements ActionListener {
                         Optional<String> idOrder = altaLineaNueva.crear(servicePhoneConnector, abonado.getCliente(), abonado);
                         crearMensajeEnColaDeAlta(abonado, idCustomer, idOrder.orElse(StringUtils.EMPTY));
                     }
+
+                    crearAtributoEstadoTelefonia(abonado, ConstantesMQ.Messages.EN_CURSO);
                 }
             }
-        } catch (Exception ex) {
-            LOGGER.error(ex.getMessage(), ex);
-            error = ErrorMQBuilder.create.from(this.getClass(), ex);
-            sendMail(message, abonado, ex);
+        } catch (Exception e) {
+            LOGGER.error(e.getMessage(), e);
+            error = ErrorMQBuilder.create.from(this.getClass(), e);
+            sendMail(message, abonado, e);
+
+            try {
+                crearAtributoEstadoTelefonia(abonado, "Error " + ExtractMessageException.messages(e));
+            } catch (Exception e1) {
+                LOGGER.error(e1.getMessage(), e1);
+            }
         }
 
         return error;
@@ -248,5 +258,12 @@ public class ListenerAltaAbonado implements ActionListener {
 
     protected String addCustomerOtroTitular(AbonadosCCDTO abonado) throws DataErrorException {
         return StringUtils.EMPTY;
+    }
+
+    private void crearAtributoEstadoTelefonia(AbonadosCCDTO abonado, String status) throws DataErrorException, DataRuleException {
+        AbonadoAtributoCCDTO atributoEnCurso = new AbonadoAtributoCCDTO(abonado, new AtributosDTO(Constantes.Atributos.Telefonia.ESTADO_PROCESO));
+        atributoEnCurso.setName(StringUtils.substring(status, 0, 100));
+
+        abonadosAtributosCCService.persistir(atributoEnCurso);
     }
 }
