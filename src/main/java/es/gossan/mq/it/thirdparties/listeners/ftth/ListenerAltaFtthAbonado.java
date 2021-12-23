@@ -106,8 +106,7 @@ public class ListenerAltaFtthAbonado implements ActionListener {
                 addCustomer(abonado);
 
                 if (serviceFtthConnector.existsSuscription(abonado.getCliente(), abonado)) {
-                    if (messageAbonado.getHayCambioPaquete() || messageAbonado.getHayCambioServicios())
-                        updateSuscription(abonado.getCliente(), abonado);
+                    updateSuscription(abonado.getCliente(), abonado);
                 } else {
                     addSuscription(abonado.getCliente(), abonado);
                 }
