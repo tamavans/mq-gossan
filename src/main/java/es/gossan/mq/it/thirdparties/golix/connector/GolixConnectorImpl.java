@@ -11,6 +11,7 @@ import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.pr.GolixStatusEnum;
+import es.gossan.common.dto.app.pr.ProvisionEnum;
 import es.gossan.common.dto.app.pr.ServicioGolixPRDTO;
 import es.gossan.common.utils.UtilsEnum;
 import es.gossan.it.golix.client.ApiException;
@@ -248,8 +249,6 @@ public class GolixConnectorImpl implements FtthAPIConnector {
                 if (abonado.getSubscribersChild().isEmpty()) {
                     throw new DataRuleException("Tiene que crear los abonados de telefonía que corresponda asociados a este abonado");
                 } else {
-                    deviceConfiguration.setLinesVoip(new ArrayList<>());
-
                     List<ProductPackageTemplateDTO> listPlantillasVoip = plantillasVoip();
                     ProductPackageTemplateDTO plantillaVoip = null;
 
@@ -265,19 +264,34 @@ public class GolixConnectorImpl implements FtthAPIConnector {
                     }
 
                     deviceConfiguration.setVoipTemplate(plantillaVoip.getId());
+                    deviceConfiguration.setLinesVoip(new ArrayList<>());
 
                     LineDTO linea;
 
                     for (AbonadosCCDTO abonadoLoop : abonado.getSubscribersChild()) {
-                        if (!UtilsEnum.instance.esTelefonoFijo(abonadoLoop.getTxtTerminal()))
-                            throw new DataRuleException(
-                                    "El identificador de abonado " + abonadoLoop.getTxtTerminal() + " no es un número de teléfono fijo");
+                        if (abonadoLoop.getCodProvision() != null && abonadoLoop.getCodProvision() == ProvisionEnum.GOLIX_VOIP.getValue()) {
+                            if (!UtilsEnum.instance.esTelefonoFijo(abonadoLoop.getTxtTerminal()))
+                                throw new DataRuleException(
+                                        "El identificador de abonado " + abonadoLoop.getTxtTerminal() + " no es un número de teléfono fijo");
 
-                        linea = new LineDTO();
-                        linea.setCli(abonadoLoop.getTxtTerminal());
-                        linea.setDialContext(null); // En la web de golix indica que es obligatorio
+                            linea = new LineDTO();
+                            linea.setCli(abonadoLoop.getTxtTerminal());
+                            linea.setDialContext(abonadoLoop.getAbonadoGolixVoip().getDialContext());
+                            linea.setMailboxActive(abonadoLoop.getAbonadoGolixVoip().isBmailboxActive());
+                            linea.setMailboxPassword(abonadoLoop.getAbonadoGolixVoip().getMailboxPassword());
+                            linea.setExternalSipProxyId(abonadoLoop.getAbonadoGolixVoip().getExternalSipProxyId());
+                            linea.setSipDomain(abonadoLoop.getAbonadoGolixVoip().getSipDomain());
+                            linea.setSipPassword(abonadoLoop.getAbonadoGolixVoip().getSipPassword());
+                            linea.setSipUsername(abonadoLoop.getAbonadoGolixVoip().getSipUsername());
+                            linea.setRtpInterface(abonadoLoop.getAbonadoGolixVoip().getRtpInterface());
 
-                        deviceConfiguration.getLinesVoip().add(linea);
+                            deviceConfiguration.getLinesVoip().add(linea);
+                        }
+                    }
+
+                    if (deviceConfiguration.getLinesVoip().isEmpty()) {
+                        throw new DataRuleException(
+                                "Tiene que crear los abonados de telefonía que corresponda asociados a este abonado estableciendo la provisión Golix VOIP");
                     }
                 }
             }
