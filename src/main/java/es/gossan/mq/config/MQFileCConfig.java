@@ -32,6 +32,7 @@ import org.springframework.web.client.ResponseErrorHandler;
 import org.springframework.web.client.RestTemplate;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import es.gossan.common.utils.Constantes;
@@ -192,6 +193,7 @@ public class MQFileCConfig {
     public ObjectMapper objectMapper() {
         ObjectMapper omapper = new ObjectMapper();
         omapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
+        omapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
         return omapper;
     }
 }

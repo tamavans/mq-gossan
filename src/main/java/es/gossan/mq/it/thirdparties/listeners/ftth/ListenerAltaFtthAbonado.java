@@ -10,9 +10,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoAtributoCCDTO;
@@ -23,6 +21,7 @@ import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
+import es.gossan.common.dto.app.pr.ProvisionEnum;
 import es.gossan.common.dto.mail.MailDTO;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
@@ -72,6 +71,8 @@ public class ListenerAltaFtthAbonado implements ActionListener {
     protected MailService mailService;
     @Autowired
     protected GSParamService gsParamService;
+    @Autowired
+    protected ObjectMapper objectMapper;
 
     protected FtthAPIConnector serviceFtthConnector;
     protected AbonadoServiceLocator abonadoServiceLocator;
@@ -87,11 +88,7 @@ public class ListenerAltaFtthAbonado implements ActionListener {
         AbonadosCCDTO abonado = null;
 
         try {
-            ObjectMapper mapper = new ObjectMapper();
-            mapper.setSerializationInclusion(Include.NON_NULL);
-            mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-
-            MessageAbonadoDTO messageAbonado = mapper.readValue(message.getMessage().getBytes(), new TypeReference<MessageAbonadoDTO>() {
+            MessageAbonadoDTO messageAbonado = objectMapper.readValue(message.getMessage().getBytes(), new TypeReference<MessageAbonadoDTO>() {
             });
 
             abonado = configureAbonado(messageAbonado.getCodAbonado());
@@ -204,7 +201,7 @@ public class ListenerAltaFtthAbonado implements ActionListener {
         return !abonado.getAttributeMap().containsKey(Constantes.Atributos.Ftth.SERVICE_EXTERNAL_ID);
     }
 
-    private void sendMail(MessageMQDTO message, AbonadosCCDTO abonado, Exception e) {
+    protected void sendMail(MessageMQDTO message, AbonadosCCDTO abonado, Exception e) {
         try {
             Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION);
             if (email.isPresent() && !StringUtils.isBlank(email.get().getValor())) {
@@ -238,7 +235,7 @@ public class ListenerAltaFtthAbonado implements ActionListener {
         }
     }
 
-    private AbonadosCCDTO configureAbonado(Long codAbonado) throws DataRuleException, DataErrorException {
+    protected AbonadosCCDTO configureAbonado(Long codAbonado) throws DataRuleException, DataErrorException {
         AbonadosCCDTO abonado = abonadosCCService.findById(new AbonadosCCDTO(codAbonado));
 
         if (abonado == null)
@@ -246,6 +243,17 @@ public class ListenerAltaFtthAbonado implements ActionListener {
 
         if (abonado.getAtributos() == null)
             abonado.setAtributos(abonadosAtributosCCService.find(new AbonadoAtributoCCDTO(new AbonadosCCDTO(abonado.getId()))));
+
+        if (abonado.getSubscribersChild() == null)
+            abonado.setSubscribersChild(abonadosCCService.getChilds(abonado));
+
+        if (abonado.getSubscribersChild() != null) {
+            for (AbonadosCCDTO abonadoLoop : abonado.getSubscribersChild()) {
+                if (abonadoLoop.getCodProvision() == ProvisionEnum.GOLIX_VOIP.getValue()) {
+                    abonadoLoop.setAbonadoGolixVoip(abonadosCCService.findById(abonadoLoop).getAbonadoGolixVoip());
+                }
+            }
+        }
 
         abonado.setCliente(configureCliente(abonado.getCliente().getId()));
         abonado.setServicios(abonadoServiceLocator.acquireServices(abonado));

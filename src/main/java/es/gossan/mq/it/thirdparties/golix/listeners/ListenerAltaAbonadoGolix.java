@@ -3,16 +3,24 @@ package es.gossan.mq.it.thirdparties.golix.listeners;
 import java.util.Optional;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.pr.GolixProcessStatusEnum;
 import es.gossan.common.dto.app.pr.ProvisionEnum;
+import es.gossan.common.dto.mq.MessageMQDTO;
+import es.gossan.common.dto.mq.messages.MessageAbonadoDTO;
+import es.gossan.mq.app.error.ErrorMQBuilder;
+import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.data.exception.ExtractMessageException;
@@ -23,6 +31,8 @@ import es.gossan.mq.it.thirdparties.service.FtthAPIConnector;
 @Component("listenerAltaAbonadoGolix")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 public class ListenerAltaAbonadoGolix extends ListenerAltaFtthAbonado {
+
+    private static final Logger LOGGER = LogManager.getLogger(ListenerAltaAbonadoGolix.class);
 
     @Autowired
     public ListenerAltaAbonadoGolix(
@@ -107,8 +117,6 @@ public class ListenerAltaAbonadoGolix extends ListenerAltaFtthAbonado {
         Optional<String> referencia = Optional.empty();
 
         try {
-            abonado.setSubscribersChild(abonadosCCService.getChilds(abonado));
-
             referencia = super.updateSuscription(cliente, abonado);
 
             updateProcessStatus(abonado, GolixProcessStatusEnum.OK, null);
@@ -121,5 +129,42 @@ public class ListenerAltaAbonadoGolix extends ListenerAltaFtthAbonado {
         }
 
         return referencia;
+    }
+
+    @Override
+    public ErrorMQDTO doAction(MessageMQDTO message) {
+        ErrorMQDTO error = null;
+        AbonadosCCDTO abonado = null;
+
+        try {
+            MessageAbonadoDTO messageAbonado = objectMapper.readValue(message.getMessage().getBytes(), new TypeReference<MessageAbonadoDTO>() {
+            });
+
+            abonado = configureAbonado(messageAbonado.getCodAbonado());
+
+            if (abonado.getCodProvision() != null) {
+                if (abonado.getCodProvision() == ProvisionEnum.GOLIX.getValue()) {
+                    super.doAction(message);
+                } else if (abonado.getCodProvision() == ProvisionEnum.GOLIX_VOIP.getValue()) {
+                    if (abonado.getCodAbonadoPadre() == null) {
+                        super.doAction(message);
+                    } else {
+                        // Si es un abonado que tiene padre, el padré es que está dado de alta en Golix
+                        messageAbonado.setCodAbonado(abonado.getCodAbonadoPadre());
+                        messageAbonado.setHayCambioPaquete(false);
+                        messageAbonado.setHayCambioServicios(false);
+                        message.setMessage(objectMapper.writeValueAsString(messageAbonado));
+                        super.doAction(message);
+                    }
+                }
+            }
+
+        } catch (Exception ex) {
+            LOGGER.error(ex.getMessage(), ex);
+            error = ErrorMQBuilder.create.from(this.getClass(), ex);
+            sendMail(message, abonado, ex);
+        }
+
+        return error;
     }
 }
