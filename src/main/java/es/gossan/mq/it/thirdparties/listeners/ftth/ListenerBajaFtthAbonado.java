@@ -17,6 +17,7 @@ import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
+import es.gossan.common.dto.app.pr.ProvisionEnum;
 import es.gossan.common.dto.mail.MailDTO;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
@@ -104,7 +105,7 @@ public class ListenerBajaFtthAbonado implements ActionListener {
         return !abonado.getAttributeMap().containsKey(Constantes.Atributos.Ftth.SERVICE_EXTERNAL_ID);
     }
 
-    private AbonadosCCDTO configureAbonado(Long codAbonado) throws DataRuleException, DataErrorException {
+    protected AbonadosCCDTO configureAbonado(Long codAbonado) throws DataRuleException, DataErrorException {
         AbonadosCCDTO abonado = abonadosCCService.findById(new AbonadosCCDTO(codAbonado));
 
         if (abonado == null)
@@ -112,6 +113,17 @@ public class ListenerBajaFtthAbonado implements ActionListener {
 
         if (abonado.getAtributos() == null)
             abonado.setAtributos(abonadosAtributosCCService.find(new AbonadoAtributoCCDTO(new AbonadosCCDTO(abonado.getId()))));
+
+        if (abonado.getSubscribersChild() == null)
+            abonado.setSubscribersChild(abonadosCCService.getChilds(abonado));
+
+        if (abonado.getSubscribersChild() != null) {
+            for (AbonadosCCDTO abonadoLoop : abonado.getSubscribersChild()) {
+                if (abonadoLoop.getCodProvision() == ProvisionEnum.GOLIX_VOIP.getValue()) {
+                    abonadoLoop.setAbonadoGolixVoip(abonadosCCService.findById(abonadoLoop).getAbonadoGolixVoip());
+                }
+            }
+        }
 
         abonado.setCliente(configureCliente(abonado.getCliente().getId()));
         abonado.setServicios(abonadoServiceLocator.acquireServices(abonado));
@@ -136,7 +148,7 @@ public class ListenerBajaFtthAbonado implements ActionListener {
         return cliente;
     }
 
-    private void sendMail(MessageMQDTO message, AbonadosCCDTO abonado, Exception e) {
+    protected void sendMail(MessageMQDTO message, AbonadosCCDTO abonado, Exception e) {
         try {
             Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION);
             if (email.isPresent() && !StringUtils.isBlank(email.get().getValor())) {

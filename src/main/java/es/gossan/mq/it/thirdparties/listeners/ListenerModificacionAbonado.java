@@ -143,7 +143,7 @@ public class ListenerModificacionAbonado implements ActionListener {
         valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_ABONADO, abonado.getId());
 
         try {
-            messageMQService.create(new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage), new QueueMQDTO(ConstantesMQ.Queues.DIARIA)));
+            messageMQService.create(new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage), new QueueMQDTO(ConstantesMQ.Queues.EDITAR_ABONADO_DIARIA)));
         } catch (RuleBusinessException e) {
             throw new DataRuleException(e.getMessage());
         } catch (BusinessException e) {
