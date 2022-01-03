@@ -10,7 +10,7 @@ import es.gossan.mq.it.data.exception.DataErrorException;
 
 public class GolixAuthenticationConnectorImpl implements GolixAuthenticationConnector {
 
-    private long maxTimeSession = -1;
+    private long maxTimeSession = 10800; // Segundos. Información tomada del proyecto de Golix
 
     private String url = "";
     private String usr = "";

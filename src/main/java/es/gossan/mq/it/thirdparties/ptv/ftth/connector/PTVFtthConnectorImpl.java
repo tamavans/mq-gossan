@@ -233,4 +233,14 @@ public class PTVFtthConnectorImpl implements FtthAPIConnector {
     public void unsubscribeSuscription(AbonadosCCDTO abonado) throws DataErrorException {
         throw new DataErrorException("Funcionaliad no implementada");
     }
+
+    @Override
+    public void activateSuscription(AbonadosCCDTO abonado) throws DataErrorException {
+        throw new DataErrorException("Funcionaliad no implementada");
+    }
+
+    @Override
+    public void deactivateSuscription(AbonadosCCDTO abonado) throws DataErrorException {
+        throw new DataErrorException("Funcionaliad no implementada");
+    }
 }

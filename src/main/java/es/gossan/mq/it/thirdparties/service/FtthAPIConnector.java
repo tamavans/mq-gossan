@@ -34,4 +34,8 @@ public interface FtthAPIConnector {
     Optional<String> updateSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
 
     void unsubscribeSuscription(AbonadosCCDTO abonado) throws DataErrorException;
+
+    void activateSuscription(AbonadosCCDTO abonado) throws DataErrorException;
+
+    void deactivateSuscription(AbonadosCCDTO abonado) throws DataErrorException;
 }

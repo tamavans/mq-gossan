@@ -9,9 +9,12 @@ import java.util.Optional;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import es.gossan.common.dto.app.cc.abonados.AbonadoLockStatus;
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
+import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
+import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.app.pr.GolixStatusEnum;
 import es.gossan.common.dto.app.pr.ProvisionEnum;
 import es.gossan.common.dto.app.pr.ServicioGolixPRDTO;
@@ -22,15 +25,19 @@ import es.gossan.it.golix.client.api.ControllerRestFelixApi;
 import es.gossan.it.golix.client.api.ControllerRestOrquestadorApi;
 import es.gossan.it.golix.client.model.Cliente;
 import es.gossan.it.golix.client.model.ClienteDTO;
+import es.gossan.it.golix.client.model.CustomerDTO;
 import es.gossan.it.golix.client.model.DeviceConfiguration;
 import es.gossan.it.golix.client.model.Hogare;
 import es.gossan.it.golix.client.model.LineDTO;
+import es.gossan.it.golix.client.model.ProductPackageDTO;
+import es.gossan.it.golix.client.model.ProductPackageGroupDTO;
 import es.gossan.it.golix.client.model.ProductPackageTemplateDTO;
 import es.gossan.it.golix.client.model.ReservaOrquestador;
 import es.gossan.it.golix.client.model.TemplateConfig;
 import es.gossan.mq.it.data.cc.AbonadosCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
+import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.golix.actions.ServiciosContratablesGolix;
 import es.gossan.mq.it.thirdparties.model.FtthInfo;
 import es.gossan.mq.it.thirdparties.service.FtthAPIConnector;
@@ -43,6 +50,8 @@ public class GolixConnectorImpl implements FtthAPIConnector {
 
     @Autowired
     protected AbonadosCCService abonadosCCService;
+    @Autowired
+    private GSParamService gsParamService;
 
     private ServiciosContratablesGolix serviciosContratables;
     private GolixAuthenticationConnector authenticationService;
@@ -221,112 +230,31 @@ public class GolixConnectorImpl implements FtthAPIConnector {
     @Override
     public Optional<String> updateSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
         try {
-            GolixStatusEnum golixStatus = provisionStatus(generarIdExterno(abonado));
+            if (abonado.getLockStatus() == null || abonado.getLockStatus() == AbonadoLockStatus.NO_LOCK.value()) {
 
-            if (golixStatus == GolixStatusEnum.CONFIRMED_OK) {
-                ClienteDTO clienteDto = new ClienteDTO();
+                GolixStatusEnum golixStatus = provisionStatus(generarIdExterno(abonado));
 
-                clienteDto.setIdExterno(generarIdExterno(abonado));
+                if (golixStatus == GolixStatusEnum.CONFIRMED_OK) {
 
-                controllerRestClienteApi.getApiClient().setApiKey(authenticationService.login());
+                    DeviceConfiguration deviceConfiguration = createDeviceConfiguration(abonado);
 
-                List<Cliente> listCliente = controllerRestClienteApi.buscarClientesUsingPOST(clienteDto);
+                    controllerRestOrquestadorApi.getApiClient().setApiKey(authenticationService.login());
 
-                if (listCliente == null || listCliente.isEmpty()) {
-                    throw new DataErrorException("No se ha encontrado el cliente en Golix");
-                }
+                    controllerRestOrquestadorApi.cambioServicioUsingPOST(deviceConfiguration);
 
-                if (listCliente.size() > 1) {
-                    throw new DataErrorException("Se ha econtrado más de un cliente en Golix para el mismo identificador");
-                }
-
-                DeviceConfiguration deviceConfiguration = new DeviceConfiguration();
-                Optional<TemplateConfig> optionalTemplateConfig = searchTemplate(abonado);
-
-                if (!optionalTemplateConfig.isPresent())
-                    throw new DataErrorException("Plantilla no configurada");
-
-                deviceConfiguration.setCustom1(optionalTemplateConfig.get().isCustom1());
-                deviceConfiguration.setCustom2(optionalTemplateConfig.get().isCustom2());
-                deviceConfiguration.setCustom3(optionalTemplateConfig.get().isCustom3());
-                deviceConfiguration.setCatv(optionalTemplateConfig.get().isServiceCATV());
-                deviceConfiguration.setIptv(optionalTemplateConfig.get().isServiceIPTV());
-                deviceConfiguration.setVoip(optionalTemplateConfig.get().isServiceVoIp());
-                deviceConfiguration.setTemplate(optionalTemplateConfig.get().getTemplate());
-
-                if (deviceConfiguration.isVoip().equals(Boolean.TRUE)) {
-                    if (abonado.getSubscribersChild().isEmpty()) {
-                        throw new DataRuleException("Tiene que crear los abonados de telefonía que corresponda asociados a este abonado");
-                    } else {
-                        List<ProductPackageTemplateDTO> listPlantillasVoip = plantillasVoip();
-                        ProductPackageTemplateDTO plantillaVoip = null;
-
-                        for (ProductPackageTemplateDTO plantillaVoipLoop : listPlantillasVoip) {
-                            if (plantillaVoipLoop.getNumberOfLines().equals(abonado.getSubscribersChild().size())) {
-                                plantillaVoip = plantillaVoipLoop;
-                                break;
-                            }
-                        }
-
-                        if (plantillaVoip == null) {
-                            throw new DataErrorException("No se ha encontrado la plantilla Voip para el abonado " + abonado.getId());
-                        }
-
-                        deviceConfiguration.setVoipTemplate(plantillaVoip.getId());
-                        deviceConfiguration.setLinesVoip(new ArrayList<>());
-
-                        LineDTO linea;
-
+                    // Establezco la fecha de instalación de los abonados hijos si no están instalados
+                    if (deviceConfiguration.isVoip().equals(Boolean.TRUE) && !abonado.getSubscribersChild().isEmpty()) {
                         for (AbonadosCCDTO subscribeChildLoop : abonado.getSubscribersChild()) {
 
-                            if (subscribeChildLoop.getFecBaja() == null //
+                            if (subscribeChildLoop.getFecInstalacion() == null //
                                     && subscribeChildLoop.getCodProvision() != null //
                                     && subscribeChildLoop.getCodProvision() == ProvisionEnum.GOLIX_VOIP.getValue()) {
 
-                                if (!UtilsEnum.instance.esTelefonoFijo(subscribeChildLoop.getTxtTerminal()))
-                                    throw new DataRuleException("El identificador de abonado " + subscribeChildLoop.getTxtTerminal()
-                                            + " no es un número de teléfono fijo");
-
-                                linea = new LineDTO();
-                                linea.setCli(subscribeChildLoop.getTxtTerminal());
-                                linea.setDialContext(subscribeChildLoop.getAbonadoGolixVoip().getDialContext());
-                                linea.setMailboxActive(subscribeChildLoop.getAbonadoGolixVoip().isBmailboxActive());
-                                linea.setMailboxPassword(subscribeChildLoop.getAbonadoGolixVoip().getMailboxPassword());
-                                linea.setExternalSipProxyId(subscribeChildLoop.getAbonadoGolixVoip().getExternalSipProxyId());
-                                linea.setSipDomain(subscribeChildLoop.getAbonadoGolixVoip().getSipDomain());
-                                linea.setSipPassword(subscribeChildLoop.getAbonadoGolixVoip().getSipPassword());
-                                linea.setSipUsername(subscribeChildLoop.getAbonadoGolixVoip().getSipUsername());
-                                linea.setRtpInterface(subscribeChildLoop.getAbonadoGolixVoip().getRtpInterface());
-
-                                deviceConfiguration.getLinesVoip().add(linea);
+                                AbonadosCCDTO abonadoModify = abonadosCCService.findById(subscribeChildLoop);
+                                abonadoModify.setFecInstalacion(UtilsEnum.instance.limpiarFecha(new Date()));
+                                abonadoModify.setPropagateMQ(false);
+                                abonadosCCService.modify(abonadoModify);
                             }
-                        }
-
-                        if (deviceConfiguration.getLinesVoip().isEmpty()) {
-                            throw new DataRuleException(
-                                    "Tiene que crear los abonados de telefonía que corresponda asociados a este abonado estableciendo la provisión Golix VOIP");
-                        }
-                    }
-                }
-
-                deviceConfiguration.setCliente(listCliente.get(0));
-
-                controllerRestOrquestadorApi.getApiClient().setApiKey(authenticationService.login());
-
-                controllerRestOrquestadorApi.cambioServicioUsingPOST(deviceConfiguration);
-
-                // Establezco la fecha de instalación de los abonados hijos si no están instalados
-                if (deviceConfiguration.isVoip().equals(Boolean.TRUE) && !abonado.getSubscribersChild().isEmpty()) {
-                    for (AbonadosCCDTO subscribeChildLoop : abonado.getSubscribersChild()) {
-
-                        if (subscribeChildLoop.getFecInstalacion() == null //
-                                && subscribeChildLoop.getCodProvision() != null //
-                                && subscribeChildLoop.getCodProvision() == ProvisionEnum.GOLIX_VOIP.getValue()) {
-
-                            AbonadosCCDTO abonadoModify = abonadosCCService.findById(subscribeChildLoop);
-                            abonadoModify.setFecInstalacion(UtilsEnum.instance.limpiarFecha(new Date()));
-                            abonadoModify.setPropagateMQ(false);
-                            abonadosCCService.modify(abonadoModify);
                         }
                     }
                 }
@@ -379,13 +307,14 @@ public class GolixConnectorImpl implements FtthAPIConnector {
         return Optional.empty();
     }
 
-    private List<ProductPackageTemplateDTO> plantillasVoip() throws ApiException, DataErrorException {
+    private List<ProductPackageTemplateDTO> plantillasVoip(boolean proxy) throws ApiException, DataErrorException {
         controllerRestFelixApi.getApiClient().setApiKey(authenticationService.login());
         List<ProductPackageTemplateDTO> listPlantillas = controllerRestFelixApi.obtenerProductPackageTemplateUsingGET();
         List<ProductPackageTemplateDTO> listPlantillasVoip = new ArrayList<>();
 
         for (ProductPackageTemplateDTO plantillaLoop : listPlantillas) {
-            if (StringUtils.equalsIgnoreCase(TECHNOLOGY_VOIP, plantillaLoop.getTechnology())) {
+            if (StringUtils.equalsIgnoreCase(TECHNOLOGY_VOIP, plantillaLoop.getTechnology())
+                    && (!proxy || plantillaLoop.getService().toLowerCase().contains("proxy"))) {
                 listPlantillasVoip.add(plantillaLoop);
             }
         }
@@ -441,21 +370,7 @@ public class GolixConnectorImpl implements FtthAPIConnector {
     @Override
     public void unsubscribeSuscription(AbonadosCCDTO abonado) throws DataErrorException {
         try {
-            ClienteDTO clienteDto = new ClienteDTO();
-
-            clienteDto.setIdExterno(generarIdExterno(abonado));
-
-            controllerRestClienteApi.getApiClient().setApiKey(authenticationService.login());
-
-            List<Cliente> listCliente = controllerRestClienteApi.buscarClientesUsingPOST(clienteDto);
-
-            if (listCliente == null || listCliente.isEmpty()) {
-                throw new DataErrorException("No se ha encontrado el cliente en Golix");
-            }
-
-            if (listCliente.size() > 1) {
-                throw new DataErrorException("Se ha econtrado más de un cliente en Golix para el mismo identificador");
-            }
+            Cliente clienteGolix = buscarClienteGolix(abonado);
 
             GolixStatusEnum golixStatus = provisionStatus(generarIdExterno(abonado));
 
@@ -463,10 +378,10 @@ public class GolixConnectorImpl implements FtthAPIConnector {
                 controllerRestOrquestadorApi.getApiClient().setApiKey(authenticationService.login());
 
                 if (golixStatus.equals(GolixStatusEnum.CONFIRMED_OK)) {
-                    controllerRestOrquestadorApi.bajaServicioUsingDELETE(listCliente.get(0).getId().toString());
-                    controllerRestOrquestadorApi.cancelarReservaUsingPOST(listCliente.get(0).getId().toString());
+                    controllerRestOrquestadorApi.bajaServicioUsingDELETE(clienteGolix.getId().toString());
+                    controllerRestOrquestadorApi.cancelarReservaUsingPOST(clienteGolix.getId().toString());
                 } else if (golixStatus.equals(GolixStatusEnum.RESERVATION_OK)) {
-                    controllerRestOrquestadorApi.cancelarReservaUsingPOST(listCliente.get(0).getId().toString());
+                    controllerRestOrquestadorApi.cancelarReservaUsingPOST(clienteGolix.getId().toString());
                 }
             }
         } catch (ApiException e) {
@@ -474,4 +389,206 @@ public class GolixConnectorImpl implements FtthAPIConnector {
         }
     }
 
+    private DeviceConfiguration getDeviceConfiguration(AbonadosCCDTO abonado) throws ApiException, DataErrorException {
+        Cliente clienteGolix = buscarClienteGolix(abonado);
+
+        CustomerDTO customer = controllerRestFelixApi.felixGetCustomerUsingGET(clienteGolix.getId());
+
+        if (customer.getProductPackageGroups().isEmpty()) {
+            throw new DataErrorException("No se ha encontrado ProductPackage en Felix para el cliente de golix " + clienteGolix.getId());
+        }
+
+        if (customer.getProductPackageGroups().size() > 1) {
+            throw new DataErrorException("Se ha encontrado más de un ProductPackage en Felix para el cliente de golix " + clienteGolix.getId());
+        }
+
+        ProductPackageGroupDTO productPackageGroup = controllerRestFelixApi
+                .obtenerPaqueteUsingGET(StringUtils.substringAfterLast(customer.getProductPackageGroups().get(0), "/"));
+
+        DeviceConfiguration deviceConfiguration = new DeviceConfiguration();
+        deviceConfiguration.setCustom1(null); // No he podido identificar como ver el valor
+        deviceConfiguration.setCustom2(null); // No he podido identificar como ver el valor
+        deviceConfiguration.setCustom3(null); // No he podido identificar como ver el valor
+        deviceConfiguration.setCatv(false);
+        deviceConfiguration.setIptv(false);
+        deviceConfiguration.setVoip(false);
+
+        for (ProductPackageDTO productPackage : productPackageGroup.getProductPackages()) {
+            if (productPackage.getTechnology().equalsIgnoreCase("huawei_gpon")) {
+                deviceConfiguration.setTemplate(productPackage.getTemplate().getLabel());
+            } else if (productPackage.getTechnology().equalsIgnoreCase("tv")) {
+                deviceConfiguration.setCatv(true);
+            } else if (productPackage.getTechnology().equalsIgnoreCase("iptv")) {
+                deviceConfiguration.setIptv(true);
+            } else if (productPackage.getTechnology().equalsIgnoreCase("voip")) {
+                deviceConfiguration.setVoip(true);
+                deviceConfiguration.setLinesVoip(deviceConfiguration.getLinesVoip());
+            }
+        }
+
+        if (StringUtils.isBlank(deviceConfiguration.getTemplate())) {
+            throw new DataErrorException("No se ha encontrado la plantilla en Felix para el cliente de golix " + clienteGolix.getId());
+        }
+
+        return deviceConfiguration;
+    }
+
+    private Cliente buscarClienteGolix(AbonadosCCDTO abonado) throws ApiException, DataErrorException {
+        ClienteDTO clienteDto = new ClienteDTO();
+
+        clienteDto.setIdExterno(generarIdExterno(abonado));
+
+        controllerRestClienteApi.getApiClient().setApiKey(authenticationService.login());
+
+        List<Cliente> listCliente = controllerRestClienteApi.buscarClientesUsingPOST(clienteDto);
+
+        if (listCliente == null || listCliente.isEmpty()) {
+            throw new DataErrorException("No se ha encontrado el cliente en Golix");
+        }
+
+        if (listCliente.size() > 1) {
+            throw new DataErrorException("Se ha econtrado más de un cliente en Golix para el mismo identificador");
+        }
+
+        return listCliente.get(0);
+    }
+
+    @Override
+    public void deactivateSuscription(AbonadosCCDTO abonado) throws DataErrorException {
+        try {
+            DeviceConfiguration deviceConfiguration = createDeviceConfiguration(abonado);
+
+            Optional<ParamGSDTO> template = gsParamService.find(FinalParamGSEnum.GOLIX_DEACTIVATE_SUSCRIPTION_DATA_TEMPLATE);
+            if (!template.isPresent())
+                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.GOLIX_DEACTIVATE_SUSCRIPTION_DATA_TEMPLATE);
+
+            Optional<ParamGSDTO> dialContext = gsParamService.find(FinalParamGSEnum.GOLIX_DEACTIVATE_SUSCRIPTION_VOIP_DIAL_CONTEXT);
+            if (!dialContext.isPresent())
+                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.GOLIX_DEACTIVATE_SUSCRIPTION_VOIP_DIAL_CONTEXT);
+
+            deviceConfiguration.setTemplate(template.get().getValor());
+
+            for (LineDTO lineaLoop : deviceConfiguration.getLinesVoip()) {
+                lineaLoop.setDialContext(dialContext.get().getValor());
+            }
+
+            controllerRestOrquestadorApi.getApiClient().setApiKey(authenticationService.login());
+
+            controllerRestOrquestadorApi.cambioServicioUsingPOST(deviceConfiguration);
+
+            AbonadosCCDTO abonadoModify = abonadosCCService.findById(abonado);
+            abonadoModify.setLockStatus(AbonadoLockStatus.NO_PAYMENT.value());
+            abonadoModify.setPropagateMQ(false);
+            abonadosCCService.modify(abonadoModify);
+        } catch (ApiException e) {
+            throw new DataErrorException("Msg: " + e.getMessage() + " - Response: " + e.getResponseBody(), e);
+        } catch (DataRuleException e) {
+            throw new DataErrorException(e);
+        }
+    }
+
+    @Override
+    public void activateSuscription(AbonadosCCDTO abonado) throws DataErrorException {
+        try {
+            abonado.setLockStatus(AbonadoLockStatus.NO_LOCK.value());
+
+            updateSuscription(abonado.getCliente(), abonado);
+
+            AbonadosCCDTO abonadoModify = abonadosCCService.findById(abonado);
+            abonadoModify.setLockStatus(AbonadoLockStatus.NO_LOCK.value());
+            abonadoModify.setPropagateMQ(false);
+            abonadosCCService.modify(abonadoModify);
+        } catch (DataRuleException e) {
+            throw new DataErrorException(e);
+        }
+    }
+
+    private DeviceConfiguration createDeviceConfiguration(AbonadosCCDTO abonado) throws ApiException, DataErrorException, DataRuleException {
+
+        Cliente clienteGolix = buscarClienteGolix(abonado);
+
+        DeviceConfiguration deviceConfiguration = new DeviceConfiguration();
+        Optional<TemplateConfig> optionalTemplateConfig = searchTemplate(abonado);
+
+        if (!optionalTemplateConfig.isPresent())
+            throw new DataErrorException("Plantilla no configurada");
+
+        deviceConfiguration.setCustom1(optionalTemplateConfig.get().isCustom1());
+        deviceConfiguration.setCustom2(optionalTemplateConfig.get().isCustom2());
+        deviceConfiguration.setCustom3(optionalTemplateConfig.get().isCustom3());
+        deviceConfiguration.setCatv(optionalTemplateConfig.get().isServiceCATV());
+        deviceConfiguration.setIptv(optionalTemplateConfig.get().isServiceIPTV());
+        deviceConfiguration.setVoip(optionalTemplateConfig.get().isServiceVoIp());
+        deviceConfiguration.setTemplate(optionalTemplateConfig.get().getTemplate());
+
+        if (deviceConfiguration.isVoip().equals(Boolean.TRUE)) {
+            if (abonado.getSubscribersChild().isEmpty()) {
+                throw new DataRuleException("Tiene que crear los abonados de telefonía que corresponda asociados a este abonado");
+            } else {
+                deviceConfiguration.setLinesVoip(new ArrayList<>());
+
+                Boolean conProxy = null;
+                LineDTO linea;
+
+                for (AbonadosCCDTO subscribeChildLoop : abonado.getSubscribersChild()) {
+
+                    if (subscribeChildLoop.getFecBaja() == null //
+                            && subscribeChildLoop.getCodProvision() != null //
+                            && subscribeChildLoop.getCodProvision() == ProvisionEnum.GOLIX_VOIP.getValue()) {
+
+                        if (conProxy == null) {
+                            conProxy = subscribeChildLoop.getAbonadoGolixVoip().getExternalSipProxyId() != null;
+                        } else {
+                            if (conProxy != (subscribeChildLoop.getAbonadoGolixVoip().getExternalSipProxyId() != null)) {
+                                throw new DataRuleException(
+                                        "Todos los abonados de telefonía tienen que tener un proxy asignado o todos no tienen que tener un proxy asigando");
+                            }
+                        }
+
+                        if (!UtilsEnum.instance.esTelefonoFijo(subscribeChildLoop.getTxtTerminal()))
+                            throw new DataRuleException(
+                                    "El identificador de abonado " + subscribeChildLoop.getTxtTerminal() + " no es un número de teléfono fijo");
+
+                        linea = new LineDTO();
+                        linea.setCli(subscribeChildLoop.getTxtTerminal());
+                        linea.setDialContext(subscribeChildLoop.getAbonadoGolixVoip().getDialContext());
+                        linea.setMailboxActive(subscribeChildLoop.getAbonadoGolixVoip().isBmailboxActive());
+                        linea.setMailboxPassword(subscribeChildLoop.getAbonadoGolixVoip().getMailboxPassword());
+                        linea.setExternalSipProxyId(subscribeChildLoop.getAbonadoGolixVoip().getExternalSipProxyId());
+                        linea.setSipDomain(subscribeChildLoop.getAbonadoGolixVoip().getSipDomain());
+                        linea.setSipPassword(subscribeChildLoop.getAbonadoGolixVoip().getSipPassword());
+                        linea.setSipUsername(subscribeChildLoop.getAbonadoGolixVoip().getSipUsername());
+                        linea.setRtpInterface(subscribeChildLoop.getAbonadoGolixVoip().getRtpInterface());
+
+                        deviceConfiguration.getLinesVoip().add(linea);
+                    }
+                }
+
+                if (deviceConfiguration.getLinesVoip().isEmpty()) {
+                    throw new DataRuleException(
+                            "Tiene que crear los abonados de telefonía que corresponda asociados a este abonado estableciendo la provisión Golix VOIP");
+                }
+
+                List<ProductPackageTemplateDTO> listPlantillasVoip = plantillasVoip(conProxy);
+                ProductPackageTemplateDTO plantillaVoip = null;
+
+                for (ProductPackageTemplateDTO plantillaVoipLoop : listPlantillasVoip) {
+                    if (plantillaVoipLoop.getNumberOfLines().equals(deviceConfiguration.getLinesVoip().size())) {
+                        plantillaVoip = plantillaVoipLoop;
+                        break;
+                    }
+                }
+
+                if (plantillaVoip == null) {
+                    throw new DataErrorException("No se ha encontrado la plantilla Voip para el abonado " + abonado.getId());
+                }
+
+                deviceConfiguration.setVoipTemplate(plantillaVoip.getId());
+            }
+        }
+
+        deviceConfiguration.setCliente(clienteGolix);
+
+        return deviceConfiguration;
+    }
 }
