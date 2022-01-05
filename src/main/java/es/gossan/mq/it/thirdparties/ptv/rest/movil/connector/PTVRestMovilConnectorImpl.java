@@ -77,6 +77,7 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
     private static final String ESTADO_PORTABILIDAD_CANCELADA = "C";
     private static final String ESTADO_PORTABILIDAD_RECHAZADA = "R";
     private static final String ESTADO_PORTABILIDAD_ACEPTADA = "A";
+    private static final String ESTADO_PORTABILIDAD_SOLICITADA = "T";
 
     private static final int TIMEOUT = 1_000 * 60 * 5; // Minutes
 
@@ -334,7 +335,8 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
                         pTVAuthenticationService.getToken(), pTVAuthenticationService.getPwd());
 
                 return Optional.of(lineasSetLineaResponse.getPet());
-            } else if (!lineasGestionPortabilidadesResponse.getEstado().equalsIgnoreCase(ESTADO_PORTABILIDAD_ACEPTADA)) {
+            } else if (!lineasGestionPortabilidadesResponse.getEstado().equalsIgnoreCase(ESTADO_PORTABILIDAD_ACEPTADA) //
+                    && !lineasGestionPortabilidadesResponse.getEstado().equalsIgnoreCase(ESTADO_PORTABILIDAD_SOLICITADA)) {
                 LineasRetryPortabilidadBody retryPortabilidadBody = new LineasRetryPortabilidadBody();
 
                 retryPortabilidadBody.setCttOficial(pTVAuthenticationService.getContratoOficial());
@@ -359,7 +361,7 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
 
                 return Optional.of(lineasGestionPortabilidadesResponse.getPeticion());
             } else {
-                throw new DataErrorException("Se ha intentado crear una portabilidad que una línea que se está portando");
+                return Optional.of(lineasGestionPortabilidadesResponse.getPeticion());
             }
         } catch (ApiException e) {
             throw new DataErrorException("Msg: " + e.getMessage() + " - Response: " + e.getResponseBody(), e);
