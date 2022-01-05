@@ -301,7 +301,7 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
             fileUpload(abonado, abonado.getTxtTerminal());
 
             LineasGestionPortabilidadesResponse lineasGestionPortabilidadesResponse = findIccidEnGestionPortabilidad(
-                    attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID));
+                    attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID), abonado.getTxtTerminal());
 
             if (lineasGestionPortabilidadesResponse == null) {
                 LineasSetLineaBody lineasSetLineaBody = new LineasSetLineaBody();
@@ -399,7 +399,8 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
 
             } else if (filter.getAction() == Action.PORT_LINE) {
                 boolean lineaEncontrada = false;
-                LineasGestionPortabilidadesResponse lineasGestionPortabilidadesResponseLoop = findIccidEnGestionPortabilidad(filter.getIccid());
+                LineasGestionPortabilidadesResponse lineasGestionPortabilidadesResponseLoop = findIccidEnGestionPortabilidad(filter.getIccid(),
+                        filter.getPhone());
 
                 if (lineasGestionPortabilidadesResponseLoop != null) {
 
@@ -774,7 +775,7 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
         return Optional.empty();
     }
 
-    private LineasGestionPortabilidadesResponse findIccidEnGestionPortabilidad(String iccid) throws ApiException, DataErrorException {
+    private LineasGestionPortabilidadesResponse findIccidEnGestionPortabilidad(String iccid, String numero) throws ApiException, DataErrorException {
         LineasGestionPortabilidadesBody lineasGestionPortabilidadesBody = new LineasGestionPortabilidadesBody();
 
         lineasGestionPortabilidadesBody.setDni(pTVAuthenticationService.getUsr());
@@ -790,7 +791,8 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
 
             for (LineasGestionPortabilidadesResponse lineasGestionPortabilidadesResponseLoop : lineasGestionPortabilidadesResponseList) {
 
-                if (lineasGestionPortabilidadesResponseLoop.getSim().equalsIgnoreCase(iccid)) {
+                if (lineasGestionPortabilidadesResponseLoop.getSim().equalsIgnoreCase(iccid)//
+                        && lineasGestionPortabilidadesResponseLoop.getNumero().equalsIgnoreCase(numero)) {
                     return lineasGestionPortabilidadesResponseLoop;
                 }
             }
