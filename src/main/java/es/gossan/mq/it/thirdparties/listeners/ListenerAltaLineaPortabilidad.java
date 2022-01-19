@@ -110,7 +110,12 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
 
                         return error;
                     } else if (lineInfo.get().getStatus().equals(LineInfo.Status.REJECTED)) {
-                        actualizarAtributoEstadoTelefonia(abonado.getId(), ConstantesMQ.Messages.PORTABILIDAD_LINEA_RECHAZADA);
+                        if (StringUtils.isNotBlank(lineInfo.get().getStatusDetail())) {
+                            actualizarAtributoEstadoTelefonia(abonado.getId(),
+                                    ConstantesMQ.Messages.PORTABILIDAD_LINEA_RECHAZADA + " - " + lineInfo.get().getStatusDetail());
+                        } else {
+                            actualizarAtributoEstadoTelefonia(abonado.getId(), ConstantesMQ.Messages.PORTABILIDAD_LINEA_RECHAZADA);
+                        }
                         return error;
                     }
                 }

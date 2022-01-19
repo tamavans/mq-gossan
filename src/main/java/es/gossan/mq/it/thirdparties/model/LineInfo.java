@@ -19,6 +19,7 @@ public class LineInfo {
     private Action action;
     private Status status;
     private LocalDate portDate;
+    private String statusDetail;
 
     public LineInfo() {
 
@@ -88,6 +89,14 @@ public class LineInfo {
 
     public void setAction(Action action) {
         this.action = action;
+    }
+
+    public String getStatusDetail() {
+        return statusDetail;
+    }
+
+    public void setStatusDetail(String statusDetail) {
+        this.statusDetail = statusDetail;
     }
 
 }

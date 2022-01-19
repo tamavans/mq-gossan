@@ -1,7 +1,6 @@
 package es.gossan.mq.it.thirdparties.ptv.rest.movil.connector;
 
 import java.text.SimpleDateFormat;
-import java.util.Date;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -61,7 +60,7 @@ public enum GetAccountRequest {
         if (customerGossan.getFecNacimiento() != null)
             setUsuarioRequest.setFechaNacimiento(new SimpleDateFormat("yyyy/MM/dd").format(customerGossan.getFecNacimiento()));
         else
-            setUsuarioRequest.setFechaNacimiento(new SimpleDateFormat("yyyy/MM/dd").format(new Date()));
+            setUsuarioRequest.setFechaNacimiento("2000/01/01");
 
         setUsuarioRequest.setPais("34");
     }
