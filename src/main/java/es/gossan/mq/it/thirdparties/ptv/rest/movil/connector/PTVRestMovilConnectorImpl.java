@@ -244,7 +244,7 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
 
             LineasGetLineasResponse lineasGetLineasResponse = lineaIccid(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID));
 
-            if (lineasGetLineasResponse != null) {
+            if (lineasGetLineasResponse != null && !lineasGetLineasResponse.getNumero().equals(abonado.getTxtTerminal())) {
                 throw new DataErrorException(
                         "El ICCID " + lineasGetLineasResponse.getSim() + " está en uso en la línea " + lineasGetLineasResponse.getNumero());
             }
@@ -307,7 +307,7 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
 
             LineasGetLineasResponse lineasGetLineasResponse = lineaIccid(attributesAbonado.get(Constantes.Atributos.Telefonia.MOVIL_ICCID));
 
-            if (lineasGetLineasResponse != null) {
+            if (lineasGetLineasResponse != null && !lineasGetLineasResponse.getNumero().equals(abonado.getTxtTerminal())) {
                 throw new DataErrorException(
                         "El ICCID " + lineasGetLineasResponse.getSim() + " está en uso en la línea " + lineasGetLineasResponse.getNumero());
             }
@@ -449,7 +449,7 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
     @Override
     public void updateLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
         try {
-            Thread.sleep(1000); // Hago una pause de 1 segundos ya que se producián errores Too Many Requests en llamadas sucesivas.
+            Thread.sleep(5000); // Hago una pause de 1 segundos ya que se producián errores Too Many Requests en llamadas sucesivas.
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
