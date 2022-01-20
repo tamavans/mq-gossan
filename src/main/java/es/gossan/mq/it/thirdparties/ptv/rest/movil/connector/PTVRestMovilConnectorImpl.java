@@ -449,6 +449,12 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
     @Override
     public void updateLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
         try {
+            Thread.sleep(1000); // Hago una pause de 1 segundos ya que se producián errores Too Many Requests en llamadas sucesivas.
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        try {
             Linea linea = linea(abonado.getTxtTerminal());
 
             if (linea == null || StringUtils.isBlank(linea.getTelf()))
