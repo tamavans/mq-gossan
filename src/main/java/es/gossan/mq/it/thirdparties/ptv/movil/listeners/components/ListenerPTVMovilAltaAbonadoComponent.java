@@ -112,6 +112,30 @@ public class ListenerPTVMovilAltaAbonadoComponent extends ListenerAltaAbonado {
 
     @Override
     protected ClienteCCDTO otroTitularToCliente(AbonadosCCDTO abonado) throws DataErrorException {
+
+        StringBuilder msgValidacion = new StringBuilder();
+
+        if (StringUtils.isBlank(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_NOMBRE))) {
+            msgValidacion.append("El atributo [Titular nombre] es obligatorio.");
+        }
+
+        if (StringUtils.isBlank(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_FISCAL_TIPO))) {
+            if (!msgValidacion.toString().isEmpty())
+                msgValidacion.append(" - ");
+
+            msgValidacion.append("El atributo [Identificador fiscal tipo] es obligatorio.");
+        }
+
+        if (StringUtils.isBlank(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_FISCAL_ID))) {
+            if (!msgValidacion.toString().isEmpty())
+                msgValidacion.append(" - ");
+
+            msgValidacion.append("El atributo [Identificador fiscal] es obligatorio.");
+        }
+
+        if (!msgValidacion.toString().isEmpty())
+            throw new DataErrorException(msgValidacion.toString());
+
         ClienteCCDTO cliente = new ClienteCCDTO();
         cliente.setTxtIndfiscal(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_FISCAL_ID));
         cliente.setTipoIdentificador(
@@ -131,7 +155,7 @@ public class ListenerPTVMovilAltaAbonadoComponent extends ListenerAltaAbonado {
         return addCustomer(cliente);
     }
 
-    private TipoIdentificadorCCDTO txtToTipoIdentificadorFiscal(String txt) throws DataErrorException {
+    private TipoIdentificadorCCDTO txtToTipoIdentificadorFiscal(String txt) {
         if (txt.equalsIgnoreCase("CIF")) {
             return new TipoIdentificadorCCDTO(TipoIdentificacionEnum.CIF.getValue(), "CIF");
         } else if (txt.equalsIgnoreCase("DNI")) {
