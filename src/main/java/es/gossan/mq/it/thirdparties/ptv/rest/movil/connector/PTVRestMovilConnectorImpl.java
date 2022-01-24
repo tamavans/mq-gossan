@@ -417,21 +417,20 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
                 if (!lineaEncontrada) {
                     LineasGetLineasResponse lineasGetLineasResponse = lineaIccid(filter.getIccid());
 
-                    if (lineasGetLineasResponse != null && !lineasGetLineasResponse.getCambio().equals("0")) {
-                        SimpleDateFormat sdf = new SimpleDateFormat("dd-MM-yyyy");
-                        Calendar ventanaCambio = Calendar.getInstance();
-                        ventanaCambio.setTime(sdf.parse(lineasGetLineasResponse.getCambio()));
+                    if (lineasGetLineasResponse != null) {
+                        if (!lineasGetLineasResponse.getCambio().equals("0")) {
+                            SimpleDateFormat sdf = new SimpleDateFormat("dd-MM-yyyy");
+                            Calendar ventanaCambio = Calendar.getInstance();
+                            ventanaCambio.setTime(sdf.parse(lineasGetLineasResponse.getCambio()));
 
-                        filter.setPortDate(LocalDate.of(ventanaCambio.get(Calendar.YEAR), ventanaCambio.get(Calendar.MONTH) + 1,
-                                ventanaCambio.get(Calendar.DAY_OF_MONTH)));
-                        filter.setPhone(lineasGetLineasResponse.getNumero());
-                        filter.setStatus(LineInfo.Status.ACTIVE);
-
-                        lineaEncontrada = true;
-                    }
-
-                    if (!lineaEncontrada) {
+                            filter.setPortDate(LocalDate.of(ventanaCambio.get(Calendar.YEAR), ventanaCambio.get(Calendar.MONTH) + 1,
+                                    ventanaCambio.get(Calendar.DAY_OF_MONTH)));
+                            filter.setPhone(lineasGetLineasResponse.getNumero());
+                            filter.setStatus(LineInfo.Status.ACTIVE);
+                        }
+                    } else {
                         filter.setStatus(LineInfo.Status.REJECTED);
+                        filter.setStatusDetail("ICCID no encontrado en PTV");
                     }
                 }
             } else {
