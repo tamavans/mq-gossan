@@ -140,7 +140,7 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
                                 }
                             }
 
-                            if (crear) {
+                            if (crear && paqueteServicioValido(iPaqueteServicioFatherSubscriber, fecDesdeServicioPadre)) {
                                 fatherSubscriber.getServicios()
                                         .add(createOptionalService(fatherSubscriber, fecDesdeServicioPadre, iPaqueteServicioFatherSubscriber,
                                                 StringUtils.isBlank(iAbonadoServicioSonSubscriber.getTxtConcepto())
@@ -162,8 +162,13 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
         AbonadoServicioCCDTO abonadoServicio = new AbonadoServicioCCDTO();
         abonadoServicio.setAbonado(abonado);
         abonadoServicio.setServicio(new ServiciosMKDTO(item.getServicio().getId(), item.getServicio().getName()));
-        abonadoServicio.setFecHasta(null);
-        abonadoServicio.setFecDesde(UtilsEnum.instance.limpiarFecha(fecFacturacion));
+        abonadoServicio.setFecHasta(item.getFecHasta());
+
+        if (UtilsEnum.instance.limpiarFecha(fecFacturacion).compareTo(item.getFecDesde()) < 0)
+            abonadoServicio.setFecDesde(item.getFecDesde());
+        else
+            abonadoServicio.setFecDesde(UtilsEnum.instance.limpiarFecha(fecFacturacion));
+
         abonadoServicio.setIndFacturable(item.getIndFacturable());
         abonadoServicio.setNumCiclosFact(item.getNumCiclosFact());
         abonadoServicio.setNumCiclosAplicar(item.getNumCiclosAplicar());
@@ -173,6 +178,10 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
     }
 
     private void addServices(AbonadosCCDTO abonado, Date fecFacturacion) throws DataRuleException, DataErrorException {
+
+        if (abonado.getPaquete().getId() == 99)
+            throw new DataRuleException(
+                    " El abonado " + abonado.getTxtTerminal() + " no puede tener asociado el paquete " + abonado.getPaquete().getName());
 
         PaqueteServicioMKDTO filtroServicios = new PaqueteServicioMKDTO();
         filtroServicios.setPaquete(abonado.getPaquete());
@@ -219,7 +228,7 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
                         }
                     }
 
-                    if (crear) {
+                    if (crear && paqueteServicioValido(item, fecDesdeServicio)) {
                         abonado.getServicios().add(createOptionalService(abonado, fecDesdeServicio, item,
                                 item.getServicio().getName() + " " + abonado.getTxtTerminal()));
                     }
@@ -266,5 +275,16 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
 
         entity.setFechaOperacion(new Date());
         entity.setHistorico(Boolean.FALSE);
+    }
+
+    private boolean paqueteServicioValido(PaqueteServicioMKDTO item, Date fecha) {
+        if (fecha.compareTo(item.getFecDesde()) < 0)
+            return true;
+
+        if (item.getFecHasta() == null) {
+            return fecha.compareTo(item.getFecDesde()) >= 0;
+        } else {
+            return fecha.compareTo(item.getFecDesde()) >= 0 && fecha.compareTo(item.getFecHasta()) < 0;
+        }
     }
 }

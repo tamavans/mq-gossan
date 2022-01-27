@@ -2,7 +2,9 @@ package es.gossan.mq.itx.personalize.avz.listeners;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -20,9 +22,12 @@ import org.springframework.stereotype.Component;
 import es.gossan.common.dto.app.cc.abonados.AbonadoAtributoCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
+import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
+import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.app.mk.comercial.PaqueteServicioMKDTO;
 import es.gossan.common.dto.app.mk.comercial.PaquetesMKDTO;
 import es.gossan.common.dto.app.mk.comercial.ServiciosMKDTO;
+import es.gossan.common.dto.mail.MailDTO;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.common.utils.Constantes;
@@ -33,18 +38,23 @@ import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.ActionListener;
 import es.gossan.mq.core.MessageTransform;
 import es.gossan.mq.core.exceptions.BusinessException;
+import es.gossan.mq.it.comunication.MailService;
 import es.gossan.mq.it.data.cc.AbonadoServicioCCService;
 import es.gossan.mq.it.data.cc.AbonadosAtributosCCService;
 import es.gossan.mq.it.data.cc.AbonadosCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.data.mk.PaqueteServiciosMKService;
+import es.gossan.mq.it.data.system.GSParamService;
 
 @Component("listenerAvzMovilEditarAbonado")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 public class ListenerAvzMovilEditarAbonado implements ActionListener {
 
-    private final Log LOGGER = LogFactory.getLog(ListenerAvzMovilEditarAbonado.class);
+    private static final String MAIL_VALUE_ERROR = "Error: ";
+    private static final String MAIL_VALUE_MENSAJE_ID = "Mensaje id: ";
+    private static final String MAIL_VALUE_ABONADO = "Abonado: ";
+    private static final Log LOGGER = LogFactory.getLog(ListenerAvzMovilEditarAbonado.class);
 
     @Autowired
     private AbonadosCCService abonadosCCService;
@@ -54,15 +64,20 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
     private PaqueteServiciosMKService paqueteServiciosMKService;
     @Autowired
     private AbonadosAtributosCCService abonadosAtributosCCService;
+    @Autowired
+    protected MailService mailService;
+    @Autowired
+    protected GSParamService gsParamService;
 
     public ErrorMQDTO doAction(MessageMQDTO message) {
         ErrorMQDTO error = null;
+        AbonadosCCDTO abonadoNew = null;
 
         Map<String, ?> values = MessageTransform.instance.toMap(message);
         try {
             Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
 
-            AbonadosCCDTO abonadoNew = abonadosCCService.findById(new AbonadosCCDTO(codAbonado));
+            abonadoNew = abonadosCCService.findById(new AbonadosCCDTO(codAbonado));
             abonadoNew.setFechaOperacion(message.getDateIn());
             abonadoNew.setAtributos(abonadosAtributosCCService.find(new AbonadoAtributoCCDTO(new AbonadosCCDTO(abonadoNew.getId()))));
 
@@ -90,6 +105,7 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
+            sendMail(message, abonadoNew, ex);
         }
 
         return error;
@@ -454,5 +470,39 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
             throw new BusinessException("Atributo " + Constantes.Atributos.Telefonia.MOVIL_PROVISIONABLE + " nulo", null);
 
         return atributo;
+    }
+
+    protected void sendMail(MessageMQDTO message, AbonadosCCDTO abonado, Exception e) {
+        try {
+            Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION);
+            if (email.isPresent() && !StringUtils.isBlank(email.get().getValor())) {
+
+                Map<String, Object> values = new HashMap<>();
+
+                values.put(MAIL_VALUE_MENSAJE_ID, message.getId());
+
+                if (abonado != null) {
+                    values.put(MAIL_VALUE_ABONADO, abonado.getTxtTerminal());
+                } else {
+                    values.put(MAIL_VALUE_ABONADO, "No disponible");
+                }
+
+                values.put(MAIL_VALUE_ERROR, e.getMessage());
+
+                Map<String, Object> params = new HashMap<>();
+                params.put("values", values);
+                params.put("title", "Error de provisión en " + this.getClass().getName());
+
+                MailDTO mail = new MailDTO();
+                mail.setSubject("Error de provisión en " + this.getClass().getName());
+                mail.setMails(Arrays.asList(UtilsEnum.instance.tokenizer(email.get().getValor())));
+                mail.setTemplate("notificacion_generico.vm");
+                mail.setParamsTemplate(params);
+
+                mailService.send(mail);
+            }
+        } catch (Exception ex) {
+            LOGGER.error(ex.getMessage(), ex);
+        }
     }
 }
