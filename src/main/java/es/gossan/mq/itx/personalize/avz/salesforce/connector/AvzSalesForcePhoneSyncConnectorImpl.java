@@ -66,7 +66,7 @@ public class AvzSalesForcePhoneSyncConnectorImpl implements AvzSalesForcePhoneSy
             ResponseSync responseSync = syncMovilAvanzaApi.syncNumberPhone(token, requestPhone);
 
             if (responseSync.getStatus().equalsIgnoreCase("ERROR")) {
-                sendMail(subscriber, responseSync.getMessage());
+                sendMail(subscriber, responseSync.getMsgError());
             }
         } catch (SalesForceDataException | DataErrorException e) {
             LOGGER.error(e.getMessage(), e);
@@ -85,7 +85,7 @@ public class AvzSalesForcePhoneSyncConnectorImpl implements AvzSalesForcePhoneSy
             ResponseSync responseSync = syncMovilAvanzaApi.syncDatePortability(token, requestPhone);
 
             if (responseSync.getStatus().equalsIgnoreCase("ERROR")) {
-                sendMail(subscriber, responseSync.getMessage());
+                sendMail(subscriber, responseSync.getMsgError());
             }
         } catch (SalesForceDataException | DataErrorException e) {
             LOGGER.error(e.getMessage(), e);
