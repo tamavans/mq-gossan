@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,9 +47,6 @@ import es.gossan.mq.it.thirdparties.ptv.ftth.connector.PTVFtthAuthenticationServ
 import es.gossan.mq.it.thirdparties.ptv.ftth.connector.PTVFtthAuthenticationServiceImpl;
 import es.gossan.mq.it.thirdparties.ptv.ftth.connector.PTVFtthConnectorImpl;
 import es.gossan.mq.it.thirdparties.ptv.movil.actions.ServiciosContratablesPTV;
-import es.gossan.mq.it.thirdparties.ptv.movil.connector.PTVAuthenticationService;
-import es.gossan.mq.it.thirdparties.ptv.movil.connector.PTVAuthenticationServiceImpl;
-import es.gossan.mq.it.thirdparties.ptv.movil.connector.PTVConnectorImpl;
 import es.gossan.mq.it.thirdparties.ptv.rest.movil.connector.PTVRestMovilAuthenticationService;
 import es.gossan.mq.it.thirdparties.ptv.rest.movil.connector.PTVRestMovilAuthenticationServiceImpl;
 import es.gossan.mq.it.thirdparties.ptv.rest.movil.connector.PTVRestMovilConnectorImpl;
@@ -74,7 +70,6 @@ public class ConnectorFactory {
     private Map<ConnectionProfile, PaymefyConnector> paymefyConnectorCache = new HashMap<>();
     private Map<ConnectionProfile, SalesforceAuthenticationConnector> salesforceAuthenticationConnectorCache = new HashMap<>();
     private Map<ConnectionProfile, GolixAuthenticationConnector> golixAuthenticationConnectorCache = new HashMap<>();
-    private Map<ConnectionProfile, PhoneAPIConnector> pTVConnectorCache = new HashMap<>();
     private Map<ConnectionProfile, PhoneAPIConnector> pTVFijoConnectorCache = new HashMap<>();
     private Map<ConnectionProfile, FtthAPIConnector> pTVFtthConnectorCache = new HashMap<>();
     private Map<ConnectionProfile, FtthAPIConnector> golixConnectorCache = new HashMap<>();
@@ -426,76 +421,6 @@ public class ConnectorFactory {
 
             return new es.gossan.mq.it.thirdparties.golix.connector.GolixAuthenticationConnectorImpl(url.get().getValor(), usr.get().getValor(),
                     pwd.get().getValor(), perfil.get().getValor());
-        } catch (Exception ex) {
-            LOGGER.error(ex.getMessage(), ex);
-        }
-        return null;
-    }
-
-    @Bean(name = "pTVConnector")
-    @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
-    @Autowired
-    public PhoneAPIConnector getPTVServiceConnector(//
-            ServiciosContratablesPTV serviciosContratablesPTV, //
-            GSParamService gsParamService, //
-            GestionDocumentalCCService gestionDocumentalCCService) {
-
-        PhoneAPIConnector connector = null;
-
-        ConnectionProfile profile = Context.app.getProfile();
-        if (!pTVConnectorCache.containsKey(profile)) {
-            connector = createPTVConnector(serviciosContratablesPTV, gsParamService, gestionDocumentalCCService);
-            pTVConnectorCache.put(profile, connector);
-        } else {
-            connector = pTVConnectorCache.get(profile);
-        }
-
-        return connector;
-    }
-
-    private PhoneAPIConnector createPTVConnector(//
-            ServiciosContratablesPTV serviciosContratablesPTV, //
-            GSParamService gsParamService, //
-            GestionDocumentalCCService gestionDocumentalCCService) {
-
-        try {
-            Optional<ParamGSDTO> url = gsParamService.find(FinalParamGSEnum.PTV_URL);
-            if (!url.isPresent())
-                return null;
-
-            Optional<ParamGSDTO> httpUsr = gsParamService.find(FinalParamGSEnum.PTV_HTTP_USR);
-            if (!httpUsr.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_HTTP_USR);
-
-            Optional<ParamGSDTO> httpPwd = gsParamService.find(FinalParamGSEnum.PTV_HTTP_PWD);
-            if (!httpPwd.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_HTTP_PWD);
-
-            Optional<ParamGSDTO> usr = gsParamService.find(FinalParamGSEnum.PTV_USR);
-            if (!usr.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_USR);
-
-            Optional<ParamGSDTO> pwd = gsParamService.find(FinalParamGSEnum.PTV_PWD);
-            if (!pwd.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_PWD);
-
-            Optional<ParamGSDTO> token = gsParamService.find(FinalParamGSEnum.PTV_TOKEN);
-            if (!token.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_TOKEN);
-
-            Optional<ParamGSDTO> contrato = gsParamService.find(FinalParamGSEnum.PTV_CONTRATO);
-
-            PTVAuthenticationService pTVAuthenticationService = new PTVAuthenticationServiceImpl(//
-                    url.get().getValor(), //
-                    httpUsr.get().getValor(), //
-                    httpPwd.get().getValor(), //
-                    usr.get().getValor(), //
-                    pwd.get().getValor(), //
-                    token.get().getValor(), //
-                    contrato.isPresent() ? contrato.get().getValor() : StringUtils.EMPTY);
-
-            return new PTVConnectorImpl(url.get().getValor(), httpUsr.get().getValor(), httpPwd.get().getValor(), serviciosContratablesPTV,
-                    pTVAuthenticationService, gestionDocumentalCCService);
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }
