@@ -3,6 +3,7 @@ package es.gossan.mq.itx.personalize.avz.actions;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.BDDMockito.given;
 
@@ -18,11 +19,13 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import es.gossan.common.dto.app.bi.facturacion.CargosBIDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.mk.comercial.PaqueteServicioMKDTO;
 import es.gossan.common.dto.app.mk.comercial.PaquetesMKDTO;
 import es.gossan.common.dto.app.mk.comercial.ServiciosMKDTO;
+import es.gossan.mq.it.data.bi.CargosBIService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.data.mk.PaqueteServiciosMKService;
@@ -35,6 +38,9 @@ class AvzAbonadoServiceLocatorImplTest {
 
     @Mock
     private PaqueteServiciosMKService paqueteServiciosMKService;
+
+    @Mock
+    private CargosBIService cargosBIService;
 
     @BeforeEach
     public void setup() {
@@ -50,6 +56,8 @@ class AvzAbonadoServiceLocatorImplTest {
         pservicio.setPaquete(abonado.getPaquete());
         given(paqueteServiciosMKService.find(argThat(p -> p.isVigente() && p.getPaquete().getId().equals(abonado.getPaquete().getId()))))
                 .willReturn(Collections.singletonList(pservicio));
+
+        given(cargosBIService.find(any(CargosBIDTO.class))).willReturn(null);
 
         // when
         List<AbonadoServicioCCDTO> servicios = avzAbonadoServiceLocatorImpl.acquireServices(abonado);
