@@ -104,10 +104,10 @@ public class ListenerBajaAbonadoGolix extends ListenerBajaFtthAbonado {
 
             if (abonado.getCodProvision() != null) {
                 if (abonado.getCodProvision() == ProvisionEnum.GOLIX.getValue()) {
-                    super.doAction(message);
+                    return super.doAction(message);
                 } else if (abonado.getCodProvision() == ProvisionEnum.GOLIX_VOIP.getValue()) {
                     if (abonado.getCodAbonadoPadre() == null) {
-                        super.doAction(message);
+                        return super.doAction(message);
                     } else {
                         if (abonado.getFecBaja() != null) {
                             crearMensajeEditarAbonadoPadre(abonado.getCodAbonadoPadre());
