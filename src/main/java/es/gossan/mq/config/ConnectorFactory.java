@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,11 +21,16 @@ import es.gossan.it.zapi.DummyCredentialImpl;
 import es.gossan.it.zapi.Version;
 import es.gossan.it.zapi.ZapiBuilder;
 import es.gossan.it.zapi.model.security.Credential;
+import es.gossan.mq.core.CachePool;
 import es.gossan.mq.core.Context;
 import es.gossan.mq.it.data.cc.GestionDocumentalCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
+import es.gossan.mq.it.data.pr.FelixPRService;
 import es.gossan.mq.it.data.pr.ServicioPTVZapiPRService;
 import es.gossan.mq.it.data.system.GSParamService;
+import es.gossan.mq.it.thirdparties.felix.connector.FelixConnection;
+import es.gossan.mq.it.thirdparties.felix.connector.FelixConnectionImp;
+import es.gossan.mq.it.thirdparties.felix.connector.FelixConnectorImpl;
 import es.gossan.mq.it.thirdparties.finetwork.actions.ServiciosContratablesFinetwork;
 import es.gossan.mq.it.thirdparties.finetwork.connector.FinetworkConnectorImpl;
 import es.gossan.mq.it.thirdparties.golix.actions.ServiciosContratablesGolix;
@@ -59,6 +65,10 @@ import es.gossan.mq.it.thirdparties.service.TVAPIService;
 
 @Configuration
 public class ConnectorFactory {
+
+    private static final int MAX_TIME_ALIVE = 1000 * 60 * 30; // 30 minutos
+
+    private static final String BEAN_FELIX_CONNECTOR_NAME = "felixConnector";
 
     private static Logger LOGGER = LogManager.getLogger(ConnectorFactory.class);
 
@@ -340,7 +350,7 @@ public class ConnectorFactory {
     @Bean(name = "salesforceAuthenticationConnector")
     @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
     @Autowired
-    public SalesforceAuthenticationConnector getSalesforceServiceConnector(GSParamService gsParamService) {
+    public SalesforceAuthenticationConnector getSalesforceAuthenticationServiceConnector(GSParamService gsParamService) {
         SalesforceAuthenticationConnector connector = null;
 
         ConnectionProfile profile = Context.app.getProfile();
@@ -635,6 +645,56 @@ public class ConnectorFactory {
 
             return new PTVRestMovilConnectorImpl(url.get().getValor(), serviciosContratablesPTV, pTVRestMovilAuthenticationService,
                     gestionDocumentalCCService);
+        } catch (Exception ex) {
+            LOGGER.error(ex.getMessage(), ex);
+        }
+        return null;
+    }
+
+    @Bean(name = BEAN_FELIX_CONNECTOR_NAME)
+    @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
+    @Autowired
+    public FtthAPIConnector getFelixxServiceConnector(//
+            GSParamService gsParamService, //
+            FelixPRService felixPRService) {
+
+        ConnectionProfile profile = Context.app.getProfile();
+
+        FtthAPIConnector connector = (FtthAPIConnector) CachePool.service.getResource(this.getClass().getName(),
+                BEAN_FELIX_CONNECTOR_NAME + profile.name());
+
+        if (connector == null) {
+            connector = createFelixConnector(gsParamService, felixPRService);
+
+            if (connector != null)
+                CachePool.service.addResource(this.getClass().getName(), BEAN_FELIX_CONNECTOR_NAME + profile.name(), connector, MAX_TIME_ALIVE);
+        }
+
+        return connector;
+    }
+
+    private FtthAPIConnector createFelixConnector(GSParamService gsParamService, FelixPRService felixPRService) {
+        try {
+            Optional<ParamGSDTO> paramUrl = gsParamService.find(FinalParamGSEnum.ALEA_FELIX_URL);
+            if (!paramUrl.isPresent() || StringUtils.isBlank(paramUrl.get().getValor()))
+                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.ALEA_FELIX_URL);
+
+            Optional<ParamGSDTO> paramToken = gsParamService.find(FinalParamGSEnum.ALEA_FELIX_TOKEN);
+            if (!paramToken.isPresent() || StringUtils.isBlank(paramToken.get().getValor()))
+                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.ALEA_FELIX_TOKEN);
+
+            Optional<ParamGSDTO> paramShare = gsParamService.find(FinalParamGSEnum.ALEA_FELIX_SHARE);
+
+            Optional<ParamGSDTO> paramPerfil = gsParamService.find(FinalParamGSEnum.ALEA_FELIX_PERFIL);
+
+            FelixConnection felixConnection = new FelixConnectionImp(felixPRService, //
+                    paramUrl.get().getValor(), //
+                    paramToken.get().getValor(), //
+                    paramShare.isPresent() && !StringUtils.isBlank(paramShare.get().getValor()) ? 1 : 0, //
+                    (paramPerfil.isPresent() && !StringUtils.isBlank(paramPerfil.get().getValor())) ? StringUtils.trim(paramPerfil.get().getValor())
+                            : "");
+
+            return new FelixConnectorImpl(felixConnection);
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }
