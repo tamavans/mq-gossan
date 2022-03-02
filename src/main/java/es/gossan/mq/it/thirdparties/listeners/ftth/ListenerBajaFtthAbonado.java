@@ -82,10 +82,7 @@ public class ListenerBajaFtthAbonado implements ActionListener {
 
             if (validate(abonado) //
                     && abonado.getFecBaja() != null //
-                    && abonado.getServicios() != null //
-                    && !abonado.getServicios().isEmpty() //
-                    && serviceFtthConnector.hasContractableServices(abonado.getServicios()) //
-                    && serviceFtthConnector.existsSuscription(abonado.getCliente(), abonado)) {
+                    && serviceFtthConnector.existsSuscription(abonado)) {
 
                 unsubscribeSuscription(abonado);
             }
