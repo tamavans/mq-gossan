@@ -35,7 +35,7 @@ class CarteraCOServiceImpl extends AdapterBeGossanRestService<CarteraCODTO> impl
 
     @Override
     public long maxTimeAlive() {
-        return 1000 * 60 * 10; // 10 minutos
+        return 1000 * 60 * 5; // 5 minutos
     }
 
     @Override
