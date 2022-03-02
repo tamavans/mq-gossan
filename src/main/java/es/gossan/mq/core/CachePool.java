@@ -18,7 +18,7 @@ public enum CachePool {
 
         public ResourceCache(Object value, long timeAlive) {
             this.value = value;
-            this.alive = timeAlive;
+            this.alive = System.currentTimeMillis() + timeAlive;
         }
 
         public Object getValue() {
