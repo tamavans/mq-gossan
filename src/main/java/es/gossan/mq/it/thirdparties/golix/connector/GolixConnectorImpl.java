@@ -12,7 +12,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import es.gossan.common.dto.app.cc.abonados.AbonadoLockStatus;
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
-import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.app.pr.GolixStatusEnum;
@@ -184,7 +183,7 @@ public class GolixConnectorImpl implements FtthAPIConnector {
     }
 
     @Override
-    public Optional<String> createSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+    public Optional<String> createSuscription(AbonadosCCDTO abonado) throws DataErrorException {
         try {
             ReservaOrquestador reservaOrquestador = new ReservaOrquestador();
 
@@ -218,7 +217,7 @@ public class GolixConnectorImpl implements FtthAPIConnector {
     }
 
     @Override
-    public boolean existsSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+    public boolean existsSuscription(AbonadosCCDTO abonado) throws DataErrorException {
         try {
             GolixStatusEnum golixStatus = provisionStatus(generarIdExterno(abonado));
             return golixStatus == GolixStatusEnum.RESERVATION_OK || golixStatus == GolixStatusEnum.CONFIRMED_OK;
@@ -228,7 +227,7 @@ public class GolixConnectorImpl implements FtthAPIConnector {
     }
 
     @Override
-    public Optional<String> updateSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+    public Optional<String> updateSuscription(AbonadosCCDTO abonado) throws DataErrorException {
         try {
             if (abonado.getLockStatus() == null || abonado.getLockStatus() == AbonadoLockStatus.NO_LOCK.value()) {
 
@@ -350,21 +349,6 @@ public class GolixConnectorImpl implements FtthAPIConnector {
 
     private String generarIdExterno(AbonadosCCDTO abonado) {
         return new StringBuilder(authenticationService.getPerfil()).append(TOKEN_ID_SEPARATOR).append(abonado.getId()).toString();
-    }
-
-    @Override
-    public Optional<String> getCustomerId(ClienteCCDTO cliente) throws DataErrorException {
-        return Optional.empty();
-    }
-
-    @Override
-    public String createCustomer(ClienteCCDTO cliente) throws DataErrorException {
-        return StringUtils.EMPTY;
-    }
-
-    @Override
-    public boolean existsCustomer(ClienteCCDTO cliente) throws DataErrorException {
-        return false;
     }
 
     @Override
@@ -492,7 +476,7 @@ public class GolixConnectorImpl implements FtthAPIConnector {
         try {
             abonado.setLockStatus(AbonadoLockStatus.NO_LOCK.value());
 
-            updateSuscription(abonado.getCliente(), abonado);
+            updateSuscription(abonado);
 
             AbonadosCCDTO abonadoModify = abonadosCCService.findById(abonado);
             abonadoModify.setLockStatus(AbonadoLockStatus.NO_LOCK.value());

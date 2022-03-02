@@ -10,12 +10,12 @@ import es.gossan.it.telecom.ptv.ftth.client.model.RequestCreateSubscription;
 public enum ConfigDataAccount {
     from;
 
-    public RequestCreateSubscription customer(ClienteCCDTO cliente, AbonadosCCDTO abonado) {
+    public RequestCreateSubscription customer(AbonadosCCDTO abonado) {
         RequestCreateSubscription requestCreateSubscription = new RequestCreateSubscription();
 
-        setFiscalData(cliente, requestCreateSubscription);
+        setFiscalData(abonado.getCliente(), requestCreateSubscription);
 
-        setContactData(cliente, requestCreateSubscription);
+        setContactData(abonado.getCliente(), requestCreateSubscription);
 
         setBillingAddress(abonado, requestCreateSubscription);
 

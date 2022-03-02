@@ -62,7 +62,7 @@ public class ListenerAltaFtthAbonado implements ActionListener {
     @Autowired
     protected MessageMQService messageMQService;
     @Autowired
-    private ClienteAtributoCCService clienteAtributoCCService;
+    protected ClienteAtributoCCService clienteAtributoCCService;
     @Autowired
     protected AbonadosAtributosCCService abonadosAtributosCCService;
     @Autowired
@@ -98,14 +98,12 @@ public class ListenerAltaFtthAbonado implements ActionListener {
                     && !abonado.getServicios().isEmpty() //
                     && serviceFtthConnector.hasContractableServices(abonado.getServicios())) {
 
-                // El cliente dependiendo del proveedor puede ser el propio cliente o el abonado
-                addCustomer(abonado.getCliente());
                 addCustomer(abonado);
 
-                if (serviceFtthConnector.existsSuscription(abonado.getCliente(), abonado)) {
-                    updateSuscription(abonado.getCliente(), abonado);
+                if (serviceFtthConnector.existsSuscription(abonado)) {
+                    updateSuscription(abonado);
                 } else {
-                    addSuscription(abonado.getCliente(), abonado);
+                    addSuscription(abonado);
                 }
 
                 crearMensajeEnColaDeAlta(abonado);
@@ -119,12 +117,12 @@ public class ListenerAltaFtthAbonado implements ActionListener {
         return error;
     }
 
-    protected Optional<String> addSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
-        return serviceFtthConnector.createSuscription(cliente, abonado);
+    protected Optional<String> addSuscription(AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
+        return serviceFtthConnector.createSuscription(abonado);
     }
 
-    protected Optional<String> updateSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
-        return serviceFtthConnector.updateSuscription(cliente, abonado);
+    protected Optional<String> updateSuscription(AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
+        return serviceFtthConnector.updateSuscription(abonado);
     }
 
     protected void crearMensajeEnColaDeAlta(AbonadosCCDTO abonado) throws DataErrorException, DataRuleException {
@@ -139,34 +137,6 @@ public class ListenerAltaFtthAbonado implements ActionListener {
             throw new DataRuleException(e.getMessage());
         } catch (BusinessException e) {
             throw new DataErrorException(e.getMessage());
-        }
-    }
-
-    protected void addCustomer(ClienteCCDTO cliente) throws DataRuleException, DataErrorException {
-        addCustomer(cliente, Constantes.Atributos.Ftth.CUSTOMER_EXTERNAL_ID);
-    }
-
-    protected void addCustomer(ClienteCCDTO cliente, long atributoCustomerExternalId) throws DataRuleException, DataErrorException {
-        String customerId = null;
-        Optional<ClienteAtributoCCDTO> attribute = cliente.getAttribute(atributoCustomerExternalId);
-
-        if (!attribute.isPresent()) {
-
-            Optional<String> optionalCustomerId = serviceFtthConnector.getCustomerId(cliente);
-
-            if (optionalCustomerId.isPresent()) {
-                customerId = optionalCustomerId.get();
-            } else {
-                customerId = serviceFtthConnector.createCustomer(cliente);
-            }
-
-            if (StringUtils.isNoneBlank(customerId)) {
-                ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(cliente);
-                attrCustomerExternalId.setAtributo(new AtributosDTO(atributoCustomerExternalId));
-                attrCustomerExternalId.setValue(customerId);
-                clienteAtributoCCService.persistir(attrCustomerExternalId);
-                cliente.addAtribute(attrCustomerExternalId);
-            }
         }
     }
 

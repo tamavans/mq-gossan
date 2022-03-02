@@ -11,7 +11,6 @@ import org.apache.commons.lang3.StringUtils;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
-import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.pr.ServicioPTVFtthPRDTO;
 import es.gossan.common.utils.Constantes;
 import es.gossan.it.telecom.ptv.ftth.client.ApiException;
@@ -71,21 +70,6 @@ public class PTVFtthConnectorImpl implements FtthAPIConnector {
     }
 
     @Override
-    public Optional<String> getCustomerId(ClienteCCDTO customer) throws DataErrorException {
-        return Optional.empty();
-    }
-
-    @Override
-    public boolean existsCustomer(ClienteCCDTO customer) throws DataErrorException {
-        return true;
-    }
-
-    @Override
-    public String createCustomer(ClienteCCDTO customer) throws DataErrorException {
-        return StringUtils.EMPTY;
-    }
-
-    @Override
     public boolean hasContractableServices(List<AbonadoServicioCCDTO> serviciosContratados) throws DataErrorException {
         Map<Long, List<ServicioPTVFtthPRDTO>> serviciosDisponibles = null;
         try {
@@ -101,11 +85,11 @@ public class PTVFtthConnectorImpl implements FtthAPIConnector {
     }
 
     @Override
-    public Optional<String> createSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+    public Optional<String> createSuscription(AbonadosCCDTO abonado) throws DataErrorException {
         try {
             Map<Long, String> attributesAbonado = abonado.getAttributeMap();
 
-            RequestCreateSubscription requestCreateSubscription = ConfigDataAccount.from.customer(cliente, abonado);
+            RequestCreateSubscription requestCreateSubscription = ConfigDataAccount.from.customer(abonado);
 
             requestCreateSubscription.setContratoOficial(authenticationService.getContrato());
             requestCreateSubscription.setCodigoTarifa(searchTarifa(abonado).orElseThrow(() -> new DataRuleException("Tarifa no encontrada")));
@@ -211,7 +195,7 @@ public class PTVFtthConnectorImpl implements FtthAPIConnector {
 
     @Override
     public boolean existsCustomer(AbonadosCCDTO abonado) throws DataErrorException {
-        return false;
+        return true;
     }
 
     @Override
@@ -220,12 +204,12 @@ public class PTVFtthConnectorImpl implements FtthAPIConnector {
     }
 
     @Override
-    public boolean existsSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+    public boolean existsSuscription(AbonadosCCDTO abonado) throws DataErrorException {
         return false;
     }
 
     @Override
-    public Optional<String> updateSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+    public Optional<String> updateSuscription(AbonadosCCDTO abonado) throws DataErrorException {
         return Optional.empty();
     }
 

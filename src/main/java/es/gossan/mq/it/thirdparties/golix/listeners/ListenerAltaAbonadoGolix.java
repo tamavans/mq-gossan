@@ -14,7 +14,6 @@ import org.springframework.stereotype.Component;
 import com.fasterxml.jackson.core.type.TypeReference;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
-import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.pr.GolixProcessStatusEnum;
 import es.gossan.common.dto.app.pr.ProvisionEnum;
 import es.gossan.common.dto.mq.MessageMQDTO;
@@ -54,11 +53,6 @@ public class ListenerAltaAbonadoGolix extends ListenerAltaFtthAbonado {
     }
 
     @Override
-    protected void addCustomer(ClienteCCDTO cliente) throws DataRuleException, DataErrorException {
-        // No hacemos nada, en Golix el customer es el abonado
-    }
-
-    @Override
     protected boolean validate(AbonadosCCDTO abonado) throws DataRuleException {
         if (abonado.getCodProvision() == null || abonado.getCodProvision() != ProvisionEnum.GOLIX.getValue())
             return false;
@@ -75,13 +69,13 @@ public class ListenerAltaAbonadoGolix extends ListenerAltaFtthAbonado {
     }
 
     @Override
-    protected Optional<String> addSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
+    protected Optional<String> addSuscription(AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
         Optional<String> referencia = Optional.empty();
 
         try {
             validarAddSuscription(abonado);
 
-            referencia = super.addSuscription(cliente, abonado);
+            referencia = super.addSuscription(abonado);
 
             updateProcessStatus(abonado, GolixProcessStatusEnum.OK, null);
         } catch (DataRuleException e) {
@@ -113,11 +107,11 @@ public class ListenerAltaAbonadoGolix extends ListenerAltaFtthAbonado {
     }
 
     @Override
-    protected Optional<String> updateSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
+    protected Optional<String> updateSuscription(AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
         Optional<String> referencia = Optional.empty();
 
         try {
-            referencia = super.updateSuscription(cliente, abonado);
+            referencia = super.updateSuscription(abonado);
 
             updateProcessStatus(abonado, GolixProcessStatusEnum.OK, null);
         } catch (DataRuleException e) {
@@ -144,17 +138,17 @@ public class ListenerAltaAbonadoGolix extends ListenerAltaFtthAbonado {
 
             if (abonado.getCodProvision() != null) {
                 if (abonado.getCodProvision() == ProvisionEnum.GOLIX.getValue()) {
-                    super.doAction(message);
+                    return super.doAction(message);
                 } else if (abonado.getCodProvision() == ProvisionEnum.GOLIX_VOIP.getValue()) {
                     if (abonado.getCodAbonadoPadre() == null) {
-                        super.doAction(message);
+                        return super.doAction(message);
                     } else {
                         // Si es un abonado que tiene padre, el padré es que está dado de alta en Golix
                         messageAbonado.setCodAbonado(abonado.getCodAbonadoPadre());
                         messageAbonado.setHayCambioPaquete(false);
                         messageAbonado.setHayCambioServicios(false);
                         message.setMessage(objectMapper.writeValueAsString(messageAbonado));
-                        super.doAction(message);
+                        return super.doAction(message);
                     }
                 }
             }

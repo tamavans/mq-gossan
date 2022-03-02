@@ -5,17 +5,10 @@ import java.util.Optional;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
-import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.thirdparties.model.FtthInfo;
 
 public interface FtthAPIConnector {
-
-    Optional<String> getCustomerId(ClienteCCDTO cliente) throws DataErrorException;
-
-    boolean existsCustomer(ClienteCCDTO cliente) throws DataErrorException;
-
-    String createCustomer(ClienteCCDTO cliente) throws DataErrorException;
 
     Optional<String> getCustomerId(AbonadosCCDTO abonado) throws DataErrorException;
 
@@ -27,11 +20,11 @@ public interface FtthAPIConnector {
 
     Optional<FtthInfo> statusService(FtthInfo filter) throws DataErrorException;
 
-    Optional<String> createSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
+    Optional<String> createSuscription(AbonadosCCDTO abonado) throws DataErrorException;
 
-    boolean existsSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
+    boolean existsSuscription(AbonadosCCDTO abonado) throws DataErrorException;
 
-    Optional<String> updateSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
+    Optional<String> updateSuscription(AbonadosCCDTO abonado) throws DataErrorException;
 
     void unsubscribeSuscription(AbonadosCCDTO abonado) throws DataErrorException;
 

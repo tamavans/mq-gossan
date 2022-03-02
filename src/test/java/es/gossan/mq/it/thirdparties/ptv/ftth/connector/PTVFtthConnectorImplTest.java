@@ -120,7 +120,7 @@ class PTVFtthConnectorImplTest {
         given(subscripcionesApi.createSubscription(any(RequestCreateSubscription.class), any(Auth.class))).willReturn(responseCreateSubscription);
 
         // when
-        Optional<String> responseCreateSuscription = pTVFtthConnectorImpl.createSuscription(cliente, abonado);
+        Optional<String> responseCreateSuscription = pTVFtthConnectorImpl.createSuscription(abonado);
 
         Assertions.assertThat(responseCreateSuscription.get()).isEqualTo(idOrderPtv);
     }
@@ -144,7 +144,7 @@ class PTVFtthConnectorImplTest {
         given(serviciosContratables.serviciosDisponibles()).willReturn(serviciosDisponibles);
 
         // when
-        Throwable error = Assertions.catchThrowable(() -> pTVFtthConnectorImpl.createSuscription(cliente, abonado));
+        Throwable error = Assertions.catchThrowable(() -> pTVFtthConnectorImpl.createSuscription(abonado));
 
         Assertions.assertThat(error).isInstanceOf(DataErrorException.class).hasMessage("Tarifa no encontrada");
     }
@@ -172,7 +172,7 @@ class PTVFtthConnectorImplTest {
         given(serviciosContratables.serviciosDisponibles()).willReturn(serviciosDisponibles);
 
         // when
-        Throwable error = Assertions.catchThrowable(() -> pTVFtthConnectorImpl.createSuscription(cliente, abonado));
+        Throwable error = Assertions.catchThrowable(() -> pTVFtthConnectorImpl.createSuscription(abonado));
 
         Assertions.assertThat(error).isInstanceOf(DataErrorException.class).hasMessage("Tarifa no encontrada");
     }
@@ -208,7 +208,7 @@ class PTVFtthConnectorImplTest {
         given(coberturaApi.normalizedAddress(any(RequestNormalizedAddress.class), any(Auth.class))).willReturn(listNormalizedAddress);
 
         // when
-        Throwable error = Assertions.catchThrowable(() -> pTVFtthConnectorImpl.createSuscription(cliente, abonado));
+        Throwable error = Assertions.catchThrowable(() -> pTVFtthConnectorImpl.createSuscription(abonado));
 
         Assertions.assertThat(error).isInstanceOf(DataErrorException.class).hasMessage("Dirección no encontrada");
     }
@@ -248,7 +248,7 @@ class PTVFtthConnectorImplTest {
         given(coberturaApi.normalizedAddress(any(RequestNormalizedAddress.class), any(Auth.class))).willReturn(listNormalizedAddress);
 
         // when
-        Throwable error = Assertions.catchThrowable(() -> pTVFtthConnectorImpl.createSuscription(cliente, abonado));
+        Throwable error = Assertions.catchThrowable(() -> pTVFtthConnectorImpl.createSuscription(abonado));
 
         Assertions.assertThat(error).isInstanceOf(DataErrorException.class).hasMessage("Dirección no encontrada");
     }
@@ -292,7 +292,7 @@ class PTVFtthConnectorImplTest {
         given(coberturaApi.coverage(any(NormalizedAddress.class), any(Auth.class))).willReturn(responseCoverage);
 
         // when
-        Throwable error = Assertions.catchThrowable(() -> pTVFtthConnectorImpl.createSuscription(cliente, abonado));
+        Throwable error = Assertions.catchThrowable(() -> pTVFtthConnectorImpl.createSuscription(abonado));
 
         Assertions.assertThat(error).isInstanceOf(DataErrorException.class).hasMessage("Direccion sin covertura");
     }

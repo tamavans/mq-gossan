@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import es.gossan.common.dto.app.cc.abonados.AbonadoAtributoCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
-import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
+import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.utils.Constantes;
 import es.gossan.mq.it.data.exception.DataErrorException;
@@ -37,18 +37,38 @@ public class ListenerAltaFtthAbonadoPTV extends ListenerAltaFtthAbonado {
     }
 
     @Override
-    protected void addCustomer(AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
-        // No hacemos nada, el PTV el customer es el cliente
+    protected void addCustomer(AbonadosCCDTO abonado, long atributoCustomerExternalId) throws DataRuleException, DataErrorException {
+        String customerId = null;
+        Optional<ClienteAtributoCCDTO> attribute = abonado.getCliente().getAttribute(atributoCustomerExternalId);
+
+        if (!attribute.isPresent()) {
+
+            Optional<String> optionalCustomerId = serviceFtthConnector.getCustomerId(abonado);
+
+            if (optionalCustomerId.isPresent()) {
+                customerId = optionalCustomerId.get();
+            } else {
+                customerId = serviceFtthConnector.createCustomer(abonado);
+            }
+
+            if (StringUtils.isNoneBlank(customerId)) {
+                ClienteAtributoCCDTO attrCustomerExternalId = new ClienteAtributoCCDTO(abonado.getCliente());
+                attrCustomerExternalId.setAtributo(new AtributosDTO(atributoCustomerExternalId));
+                attrCustomerExternalId.setValue(customerId);
+                clienteAtributoCCService.persistir(attrCustomerExternalId);
+                abonado.getCliente().addAtribute(attrCustomerExternalId);
+            }
+        }
     }
 
     @Override
-    protected Optional<String> addSuscription(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
+    protected Optional<String> addSuscription(AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
         validarAddSuscription(abonado);
 
         Optional<String> referencia = Optional.empty();
 
         try {
-            referencia = super.addSuscription(cliente, abonado);
+            referencia = super.addSuscription(abonado);
 
             if (!referencia.isPresent()) {
                 throw new DataErrorException("Referencia alta de servicio no presente");
