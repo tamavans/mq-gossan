@@ -90,7 +90,7 @@ public class ListenerAvzMasMovilAltaAbonado extends ListenerAltaAbonado {
 
                     if (tieneAtributoProvision(codAbonado)) {
                         if (esProvisionable(codAbonado)) {
-                            error = super.doAction(message);
+                            return super.doAction(message);
                         } else {
                             postCreateLineAbonadoAction.configure(new AbonadosCCDTO(codAbonado));
                         }
