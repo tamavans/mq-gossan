@@ -215,7 +215,7 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
                     // 2- Si lo he encontrado en el padre verifico si puedo por crear por fecha
                     // 2.1- Si la fecha hasta del padre es indefinida no creo ya que el servicio esta activo
                     // 2.2- Si la fecha hasta del padre está definida ajusto la fecha desde del servicio para que no se solapen
-                    Date fecDesdeServicio = (fecFacturacion == null) ? new Date() : fecFacturacion;
+                    Date fecDesdeServicio = (fecFacturacion == null) ? abonado.getFecDesde() : fecFacturacion;
                     boolean crear = true;
 
                     if (abonadoServicioActual != null) {
