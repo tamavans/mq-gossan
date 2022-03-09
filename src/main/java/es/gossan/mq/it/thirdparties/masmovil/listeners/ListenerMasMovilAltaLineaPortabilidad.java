@@ -7,12 +7,12 @@ import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 import es.gossan.mq.it.thirdparties.actions.PostCreateLineAbonadoAction;
-import es.gossan.mq.it.thirdparties.listeners.ListenerAltaLineaPortabilidad;
+import es.gossan.mq.it.thirdparties.masmovil.listeners.components.ListenerMasMovilAltaLineaPortabilidadComponents;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 @Component("listenerMasMovilAltaLineaPortabilidad")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
-public class ListenerMasMovilAltaLineaPortabilidad extends ListenerAltaLineaPortabilidad {
+public class ListenerMasMovilAltaLineaPortabilidad extends ListenerMasMovilAltaLineaPortabilidadComponents {
 
     @Autowired
     public ListenerMasMovilAltaLineaPortabilidad(

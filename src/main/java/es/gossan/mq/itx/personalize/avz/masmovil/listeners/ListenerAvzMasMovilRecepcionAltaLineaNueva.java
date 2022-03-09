@@ -6,16 +6,13 @@ import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
-import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
-import es.gossan.common.dto.app.pr.ProvisionEnum;
-import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.thirdparties.actions.PostCreateLineAbonadoAction;
-import es.gossan.mq.it.thirdparties.listeners.ListenerAltaLineaNueva;
+import es.gossan.mq.it.thirdparties.masmovil.listeners.components.ListenerMasMovilAltaLineaNuevaComponents;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 @Component("listenerAvzMasMovilRecepcionAltaLineaNueva")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
-public class ListenerAvzMasMovilRecepcionAltaLineaNueva extends ListenerAltaLineaNueva {
+public class ListenerAvzMasMovilRecepcionAltaLineaNueva extends ListenerMasMovilAltaLineaNuevaComponents {
 
     @Autowired
     public ListenerAvzMasMovilRecepcionAltaLineaNueva(
@@ -26,13 +23,4 @@ public class ListenerAvzMasMovilRecepcionAltaLineaNueva extends ListenerAltaLine
         super(servicePhoneConnector, postCreateLineAbonadoAction);
     }
 
-    @Override
-    protected boolean validaciones(AbonadosCCDTO abonado) throws DataErrorException {
-        if (abonado.getCodProvision() == null //
-                || abonado.getCodProvision() == ProvisionEnum.MASMOVIL.getValue()) {
-            return super.validaciones(abonado);
-        } else {
-            return false;
-        }
-    }
 }

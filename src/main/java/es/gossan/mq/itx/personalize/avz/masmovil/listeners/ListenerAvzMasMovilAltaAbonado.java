@@ -31,12 +31,12 @@ import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
 import es.gossan.mq.it.thirdparties.actions.AltaLineaNueva;
 import es.gossan.mq.it.thirdparties.actions.AltaLineaPortabilidad;
 import es.gossan.mq.it.thirdparties.actions.PostCreateLineAbonadoAction;
-import es.gossan.mq.it.thirdparties.listeners.ListenerAltaAbonado;
+import es.gossan.mq.it.thirdparties.masmovil.listeners.components.ListenerMasMovilAltaAbonadoComponents;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 @Component("listenerAvzMasMovilAltaAbonado")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
-public class ListenerAvzMasMovilAltaAbonado extends ListenerAltaAbonado {
+public class ListenerAvzMasMovilAltaAbonado extends ListenerMasMovilAltaAbonadoComponents {
 
     private static final Logger LOGGER = LogManager.getLogger(ListenerAvzMasMovilAltaAbonado.class);
 
@@ -85,8 +85,8 @@ public class ListenerAvzMasMovilAltaAbonado extends ListenerAltaAbonado {
                 if (abonado == null)
                     throw new DataErrorException("No existe el abonado");
 
-                if (abonado.getCodProvision() == null //
-                        || abonado.getCodProvision() == ProvisionEnum.MASMOVIL.getValue()) {
+                if (abonado.getCodProvision() != null //
+                        && abonado.getCodProvision() == ProvisionEnum.MASMOVIL.getValue()) {
 
                     if (tieneAtributoProvision(codAbonado)) {
                         if (esProvisionable(codAbonado)) {
