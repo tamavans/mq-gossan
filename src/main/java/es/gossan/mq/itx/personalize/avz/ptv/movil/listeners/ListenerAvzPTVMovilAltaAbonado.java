@@ -100,7 +100,7 @@ public class ListenerAvzPTVMovilAltaAbonado extends ListenerPTVMovilAltaAbonadoC
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
-            sendMail(message, abonado, ex);
+            sendMail(message, abonado, ex.getMessage());
         }
 
         return error;

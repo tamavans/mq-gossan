@@ -90,10 +90,13 @@ public class ListenerAltaAbonado implements ActionListener {
 
             abonado = configureAbonado(codAbonado);
 
-            if (!procesoEnCurso(abonado) //
-                    && abonado.getServicios() != null //
-                    && !abonado.getServicios().isEmpty() //
-                    && servicePhoneConnector.hasContractableServices(abonado.getServicios())) {
+            if (!procesoEnCurso(abonado)) {
+
+                if (abonado.getServicios() == null || abonado.getServicios().isEmpty())
+                    throw new DataRuleException("El abonado no tiene servicios");
+
+                if (!servicePhoneConnector.hasContractableServices(abonado.getServicios()))
+                    throw new DataRuleException("El abonado no tiene servicios provisionales");
 
                 String idCustomer = addCustomer(abonado.getCliente());
 
@@ -117,7 +120,7 @@ public class ListenerAltaAbonado implements ActionListener {
         } catch (Exception e) {
             LOGGER.error(e.getMessage(), e);
             error = ErrorMQBuilder.create.from(this.getClass(), e);
-            sendMail(message, abonado, e);
+            sendMail(message, abonado, e.getMessage());
 
             try {
                 crearAtributoEstadoTelefonia(abonado, "Error " + ExtractMessageException.messages(e));
@@ -198,7 +201,7 @@ public class ListenerAltaAbonado implements ActionListener {
         return abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.ESTADO_PROCESO).equals(ConstantesMQ.Messages.EN_CURSO);
     }
 
-    protected void sendMail(MessageMQDTO message, AbonadosCCDTO abonado, Exception e) {
+    protected void sendMail(MessageMQDTO message, AbonadosCCDTO abonado, String txtError) {
         try {
             Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION);
             if (email.isPresent() && !StringUtils.isBlank(email.get().getValor())) {
@@ -213,7 +216,7 @@ public class ListenerAltaAbonado implements ActionListener {
                     values.put(MAIL_VALUE_ABONADO, "No disponible");
                 }
 
-                values.put(MAIL_VALUE_ERROR, e.getMessage());
+                values.put(MAIL_VALUE_ERROR, txtError);
 
                 Map<String, Object> params = new HashMap<>();
                 params.put("values", values);
