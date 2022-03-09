@@ -110,12 +110,19 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
 
                         return error;
                     } else if (lineInfo.get().getStatus().equals(LineInfo.Status.REJECTED)) {
+                        String messageAtributoEstadoTelefonia;
+
                         if (StringUtils.isNotBlank(lineInfo.get().getStatusDetail())) {
-                            actualizarAtributoEstadoTelefonia(abonado.getId(),
-                                    ConstantesMQ.Messages.PORTABILIDAD_LINEA_RECHAZADA + " - " + lineInfo.get().getStatusDetail());
+                            messageAtributoEstadoTelefonia = ConstantesMQ.Messages.PORTABILIDAD_LINEA_RECHAZADA + " - "
+                                    + lineInfo.get().getStatusDetail();
                         } else {
-                            actualizarAtributoEstadoTelefonia(abonado.getId(), ConstantesMQ.Messages.PORTABILIDAD_LINEA_RECHAZADA);
+                            messageAtributoEstadoTelefonia = ConstantesMQ.Messages.PORTABILIDAD_LINEA_RECHAZADA;
                         }
+
+                        actualizarAtributoEstadoTelefonia(abonado.getId(), messageAtributoEstadoTelefonia);
+
+                        sendMail(message, abonado, messageAtributoEstadoTelefonia);
+
                         return error;
                     }
                 }
@@ -127,7 +134,7 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
 
             if (!relanzarMensaje(error, message)) {
-                sendMail(message, abonado, ex);
+                sendMail(message, abonado, ex.getMessage());
             }
         }
 
@@ -180,7 +187,7 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
         return false;
     }
 
-    private void sendMail(MessageMQDTO message, AbonadosCCDTO abonado, Exception e) {
+    private void sendMail(MessageMQDTO message, AbonadosCCDTO abonado, String txtError) {
         try {
             Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION);
             if (email.isPresent() && !StringUtils.isBlank(email.get().getValor())) {
@@ -195,7 +202,7 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
                     values.put(MAIL_VALUE_ABONADO, "No disponible");
                 }
 
-                values.put(MAIL_VALUE_ERROR, e.getMessage());
+                values.put(MAIL_VALUE_ERROR, txtError);
 
                 Map<String, Object> params = new HashMap<>();
                 params.put("values", values);
