@@ -207,6 +207,7 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
 
             for (AbonadoServicioCCDTO iAbonadoServicio : abonadoNew.getServicios()) {
                 if (iAbonadoServicio.getFecHasta() == null //
+                        && iAbonadoServicio.getFecDesde().before(abonadoNew.getFecDesde())
                         && listIdServiciosOpcionalesPaquete99.contains(iAbonadoServicio.getServicio().getId())) {
 
                     modify = true;
