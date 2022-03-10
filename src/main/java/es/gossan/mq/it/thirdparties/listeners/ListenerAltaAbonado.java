@@ -96,7 +96,7 @@ public class ListenerAltaAbonado implements ActionListener {
                     throw new DataRuleException("El abonado no tiene servicios");
 
                 if (!servicePhoneConnector.hasContractableServices(abonado.getServicios()))
-                    throw new DataRuleException("El abonado no tiene servicios provisionales");
+                    throw new DataRuleException("El abonado no tiene servicios provisionables");
 
                 String idCustomer = addCustomer(abonado.getCliente());
 
