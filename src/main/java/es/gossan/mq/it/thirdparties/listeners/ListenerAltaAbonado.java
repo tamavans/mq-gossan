@@ -123,7 +123,7 @@ public class ListenerAltaAbonado implements ActionListener {
             sendMail(message, abonado, e.getMessage());
 
             try {
-                crearAtributoEstadoTelefonia(abonado, "Error " + ExtractMessageException.messages(e));
+                crearAtributoEstadoTelefonia(abonado, ExtractMessageException.messages(e));
             } catch (Exception e1) {
                 LOGGER.error(e1.getMessage(), e1);
             }

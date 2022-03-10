@@ -76,11 +76,8 @@ public class ListenerAltaFtthAbonadoPTV extends ListenerAltaFtthAbonado {
 
             crearAtributoExternalServiceId(abonado, referencia.get());
             crearAtributoEstado(abonado, ConstantesMQ.Messages.EN_CURSO);
-        } catch (DataRuleException e) {
-            crearAtributoEstado(abonado, "Error " + ExtractMessageException.messages(e));
-            throw e;
         } catch (Exception e) {
-            crearAtributoEstado(abonado, "Error " + e.getMessage());
+            crearAtributoEstado(abonado, ExtractMessageException.messages(e));
             throw e;
         }
 

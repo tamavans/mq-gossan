@@ -73,11 +73,8 @@ public class ListenerBajaAbonadoGolix extends ListenerBajaFtthAbonado {
             abonadoModify.getAbonadoGolix().setProcessStatusDetail(null);
             abonadoModify.setPropagateMQ(false);
             abonadosCCService.modify(abonadoModify);
-        } catch (DataRuleException e) {
-            updateProcessStatus(abonado, GolixProcessStatusEnum.ERROR, "Error " + ExtractMessageException.messages(e));
-            throw e;
         } catch (Exception e) {
-            updateProcessStatus(abonado, GolixProcessStatusEnum.ERROR, "Error " + e.getMessage());
+            updateProcessStatus(abonado, GolixProcessStatusEnum.ERROR, ExtractMessageException.messages(e));
             throw e;
         }
     }

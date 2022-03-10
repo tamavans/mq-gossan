@@ -78,11 +78,8 @@ public class ListenerAltaAbonadoGolix extends ListenerAltaFtthAbonado {
             referencia = super.addSuscription(abonado);
 
             updateProcessStatus(abonado, GolixProcessStatusEnum.OK, null);
-        } catch (DataRuleException e) {
-            updateProcessStatus(abonado, GolixProcessStatusEnum.ERROR, "Error " + ExtractMessageException.messages(e));
-            throw e;
         } catch (Exception e) {
-            updateProcessStatus(abonado, GolixProcessStatusEnum.ERROR, "Error " + e.getMessage());
+            updateProcessStatus(abonado, GolixProcessStatusEnum.ERROR, ExtractMessageException.messages(e));
             throw e;
         }
 
@@ -114,11 +111,8 @@ public class ListenerAltaAbonadoGolix extends ListenerAltaFtthAbonado {
             referencia = super.updateSuscription(abonado);
 
             updateProcessStatus(abonado, GolixProcessStatusEnum.OK, null);
-        } catch (DataRuleException e) {
-            updateProcessStatus(abonado, GolixProcessStatusEnum.ERROR, "Error " + ExtractMessageException.messages(e));
-            throw e;
         } catch (Exception e) {
-            updateProcessStatus(abonado, GolixProcessStatusEnum.ERROR, "Error " + e.getMessage());
+            updateProcessStatus(abonado, GolixProcessStatusEnum.ERROR, ExtractMessageException.messages(e));
             throw e;
         }
 
