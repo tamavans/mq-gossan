@@ -94,25 +94,26 @@ public class ListenerModificacionAbonado implements ActionListener {
             configureAttributesAbonado(abonado);
 
             List<AbonadoServicioCCDTO> serviciosContratados = abonadoServiceLocator.acquireServices(abonado);
-            if (serviciosContratados != null //
-                    && !serviciosContratados.isEmpty() //
-                    && servicePhoneConnector.hasContractableServices(serviciosContratados)) {
 
-                ClienteCCDTO cliente = clientesCCService.findById(abonado.getCliente());
+            if (serviciosContratados == null || serviciosContratados.isEmpty())
+                throw new DataRuleException("El abonado no tiene servicios");
 
-                configureAttributesCliente(cliente);
+            if (!servicePhoneConnector.hasContractableServices(serviciosContratados))
+                throw new DataRuleException("El abonado no tiene servicios provisionables");
 
-                abonado.setCliente(cliente);
-                abonado.setServicios(serviciosContratados);
+            ClienteCCDTO cliente = clientesCCService.findById(abonado.getCliente());
 
-                if (existsLine(cliente, abonado)) {
-                    modificarLinea.actualizar(servicePhoneConnector, cliente, abonado);
+            configureAttributesCliente(cliente);
 
-                    if (tieneServicioAFuturo(abonado))
-                        relanzarMensaje(abonado);
-                }
+            abonado.setCliente(cliente);
+            abonado.setServicios(serviciosContratados);
+
+            if (existsLine(cliente, abonado)) {
+                modificarLinea.actualizar(servicePhoneConnector, cliente, abonado);
+
+                if (tieneServicioAFuturo(abonado))
+                    relanzarMensaje(abonado);
             }
-
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
@@ -143,7 +144,8 @@ public class ListenerModificacionAbonado implements ActionListener {
         valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_ABONADO, abonado.getId());
 
         try {
-            messageMQService.create(new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage), new QueueMQDTO(ConstantesMQ.Queues.EDITAR_ABONADO_DIARIA)));
+            messageMQService.create(
+                    new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage), new QueueMQDTO(ConstantesMQ.Queues.EDITAR_ABONADO_DIARIA)));
         } catch (RuleBusinessException e) {
             throw new DataRuleException(e.getMessage());
         } catch (BusinessException e) {

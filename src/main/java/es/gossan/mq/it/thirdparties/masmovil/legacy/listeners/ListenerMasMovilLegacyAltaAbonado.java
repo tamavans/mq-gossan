@@ -9,13 +9,13 @@ import org.springframework.stereotype.Component;
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
 import es.gossan.mq.it.thirdparties.actions.AltaLineaNueva;
 import es.gossan.mq.it.thirdparties.actions.AltaLineaPortabilidad;
-import es.gossan.mq.it.thirdparties.listeners.ListenerAltaAbonado;
+import es.gossan.mq.it.thirdparties.masmovil.listeners.components.ListenerMasMovilAltaAbonadoComponents;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 @Deprecated
 @Component("listenerMasMovilLegacyAltaAbonado")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
-public class ListenerMasMovilLegacyAltaAbonado extends ListenerAltaAbonado {
+public class ListenerMasMovilLegacyAltaAbonado extends ListenerMasMovilAltaAbonadoComponents {
 
     @Autowired
     public ListenerMasMovilLegacyAltaAbonado(

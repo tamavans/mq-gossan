@@ -7,13 +7,13 @@ import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 import es.gossan.mq.it.thirdparties.actions.PostCreateLineAbonadoAction;
-import es.gossan.mq.it.thirdparties.listeners.ListenerAltaLineaNueva;
+import es.gossan.mq.it.thirdparties.masmovil.listeners.components.ListenerMasMovilAltaLineaNuevaComponents;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 @Deprecated
 @Component("listenerMasMovilLegacyAltaLineaNueva")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
-public class ListenerMasMovilLegacyAltaLineaNueva extends ListenerAltaLineaNueva {
+public class ListenerMasMovilLegacyAltaLineaNueva extends ListenerMasMovilAltaLineaNuevaComponents {
 
     @Autowired
     public ListenerMasMovilLegacyAltaLineaNueva(
