@@ -144,7 +144,8 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
                                 fatherSubscriber.getServicios()
                                         .add(createOptionalService(fatherSubscriber, fecDesdeServicioPadre, iPaqueteServicioFatherSubscriber,
                                                 StringUtils.isBlank(iAbonadoServicioSonSubscriber.getTxtConcepto())
-                                                        ? iPaqueteServicioFatherSubscriber.getServicio().getName()
+                                                        ? iPaqueteServicioFatherSubscriber.getServicio().getName() + " "
+                                                                + sonSubscriber.getTxtTerminal()
                                                         : iAbonadoServicioSonSubscriber.getTxtConcepto() + " " + sonSubscriber.getTxtTerminal()));
                                 break;
                             }

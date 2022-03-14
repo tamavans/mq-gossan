@@ -384,7 +384,7 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
                                         .add(createOptionalService(abonadoPadre, iAbonadoServicioAbonadoHijo.getFecDesde(),
                                                 iPaqueteServicioAbonadoPadre,
                                                 StringUtils.isBlank(iAbonadoServicioAbonadoHijo.getTxtConcepto())
-                                                        ? iPaqueteServicioAbonadoPadre.getServicio().getName()
+                                                        ? iPaqueteServicioAbonadoPadre.getServicio().getName() + " " + abonadoHijo.getTxtTerminal()
                                                         : iAbonadoServicioAbonadoHijo.getTxtConcepto() + " " + abonadoHijo.getTxtTerminal()));
                                 break;
                             }
