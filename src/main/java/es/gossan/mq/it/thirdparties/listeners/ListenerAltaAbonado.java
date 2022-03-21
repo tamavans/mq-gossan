@@ -114,7 +114,7 @@ public class ListenerAltaAbonado implements ActionListener {
                         crearMensajeEnColaDeAlta(abonado, idCustomer, idOrder.orElse(StringUtils.EMPTY));
                     }
 
-                    crearAtributoEstadoTelefonia(abonado, ConstantesMQ.Messages.EN_CURSO);
+                    persistirAtributoEstadoTelefonia(abonado.getId(), ConstantesMQ.Messages.EN_CURSO);
                 }
             }
         } catch (Exception e) {
@@ -122,10 +122,12 @@ public class ListenerAltaAbonado implements ActionListener {
             error = ErrorMQBuilder.create.from(this.getClass(), e);
             sendMail(message, abonado, e.getMessage());
 
-            try {
-                crearAtributoEstadoTelefonia(abonado, ExtractMessageException.messages(e));
-            } catch (Exception e1) {
-                LOGGER.error(e1.getMessage(), e1);
+            if (abonado != null && abonado.getId() != null) {
+                try {
+                    persistirAtributoEstadoTelefonia(abonado.getId(), ExtractMessageException.messages(e));
+                } catch (Exception e1) {
+                    LOGGER.error(e1.getMessage(), e1);
+                }
             }
         }
 
@@ -263,10 +265,10 @@ public class ListenerAltaAbonado implements ActionListener {
         return StringUtils.EMPTY;
     }
 
-    private void crearAtributoEstadoTelefonia(AbonadosCCDTO abonado, String status) throws DataErrorException, DataRuleException {
-        AbonadoAtributoCCDTO atributoEnCurso = new AbonadoAtributoCCDTO(abonado, new AtributosDTO(Constantes.Atributos.Telefonia.ESTADO_PROCESO));
-        atributoEnCurso.setName(StringUtils.substring(status, 0, 100));
-
-        abonadosAtributosCCService.persistir(atributoEnCurso);
+    private void persistirAtributoEstadoTelefonia(Long codAbonado, String message) throws DataErrorException, DataRuleException {
+        AbonadoAtributoCCDTO abonadoAtributo = new AbonadoAtributoCCDTO(new AbonadosCCDTO(codAbonado),
+                new AtributosDTO(Constantes.Atributos.Telefonia.ESTADO_PROCESO));
+        abonadoAtributo.setName(StringUtils.substring(message, 0, 100));
+        abonadosAtributosCCService.persistir(abonadoAtributo);
     }
 }

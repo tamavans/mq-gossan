@@ -36,6 +36,7 @@ import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
 import es.gossan.mq.it.data.cc.ClientesCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
+import es.gossan.mq.it.data.exception.ExtractMessageException;
 import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.actions.PostCreateLineAbonadoAction;
 import es.gossan.mq.it.thirdparties.model.LineInfo;
@@ -98,7 +99,7 @@ public class ListenerAltaLineaNueva implements ActionListener {
 
                     postCreateLineAbonadoAction.configure(abonado);
 
-                    actualizarAtributoEstadoTelefonia(abonado);
+                    persistirAtributoEstadoTelefonia(abonado.getId(), ConstantesMQ.Messages.ALTA_LINEA_FINALIZADA);
 
                     servicePhoneConnector.setRiskLimit(abonado);
 
@@ -112,7 +113,15 @@ public class ListenerAltaLineaNueva implements ActionListener {
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
 
             if (!relanzarMensaje(error, message)) {
-                sendMail(message, abonado, ex);
+                sendMail(message, abonado, ex.getMessage());
+
+                if (abonado != null && abonado.getId() != null) {
+                    try {
+                        persistirAtributoEstadoTelefonia(abonado.getId(), ExtractMessageException.messages(ex));
+                    } catch (Exception e1) {
+                        LOGGER.error(e1.getMessage(), e1);
+                    }
+                }
             }
         }
 
@@ -123,19 +132,20 @@ public class ListenerAltaLineaNueva implements ActionListener {
         return true;
     }
 
-    private void actualizarAtributoEstadoTelefonia(AbonadosCCDTO abonado) throws DataErrorException, DataRuleException {
-        AbonadoAtributoCCDTO atributoEnCurso = new AbonadoAtributoCCDTO(abonado, new AtributosDTO(Constantes.Atributos.Telefonia.ESTADO_PROCESO));
-        atributoEnCurso.setName(ConstantesMQ.Messages.ALTA_LINEA_FINALIZADA);
-        abonadosAtributosCCService.persistir(atributoEnCurso);
+    private void persistirAtributoEstadoTelefonia(Long codAbonado, String message) throws DataErrorException, DataRuleException {
+        AbonadoAtributoCCDTO abonadoAtributo = new AbonadoAtributoCCDTO(new AbonadosCCDTO(codAbonado),
+                new AtributosDTO(Constantes.Atributos.Telefonia.ESTADO_PROCESO));
+        abonadoAtributo.setName(StringUtils.substring(message, 0, 100));
+        abonadosAtributosCCService.persistir(abonadoAtributo);
     }
 
     private boolean relanzarMensaje(ErrorMQDTO error, MessageMQDTO message) {
         try {
             Map<String, ?> values = MessageTransform.instance.toMap(message);
             Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
-            String idOrden = ((String) values.get(ConstantesMQ.AttributesJSON.ID));
-            String iccid = ((String) values.get(ConstantesMQ.AttributesJSON.ICCID));
-            String idCustomer = ((String) values.get(ConstantesMQ.AttributesJSON.REFRENCIA));
+            String idOrden = (String) values.get(ConstantesMQ.AttributesJSON.ID);
+            String iccid = (String) values.get(ConstantesMQ.AttributesJSON.ICCID);
+            String idCustomer = (String) values.get(ConstantesMQ.AttributesJSON.REFRENCIA);
             int codEjecucion = values.get(ConstantesMQ.AttributesJSON.COD_EJECUCION) == null ? 0
                     : ((Number) values.get(ConstantesMQ.AttributesJSON.COD_EJECUCION)).intValue();
 
@@ -144,10 +154,10 @@ public class ListenerAltaLineaNueva implements ActionListener {
 
             if (codEjecucion < 4) {
                 Map<String, Object> valuesForMessage = new HashMap<>();
-                valuesForMessage.put(ConstantesMQ.AttributesJSON.REFRENCIA, idCustomer);
-                valuesForMessage.put(ConstantesMQ.AttributesJSON.ICCID, iccid);
-                valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_ABONADO, codAbonado);
                 valuesForMessage.put(ConstantesMQ.AttributesJSON.ID, idOrden);
+                valuesForMessage.put(ConstantesMQ.AttributesJSON.ICCID, iccid);
+                valuesForMessage.put(ConstantesMQ.AttributesJSON.REFRENCIA, idCustomer);
+                valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_ABONADO, codAbonado);
                 valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_EJECUCION, ++codEjecucion);
 
                 messageMQService.create(
@@ -162,7 +172,7 @@ public class ListenerAltaLineaNueva implements ActionListener {
         return false;
     }
 
-    private void sendMail(MessageMQDTO message, AbonadosCCDTO abonado, Exception e) {
+    private void sendMail(MessageMQDTO message, AbonadosCCDTO abonado, String txtError) {
         try {
             Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION);
             if (email.isPresent() && !StringUtils.isBlank(email.get().getValor())) {
@@ -177,7 +187,7 @@ public class ListenerAltaLineaNueva implements ActionListener {
                     values.put(MAIL_VALUE_ABONADO, "No disponible");
                 }
 
-                values.put(MAIL_VALUE_ERROR, e.getMessage());
+                values.put(MAIL_VALUE_ERROR, txtError);
 
                 Map<String, Object> params = new HashMap<>();
                 params.put("values", values);
