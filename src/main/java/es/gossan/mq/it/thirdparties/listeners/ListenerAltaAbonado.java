@@ -90,7 +90,7 @@ public class ListenerAltaAbonado implements ActionListener {
 
             abonado = configureAbonado(codAbonado);
 
-            if (!procesoEnCurso(abonado)) {
+            if (puedoProcesar(abonado)) {
 
                 if (abonado.getServicios() == null || abonado.getServicios().isEmpty())
                     throw new DataRuleException("El abonado no tiene servicios");
@@ -195,12 +195,15 @@ public class ListenerAltaAbonado implements ActionListener {
         return null;
     }
 
-    private boolean procesoEnCurso(AbonadosCCDTO abonado) {
+    private boolean puedoProcesar(AbonadosCCDTO abonado) {
         if (!abonado.getAttributeMap().containsKey(Constantes.Atributos.Telefonia.ESTADO_PROCESO)
                 || abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.ESTADO_PROCESO) == null)
-            return false;
+            return true;
 
-        return abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.ESTADO_PROCESO).equals(ConstantesMQ.Messages.EN_CURSO);
+        return !abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.ESTADO_PROCESO).equals(ConstantesMQ.Messages.EN_CURSO)
+                && !abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.ESTADO_PROCESO)
+                        .equals(ConstantesMQ.Messages.PORTABILIDAD_LINEA_FINALIZADA)
+                && !abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.ESTADO_PROCESO).equals(ConstantesMQ.Messages.ALTA_LINEA_FINALIZADA);
     }
 
     protected void sendMail(MessageMQDTO message, AbonadosCCDTO abonado, String txtError) {
