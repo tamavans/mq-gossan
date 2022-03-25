@@ -169,9 +169,9 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
                 if (modify)
                     abonadosCCService.modify(abonadoNew);
             }
-
-            addServices(abonadoNew, null);
         }
+
+        addServices(abonadoNew, null);
     }
 
     private void before99AfterX(AbonadosCCDTO abonadoOld, AbonadosCCDTO abonadoNew) throws DataErrorException, DataRuleException {
