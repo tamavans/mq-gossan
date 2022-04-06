@@ -40,4 +40,9 @@ public class PostCreateLineAbonadoImpl implements PostCreateLineAbonadoAction {
         abonadosCCService.modify(entity);
     }
 
+    @Override
+    public void rejected(AbonadosCCDTO abonado, String detail) throws DataRuleException, DataErrorException {
+        // No hacemos nada
+    }
+
 }

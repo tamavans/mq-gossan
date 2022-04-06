@@ -111,6 +111,9 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
 
                         return error;
                     } else if (lineInfo.get().getStatus().equals(LineInfo.Status.REJECTED)) {
+
+                        postCreateLineAbonadoAction.rejected(abonado, lineInfo.get().getStatusDetail());
+
                         String messageAtributoEstadoTelefonia;
 
                         if (StringUtils.isNotBlank(lineInfo.get().getStatusDetail())) {

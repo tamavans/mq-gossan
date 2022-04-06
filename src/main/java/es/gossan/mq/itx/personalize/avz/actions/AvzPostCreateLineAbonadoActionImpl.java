@@ -36,6 +36,8 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
     @Autowired
     private AbonadoServicioCCService abonadoServicioCCService;
 
+    protected abstract boolean hasServicioContratable(long codServicio) throws DataRuleException, DataErrorException;
+
     @Override
     public void configure(AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
         AbonadosCCDTO entity = abonadosCCService.findById(abonado);
@@ -68,7 +70,10 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
         }
     }
 
-    protected abstract boolean hasServicioContratable(long codServicio) throws DataRuleException, DataErrorException;
+    @Override
+    public void rejected(AbonadosCCDTO abonado, String detail) throws DataRuleException, DataErrorException {
+        // Aquí la personalización para Avanza
+    }
 
     private Optional<AbonadosCCDTO> getFatherSubscriber(AbonadosCCDTO subscriberChild) throws DataErrorException {
         if (UtilsEnum.instance.esNumero(subscriberChild.getTxtAlias())) {
