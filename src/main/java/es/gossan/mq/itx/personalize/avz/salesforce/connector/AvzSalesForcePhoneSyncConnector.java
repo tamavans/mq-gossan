@@ -8,5 +8,5 @@ public interface AvzSalesForcePhoneSyncConnector {
 
     void syncPortDate(AbonadosCCDTO subscriber);
 
-    void syncPortRejected(AbonadosCCDTO subscriber);
+    void syncPortRejected(AbonadosCCDTO subscriber, String detail);
 }

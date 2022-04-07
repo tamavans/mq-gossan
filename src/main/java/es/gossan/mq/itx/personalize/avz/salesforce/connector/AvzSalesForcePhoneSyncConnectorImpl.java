@@ -102,10 +102,10 @@ public class AvzSalesForcePhoneSyncConnectorImpl implements AvzSalesForcePhoneSy
     }
 
     @Override
-    public void syncPortRejected(AbonadosCCDTO subscriber) {
+    public void syncPortRejected(AbonadosCCDTO subscriber, String detail) {
         try {
             TokenDTO token = salesforceAuthenticationConnector.login();
-            RequestSyncPortRejected requestPortRejected = getRequestSyncPortRejected(subscriber);
+            RequestSyncPortRejected requestPortRejected = getRequestSyncPortRejected(subscriber, detail);
             ResponseSync responseSync = syncMovilAvanzaApi.syncPortRejected(token, requestPortRejected);
 
             if (responseSync.getStatus().equalsIgnoreCase("ERROR")) {
@@ -117,12 +117,12 @@ public class AvzSalesForcePhoneSyncConnectorImpl implements AvzSalesForcePhoneSy
 
     }
 
-    private RequestSyncPortRejected getRequestSyncPortRejected(AbonadosCCDTO subscriber) {
+    private RequestSyncPortRejected getRequestSyncPortRejected(AbonadosCCDTO subscriber, String detail) {
         RequestSyncPortRejected requestPortRejected = new RequestSyncPortRejected();
         requestPortRejected.setIdGossan(String.valueOf(subscriber.getId()));
         requestPortRejected.setNumeroLinea(subscriber.getTxtTerminal());
-        requestPortRejected.setObservacionesPortabilidad("Portabilidad rechazada");
-        return null;
+        requestPortRejected.setObservacionesPortabilidad("Portabilidad rechazada" + (StringUtils.isNotBlank(detail) ? " " + detail : ""));
+        return requestPortRejected;
     }
 
     private void sendMail(AbonadosCCDTO abonado, String message) {
