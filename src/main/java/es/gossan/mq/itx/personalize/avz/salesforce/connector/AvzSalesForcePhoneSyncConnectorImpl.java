@@ -24,6 +24,7 @@ import es.gossan.it.salesforce.client.api.avanza.SyncMovilAvanzaApiImpl;
 import es.gossan.it.salesforce.client.model.TokenDTO;
 import es.gossan.it.salesforce.client.model.avanza.RequestSyncDatePortability;
 import es.gossan.it.salesforce.client.model.avanza.RequestSyncNumberPhone;
+import es.gossan.it.salesforce.client.model.avanza.RequestSyncPortRejected;
 import es.gossan.it.salesforce.client.model.avanza.ResponseSync;
 import es.gossan.mq.it.comunication.MailService;
 import es.gossan.mq.it.data.exception.DataErrorException;
@@ -98,6 +99,30 @@ public class AvzSalesForcePhoneSyncConnectorImpl implements AvzSalesForcePhoneSy
         requestPortDate.setIdGossan(String.valueOf(subscriber.getId()));
         requestPortDate.setNumeroLinea(subscriber.getTxtTerminal());
         return requestPortDate;
+    }
+
+    @Override
+    public void syncPortRejected(AbonadosCCDTO subscriber) {
+        try {
+            TokenDTO token = salesforceAuthenticationConnector.login();
+            RequestSyncPortRejected requestPortRejected = getRequestSyncPortRejected(subscriber);
+            ResponseSync responseSync = syncMovilAvanzaApi.syncPortRejected(token, requestPortRejected);
+
+            if (responseSync.getStatus().equalsIgnoreCase("ERROR")) {
+                sendMail(subscriber, responseSync.getMsgError());
+            }
+        } catch (DataErrorException | SalesForceDataException e) {
+            LOGGER.error(e.getMessage(), e);
+        }
+
+    }
+
+    private RequestSyncPortRejected getRequestSyncPortRejected(AbonadosCCDTO subscriber) {
+        RequestSyncPortRejected requestPortRejected = new RequestSyncPortRejected();
+        requestPortRejected.setIdGossan(String.valueOf(subscriber.getId()));
+        requestPortRejected.setNumeroLinea(subscriber.getTxtTerminal());
+        requestPortRejected.setObservacionesPortabilidad("Portabilidad rechazada");
+        return null;
     }
 
     private void sendMail(AbonadosCCDTO abonado, String message) {

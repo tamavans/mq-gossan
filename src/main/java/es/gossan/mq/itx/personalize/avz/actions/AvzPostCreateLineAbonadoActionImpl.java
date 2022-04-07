@@ -73,6 +73,8 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
     @Override
     public void rejected(AbonadosCCDTO abonado, String detail) throws DataRuleException, DataErrorException {
         // Aquí la personalización para Avanza
+
+        avzSalesForcePhoneSyncConnector.syncPortRejected(abonado);
     }
 
     private Optional<AbonadosCCDTO> getFatherSubscriber(AbonadosCCDTO subscriberChild) throws DataErrorException {
