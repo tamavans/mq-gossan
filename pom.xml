@@ -188,13 +188,6 @@
             <version>1.0.0</version>
         </dependency>
         
-        <!-- fibracat client -->
-        <dependency>
-            <groupId>es.gossan.it</groupId>
-            <artifactId>fibracat-client</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-        
         <!-- alea Felix -->
         <dependency>
             <groupId>es.gossan</groupId>
