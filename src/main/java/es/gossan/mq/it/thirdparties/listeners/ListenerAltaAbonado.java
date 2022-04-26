@@ -37,7 +37,6 @@ import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
 import es.gossan.mq.it.data.cc.ClientesCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
-import es.gossan.mq.it.data.exception.ExtractMessageException;
 import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
 import es.gossan.mq.it.thirdparties.actions.AltaLineaNueva;
@@ -121,14 +120,6 @@ public class ListenerAltaAbonado implements ActionListener {
             LOGGER.error(e.getMessage(), e);
             error = ErrorMQBuilder.create.from(this.getClass(), e);
             sendMail(message, abonado, e.getMessage());
-
-            if (abonado != null && abonado.getId() != null) {
-                try {
-                    persistirAtributoEstadoTelefonia(abonado.getId(), ExtractMessageException.messages(e));
-                } catch (Exception e1) {
-                    LOGGER.error(e1.getMessage(), e1);
-                }
-            }
         }
 
         return error;

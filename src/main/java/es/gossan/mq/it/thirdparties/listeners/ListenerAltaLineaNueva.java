@@ -36,7 +36,6 @@ import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
 import es.gossan.mq.it.data.cc.ClientesCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
-import es.gossan.mq.it.data.exception.ExtractMessageException;
 import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.actions.PostCreateLineAbonadoAction;
 import es.gossan.mq.it.thirdparties.model.LineInfo;
@@ -114,14 +113,6 @@ public class ListenerAltaLineaNueva implements ActionListener {
 
             if (!relanzarMensaje(error, message)) {
                 sendMail(message, abonado, ex.getMessage());
-
-                if (abonado != null && abonado.getId() != null) {
-                    try {
-                        persistirAtributoEstadoTelefonia(abonado.getId(), ExtractMessageException.messages(ex));
-                    } catch (Exception e1) {
-                        LOGGER.error(e1.getMessage(), e1);
-                    }
-                }
             }
         }
 
