@@ -12,6 +12,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
+import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
+import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.app.mk.comercial.PaqueteServicioMKDTO;
 import es.gossan.common.dto.app.mk.comercial.ServiciosMKDTO;
 import es.gossan.common.utils.UtilsEnum;
@@ -20,6 +22,7 @@ import es.gossan.mq.it.data.cc.AbonadosCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.data.mk.PaqueteServiciosMKService;
+import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.actions.PostCreateLineAbonadoAction;
 import es.gossan.mq.itx.personalize.avz.salesforce.connector.AvzSalesForcePhoneSyncConnector;
 
@@ -35,6 +38,8 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
     private AvzSalesForcePhoneSyncConnector avzSalesForcePhoneSyncConnector;
     @Autowired
     private AbonadoServicioCCService abonadoServicioCCService;
+    @Autowired
+    private GSParamService gsParamService;
 
     protected abstract boolean hasServicioContratable(long codServicio) throws DataRuleException, DataErrorException;
 
@@ -59,21 +64,28 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
 
         abonadosCCService.modify(entity);
 
-        if (isNewLine) {
-            avzSalesForcePhoneSyncConnector.syncPhoneNumber(entity);
-        } else {
-            AbonadosCCDTO abonadoSalesForce = new AbonadosCCDTO(entity.getId());
-            abonadoSalesForce.setFecInstalacion((abonado.getFechaOperacion() == null) ? new Date() : abonado.getFechaOperacion());
-            abonadoSalesForce.setTxtTerminal(entity.getTxtTerminal());
+        Optional<ParamGSDTO> sincronizarSalesforce = gsParamService.find(FinalParamGSEnum.MQ_AVANZA_POST_CREATE_LINE_ABONADO_SINCRONIZAR_SALESFORCE);
+        if (sincronizarSalesforce.isPresent() && StringUtils.equals(sincronizarSalesforce.get().getValor(), "1")) {
+            if (isNewLine) {
+                avzSalesForcePhoneSyncConnector.syncPhoneNumber(entity);
+            } else {
+                AbonadosCCDTO abonadoSalesForce = new AbonadosCCDTO(entity.getId());
+                abonadoSalesForce.setFecInstalacion((abonado.getFechaOperacion() == null) ? new Date() : abonado.getFechaOperacion());
+                abonadoSalesForce.setTxtTerminal(entity.getTxtTerminal());
 
-            avzSalesForcePhoneSyncConnector.syncPortDate(abonadoSalesForce);
+                avzSalesForcePhoneSyncConnector.syncPortDate(abonadoSalesForce);
+            }
         }
     }
 
     @Override
     public void rejected(AbonadosCCDTO abonado, String detail) throws DataRuleException, DataErrorException {
+        // Optional<ParamGSDTO> sincronizarSalesforce =
+        // gsParamService.find(FinalParamGSEnum.MQ_AVANZA_POST_CREATE_LINE_ABONADO_SINCRONIZAR_SALESFORCE);
+        // if (sincronizarSalesforce.isPresent() && StringUtils.equals(sincronizarSalesforce.get().getValor(), "1")) {
         // Descomentar cuando quieran que les notifiquemos las portabilidades rechazadas.
         // avzSalesForcePhoneSyncConnector.syncPortRejected(abonado, detail);
+        // }
     }
 
     private Optional<AbonadosCCDTO> getFatherSubscriber(AbonadosCCDTO subscriberChild) throws DataErrorException {
