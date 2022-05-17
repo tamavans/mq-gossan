@@ -63,6 +63,7 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
     private SimpleDateFormat masmovilDateFormat = new SimpleDateFormat(MasMovilConstantes.Formatos.FECHA_PORTABILIDAD);
 
     public MasMovilConnectorImpl() {
+        // No hacemos nada
     }
 
     public HttpHeaders httpHeaders() {
@@ -83,24 +84,17 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
                     case CIF:
                         entity.setDocumentType(MasMovilConstantes.TipoDocumentoFiscal.CIF.getValue());
                         break;
-                    case DNI:
-                    case DNI_SIN_VALIDAR:
-                        entity.setDocumentType(MasMovilConstantes.TipoDocumentoFiscal.DNI.getValue());
-                        break;
                     case NIE:
                         entity.setDocumentType(MasMovilConstantes.TipoDocumentoFiscal.NIE.getValue());
-                        break;
-                    case NIF:
-                        entity.setDocumentType(MasMovilConstantes.TipoDocumentoFiscal.NIF.getValue());
                         break;
                     case PASAPORTE:
                         entity.setDocumentType(MasMovilConstantes.TipoDocumentoFiscal.PAS.getValue());
                         break;
                     default:
-                        entity.setDocumentType(MasMovilConstantes.TipoDocumentoFiscal.DNI.getValue());
+                        entity.setDocumentType(MasMovilConstantes.TipoDocumentoFiscal.NIF.getValue());
                 }
             } else {
-                entity.setDocumentType(MasMovilConstantes.TipoDocumentoFiscal.DNI.getValue());
+                entity.setDocumentType(MasMovilConstantes.TipoDocumentoFiscal.NIF.getValue());
             }
             entity.setFiscalId(cliente.getTxtIndfiscal());
             entity.setName(cliente.getName());
@@ -120,20 +114,20 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
                 entity.setAddressStreet(DireccionFormatter.generarCalle(cliente.getDireccion()));
             }
 
-            try {
-                String url = new StringBuilder(tokenGosServiceConnector.getUrl()).append("/telefonia/mm/customer/").toString();
-                ResponseEntity<ClienteTelfoniaDTO> response = restTemplate.postForEntity(url,
-                        new HttpEntity<ClienteTelfoniaDTO>(entity, httpHeaders()), ClienteTelfoniaDTO.class);
+            String url = new StringBuilder(tokenGosServiceConnector.getUrl()).append("/telefonia/mm/customer/").toString();
+            ResponseEntity<ClienteTelfoniaDTO> response = restTemplate.postForEntity(url, new HttpEntity<ClienteTelfoniaDTO>(entity, httpHeaders()),
+                    ClienteTelfoniaDTO.class);
 
+            if (response.getStatusCodeValue() == 200 && response.getBody() != null) {
                 String customerId = response.getBody().getReferencia();
 
                 addCustomerAtributo(cliente, Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID, customerId);
 
                 return customerId;
-            } catch (Exception ex) {
-                throw new DataErrorException(ex);
+            } else {
+                throw new DataErrorException("No se ha podido crear el cliente en Masmóvil");
             }
-        } catch (IllegalStateException ex) {
+        } catch (Exception ex) {
             throw new DataErrorException(ex);
         }
     }
@@ -232,10 +226,8 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
             ResponseEntity<LineaTelefonicaDTO[]> responseEntity = restTemplate.postForEntity(
                     new StringBuilder(tokenGosServiceConnector.getUrl()).append("/telefonia/mm/lineas/movil/search").toString(), entity,
                     LineaTelefonicaDTO[].class);
-            if (responseEntity.getStatusCodeValue() == 200) {
-                if (responseEntity.getBody() != null) {
-                    return Arrays.asList(responseEntity.getBody());
-                }
+            if (responseEntity.getStatusCodeValue() == 200 && responseEntity.getBody() != null) {
+                return Arrays.asList(responseEntity.getBody());
             }
         } catch (Exception ex) {
             throw new DataErrorException(ex);
@@ -447,7 +439,6 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
 
         String operadorDonante = atributosAbonado.get(Constantes.Atributos.Telefonia.MOVIL_OPERADOR_DONANTE);
         linea.setOperadorDonante(operadorDonante);
-        operadorDonante = null;
 
         String fechaPortabilidad = atributosAbonado.get(Constantes.Atributos.Telefonia.MOVIL_FEC_PORTABILIDAD);
         try {
@@ -455,7 +446,6 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
         } catch (ParseException e) {
             throw new DataErrorException(e);
         }
-        fechaPortabilidad = null;
     }
 
     private void configurarDatosTitularLinea(AbonadosCCDTO abonado, LineaTelefonicaDTO linea, Map<Long, String> atributosAbonado)
@@ -465,34 +455,28 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
 
             String idFiscalTitular = atributosAbonado.get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_FISCAL_ID);
             linea.getTitular().setContactFiscalId(idFiscalTitular);
-            idFiscalTitular = null;
 
             String tipoFiscalTitular = atributosAbonado.get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_FISCAL_TIPO);
             linea.getTitular().setContactDocumentType(tipoFiscalTitular);
-            tipoFiscalTitular = null;
 
             String nombreTitular = atributosAbonado.get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_NOMBRE);
             linea.getTitular().setName(nombreTitular);
             linea.getTitular().setContactName(nombreTitular);
-            nombreTitular = null;
 
             String primerApellidoTitular = atributosAbonado.get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_PRIMER_APELLIDO);
             if (primerApellidoTitular != null && !StringUtils.isBlank(primerApellidoTitular)) {
                 linea.getTitular().setContactFamilyName1(primerApellidoTitular);
             }
-            primerApellidoTitular = null;
 
             String segundoApellidoTitular = atributosAbonado.get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_SEGUNDO_APELLIDO);
             if (segundoApellidoTitular != null && !StringUtils.isBlank(segundoApellidoTitular)) {
                 linea.getTitular().setContactFamilyName2(segundoApellidoTitular);
             }
-            segundoApellidoTitular = null;
 
             String nacionalidad = atributosAbonado.get(Constantes.Atributos.Telefonia.MOVIL_TITULAR_NACIONALIDAD);
             if (nacionalidad != null && !StringUtils.isBlank(nacionalidad)) {
                 linea.getTitular().setNationality(nacionalidad);
             }
-            nacionalidad = null;
 
         } else {
             linea.getTitular().setFiscalId(abonado.getCliente().getTxtIndfiscal());
