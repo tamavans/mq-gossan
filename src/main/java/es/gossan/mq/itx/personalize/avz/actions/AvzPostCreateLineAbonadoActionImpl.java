@@ -6,8 +6,6 @@ import java.util.List;
 import java.util.Optional;
 
 import org.apache.commons.lang3.StringUtils;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
@@ -24,11 +22,10 @@ import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.data.mk.PaqueteServiciosMKService;
 import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.actions.PostCreateLineAbonadoAction;
+import es.gossan.mq.itx.personalize.avz.AvzSincronizarAbonadoPadre;
 import es.gossan.mq.itx.personalize.avz.salesforce.connector.AvzSalesForcePhoneSyncConnector;
 
 public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLineAbonadoAction {
-
-    private static final Logger LOGGER = LogManager.getLogger(AvzPostCreateLineAbonadoActionImpl.class);
 
     @Autowired
     private AbonadosCCService abonadosCCService;
@@ -40,6 +37,8 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
     private AbonadoServicioCCService abonadoServicioCCService;
     @Autowired
     private GSParamService gsParamService;
+    @Autowired
+    private AvzSincronizarAbonadoPadre avzSincronizarAbonadoPadre;
 
     protected abstract boolean hasServicioContratable(long codServicio) throws DataRuleException, DataErrorException;
 
@@ -51,18 +50,13 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
 
         setUpEntity(entity, abonado);
 
-        Optional<AbonadosCCDTO> fatherSubscriber = getFatherSubscriber(entity);
-        if (fatherSubscriber.isPresent()) {
-            List<AbonadoServicioCCDTO> services = abonadosCCService.serviciosVigentesObligatoriosYOpcionales(new AbonadosCCDTO(entity.getId()));
-            entity.setServicios(services);
-            copyServicesInFahterSubscriber(fatherSubscriber.get(), entity, abonado.getFechaOperacion());
-            entity.setServicios(null); // Dependiendo de la configuración del abonado puede contener servicios obligatorio, produciendo un error en el
-                                       // modify
+        if (StringUtils.isNoneBlank(entity.getTxtAlias())) {
+            abonadosCCService.modify(entity);
+            avzSincronizarAbonadoPadre.sincronizar(Long.parseLong(entity.getTxtAlias()));
         } else {
             addServices(entity, abonado.getFechaOperacion());
+            abonadosCCService.modify(entity);
         }
-
-        abonadosCCService.modify(entity);
 
         Optional<ParamGSDTO> sincronizarSalesforce = gsParamService.find(FinalParamGSEnum.MQ_AVANZA_POST_CREATE_LINE_ABONADO_SINCRONIZAR_SALESFORCE);
         if (sincronizarSalesforce.isPresent() && StringUtils.equals(sincronizarSalesforce.get().getValor(), "1")) {
@@ -86,95 +80,6 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
         // Descomentar cuando quieran que les notifiquemos las portabilidades rechazadas.
         // avzSalesForcePhoneSyncConnector.syncPortRejected(abonado, detail);
         // }
-    }
-
-    private Optional<AbonadosCCDTO> getFatherSubscriber(AbonadosCCDTO subscriberChild) throws DataErrorException {
-        if (UtilsEnum.instance.esNumero(subscriberChild.getTxtAlias())) {
-
-            if (subscriberChild.getId() == Long.parseLong(subscriberChild.getTxtAlias())) {
-                throw new DataErrorException("El abonado " + subscriberChild.getTxtTerminal() + " tiene establecido como padre a él mismo");
-            }
-
-            try {
-                return Optional.of(abonadosCCService.findById(new AbonadosCCDTO(Long.parseLong(subscriberChild.getTxtAlias()))));
-            } catch (NumberFormatException | DataRuleException | DataErrorException e) {
-                throw new DataErrorException("Padre con id " + subscriberChild.getTxtAlias() + " no encontrado", e);
-            }
-        }
-        return Optional.empty();
-    }
-
-    private void copyServicesInFahterSubscriber(AbonadosCCDTO fatherSubscriber, AbonadosCCDTO sonSubscriber, final Date fecFacturacion)
-            throws DataRuleException, DataErrorException {
-
-        if (!sonSubscriber.getServicios().isEmpty()) {
-
-            // Busco los servicios opcionales que tienen el padre actualmente para no copiar los servicios que ya exista
-            AbonadoServicioCCDTO abonadoServicio = new AbonadoServicioCCDTO();
-            abonadoServicio.setAbonado(fatherSubscriber);
-            List<AbonadoServicioCCDTO> listAbonadoServicioFatherSubscriberActual = lastCodSecAbonandoServicio(
-                    abonadoServicioCCService.find(abonadoServicio));
-
-            fatherSubscriber.setServicios(new ArrayList<>());
-
-            PaqueteServicioMKDTO filtroServicios = new PaqueteServicioMKDTO();
-            filtroServicios.setPaquete(fatherSubscriber.getPaquete());
-            List<PaqueteServicioMKDTO> paqueteServiciosFatherSubscriber = paqueteServiciosMKService.find(filtroServicios);
-
-            if (paqueteServiciosFatherSubscriber != null && !paqueteServiciosFatherSubscriber.isEmpty()) {
-
-                for (PaqueteServicioMKDTO iPaqueteServicioFatherSubscriber : paqueteServiciosFatherSubscriber) {
-
-                    for (AbonadoServicioCCDTO iAbonadoServicioSonSubscriber : sonSubscriber.getServicios()) {
-
-                        if (iPaqueteServicioFatherSubscriber.getServicio().getId().equals(iAbonadoServicioSonSubscriber.getServicio().getId())) {
-
-                            // Busco el servicio que vamos a crear en los servicios actuales del padre
-                            AbonadoServicioCCDTO abonadoServicioFatherSubscriberActual = null;
-                            for (AbonadoServicioCCDTO iAbonadoServicioFatherSubscriberActual : listAbonadoServicioFatherSubscriberActual) {
-                                if (iAbonadoServicioFatherSubscriberActual.getServicio().getId()
-                                        .equals(iAbonadoServicioSonSubscriber.getServicio().getId())) {
-
-                                    abonadoServicioFatherSubscriberActual = iAbonadoServicioFatherSubscriberActual;
-                                    break;
-                                }
-                            }
-
-                            // Verificio si podemos crear el servicio
-                            // 1- Si no he encontrado el sericio en el padre creo sin problemas
-                            // 2- Si lo he encontrado en el padre verifico si puedo por crear por fecha
-                            // 2.1- Si la fecha hasta del padre es indefinida no creo ya que el servicio esta activo
-                            // 2.2- Si la fecha hasta del padre está definida ajusto la fecha desde del servicio para que no se solapen
-                            Date fecDesdeServicioPadre = (fecFacturacion == null) ? iAbonadoServicioSonSubscriber.getFecDesde() : fecFacturacion;
-                            boolean crear = true;
-
-                            if (abonadoServicioFatherSubscriberActual != null) {
-                                if (abonadoServicioFatherSubscriberActual.getFecHasta() == null) {
-                                    crear = false;
-                                } else {
-                                    if (fecDesdeServicioPadre.compareTo(abonadoServicioFatherSubscriberActual.getFecHasta()) < 0) {
-                                        fecDesdeServicioPadre = abonadoServicioFatherSubscriberActual.getFecHasta();
-                                    }
-                                }
-                            }
-
-                            if (crear && paqueteServicioValido(iPaqueteServicioFatherSubscriber, fecDesdeServicioPadre)) {
-                                fatherSubscriber.getServicios()
-                                        .add(createOptionalService(fatherSubscriber, fecDesdeServicioPadre, iPaqueteServicioFatherSubscriber,
-                                                StringUtils.isBlank(iAbonadoServicioSonSubscriber.getTxtConcepto())
-                                                        ? iPaqueteServicioFatherSubscriber.getServicio().getName() + " "
-                                                                + sonSubscriber.getTxtTerminal()
-                                                        : iAbonadoServicioSonSubscriber.getTxtConcepto() + " " + sonSubscriber.getTxtTerminal()));
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (!fatherSubscriber.getServicios().isEmpty())
-                abonadosCCService.modify(fatherSubscriber);
-        }
     }
 
     private AbonadoServicioCCDTO createOptionalService(AbonadosCCDTO abonado, Date fecFacturacion, PaqueteServicioMKDTO item, String txtConcepto) {

@@ -8,8 +8,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
@@ -51,6 +49,7 @@ import es.gossan.mq.it.data.mk.PaqueteServiciosMKService;
 import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.masmovil.actions.ServiciosContratablesMasMovil;
 import es.gossan.mq.it.thirdparties.ptv.movil.actions.ServiciosContratablesPTV;
+import es.gossan.mq.itx.personalize.avz.AvzSincronizarAbonadoPadre;
 
 @Component("listenerAvzMovilEditarAbonado")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
@@ -77,6 +76,8 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
     private ServiciosContratablesPTV serviciosContratablesPTV;
     @Autowired
     private ServiciosContratablesMasMovil serviciosContratablesMasMovil;
+    @Autowired
+    private AvzSincronizarAbonadoPadre avzSincronizarAbonadoPadre;
 
     public ErrorMQDTO doAction(MessageMQDTO message) {
         ErrorMQDTO error = null;
@@ -90,26 +91,33 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
             abonadoNew.setFechaOperacion(message.getDateIn());
             abonadoNew.setAtributos(abonadosAtributosCCService.find(new AbonadoAtributoCCDTO(new AbonadosCCDTO(abonadoNew.getId()))));
 
-            if (UtilsEnum.instance.esTelefonoMovil(abonadoNew.getTxtTerminal()) && lineaActiva(abonadoNew)) {
+            if (UtilsEnum.instance.esTelefonoMovil(abonadoNew.getTxtTerminal())) {
+                if (lineaActiva(abonadoNew)) {
+                    AbonadosCCDTO abonadoOld;
 
-                AbonadosCCDTO abonadoOld;
+                    if (abonadoNew.getCodSec() == 1) {
+                        abonadoOld = abonadosCCService.findById(new AbonadosCCDTO(codAbonado, abonadoNew.getCodSec()));
+                        abonadoOld.setFecHasta(message.getDateIn());
+                    } else {
+                        abonadoOld = abonadosCCService.findById(new AbonadosCCDTO(codAbonado, abonadoNew.getCodSec() - 1));
+                    }
 
-                if (abonadoNew.getCodSec() == 1) {
-                    abonadoOld = abonadosCCService.findById(new AbonadosCCDTO(codAbonado, abonadoNew.getCodSec()));
-                    abonadoOld.setFecHasta(message.getDateIn());
-                } else {
-                    abonadoOld = abonadosCCService.findById(new AbonadosCCDTO(codAbonado, abonadoNew.getCodSec() - 1));
+                    if (abonadoOld.getPaquete().getId() != 99 && abonadoNew.getPaquete().getId() != 99) {
+                        beforeXAfterX(abonadoOld, abonadoNew);
+                    } else if (abonadoOld.getPaquete().getId() == 99 && abonadoNew.getPaquete().getId() != 99) {
+                        before99AfterX(abonadoOld, abonadoNew);
+                    } else if (abonadoOld.getPaquete().getId() != 99 && abonadoNew.getPaquete().getId() == 99) {
+                        beforeXAfter99(abonadoOld, abonadoNew);
+                    } else {
+                        // before99After99(abonadoNew);
+                    }
+
+                    if (StringUtils.isNoneBlank(abonadoNew.getTxtAlias())) {
+                        avzSincronizarAbonadoPadre.sincronizar(Long.parseLong(abonadoNew.getTxtAlias()));
+                    }
                 }
-
-                if (abonadoOld.getPaquete().getId() != 99 && abonadoNew.getPaquete().getId() != 99) {
-                    beforeXAfterX(abonadoOld, abonadoNew);
-                } else if (abonadoOld.getPaquete().getId() == 99 && abonadoNew.getPaquete().getId() != 99) {
-                    before99AfterX(abonadoOld, abonadoNew);
-                } else if (abonadoOld.getPaquete().getId() != 99 && abonadoNew.getPaquete().getId() == 99) {
-                    beforeXAfter99(abonadoOld, abonadoNew);
-                } else {
-                    before99After99(abonadoNew);
-                }
+            } else {
+                avzSincronizarAbonadoPadre.sincronizar(codAbonado);
             }
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
@@ -137,9 +145,6 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
         return false;
     }
 
-    /**
-     * Si el paquete es diferente establecemos la fecha hasta de los servicios opcionales del paquete viejo
-     */
     private void beforeXAfterX(AbonadosCCDTO abonadoOld, AbonadosCCDTO abonadoNew) throws DataRuleException, DataErrorException {
         if (!abonadoOld.getPaquete().getId().equals(abonadoNew.getPaquete().getId())) {
             List<Long> listIdServiciosOpcionalesPaqueteAbonadoOld = getListIdServiciosOpcionalesPaquete(abonadoOld.getPaquete());
@@ -175,42 +180,11 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
     }
 
     private void before99AfterX(AbonadosCCDTO abonadoOld, AbonadosCCDTO abonadoNew) throws DataErrorException, DataRuleException {
-        Optional<AbonadosCCDTO> abonadoPadre = getFatherSubscriber(abonadoOld);
-
         List<Long> listIdServiciosOpcionalesPaquete99 = getListIdServiciosOpcionalesPaquete(new PaquetesMKDTO(99l));
 
         AbonadoServicioCCDTO abonadoServicio = new AbonadoServicioCCDTO();
         abonadoServicio.setAbonado(new AbonadosCCDTO(abonadoNew.getId()));
         abonadoNew.setServicios(lastCodSecAbonandoServicio(abonadoServicioCCService.find(abonadoServicio)));
-
-        Set<Long> listIdServiciosOpcionalesAbonadoNew = abonadoNew.getServicios().stream().map(abs -> abs.getServicio().getId())
-                .collect(Collectors.toSet());
-
-        // Finalizo los servicios opcionales del abonado PADRE que esté en el paquete 99 y estén en abonadoNew
-        if (abonadoPadre.isPresent()) {
-            abonadoServicio = new AbonadoServicioCCDTO();
-            abonadoServicio.setAbonado(abonadoPadre.get());
-            abonadoPadre.get().setServicios(lastCodSecAbonandoServicio(abonadoServicioCCService.find(abonadoServicio)));
-
-            if (abonadoPadre.get().getServicios() != null) {
-                boolean modify = false;
-
-                for (AbonadoServicioCCDTO iAbonadoServicioPadre : abonadoPadre.get().getServicios()) {
-                    if (iAbonadoServicioPadre.getFecHasta() == null
-                            && listIdServiciosOpcionalesPaquete99.contains(iAbonadoServicioPadre.getServicio().getId())
-                            && listIdServiciosOpcionalesAbonadoNew.contains(iAbonadoServicioPadre.getServicio().getId())) {
-
-                        modify = true;
-                        iAbonadoServicioPadre.setFecHasta(abonadoOld.getFecHasta());
-                        iAbonadoServicioPadre.setFinalizar(true);
-                        logger(iAbonadoServicioPadre, false);
-                    }
-                }
-
-                if (modify)
-                    abonadosCCService.modify(abonadoPadre.get());
-            }
-        }
 
         // Finalizo los servicios opcionales de abonadoNew que pertenezcan al paquete 99
         if (abonadoNew.getServicios() != null) {
@@ -236,8 +210,6 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
     }
 
     private void beforeXAfter99(AbonadosCCDTO abonadoOld, AbonadosCCDTO abonadoNew) throws DataErrorException, DataRuleException {
-        Optional<AbonadosCCDTO> abonadoPadre = getFatherSubscriber(abonadoNew);
-
         List<Long> listIdServiciosOpcionalesPaqueteAbonadoOld = getListIdServiciosOpcionalesPaquete(abonadoOld.getPaquete());
         List<Long> listIdServiciosOpcionalesPaquete99 = getListIdServiciosOpcionalesPaquete(new PaquetesMKDTO(99l));
 
@@ -264,56 +236,6 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
             if (modify)
                 abonadosCCService.modify(abonadoNew);
         }
-
-        if (abonadoPadre.isPresent()) {
-            // La lista devuelta por el find tiene un tamaño fijo, por tanto paso los datos a una lista editable.
-            abonadoServicio = new AbonadoServicioCCDTO();
-            abonadoServicio.setAbonado(abonadoPadre.get());
-            List<AbonadoServicioCCDTO> abonadoServicioPadreFixed = lastCodSecAbonandoServicio(abonadoServicioCCService.find(abonadoServicio));
-
-            abonadoPadre.get().setServicios(new ArrayList<>());
-
-            for (AbonadoServicioCCDTO iAbonadoServicio : abonadoServicioPadreFixed) {
-                abonadoPadre.get().getServicios().add(iAbonadoServicio);
-            }
-
-            sincronizeServicesInFahterSubscriber(abonadoPadre.get(), abonadoNew);
-        }
-    }
-
-    private void before99After99(AbonadosCCDTO abonadoNew) throws DataErrorException, DataRuleException {
-        Optional<AbonadosCCDTO> abonadoPadre = getFatherSubscriber(abonadoNew);
-
-        if (abonadoPadre.isPresent()) {
-            // La lista devuelta por el find tiene un tamaño fijo, por tanto paso los datos a una lista editable.
-            AbonadoServicioCCDTO abonadoServicio = new AbonadoServicioCCDTO();
-            abonadoServicio.setAbonado(abonadoPadre.get());
-            List<AbonadoServicioCCDTO> abonadoServicioPadreFixed = lastCodSecAbonandoServicio(abonadoServicioCCService.find(abonadoServicio));
-
-            abonadoPadre.get().setServicios(new ArrayList<>());
-
-            for (AbonadoServicioCCDTO iAbonadoServicio : abonadoServicioPadreFixed) {
-                abonadoPadre.get().getServicios().add(iAbonadoServicio);
-            }
-
-            abonadoServicio = new AbonadoServicioCCDTO();
-            abonadoServicio.setAbonado(new AbonadosCCDTO(abonadoNew.getId()));
-            abonadoNew.setServicios(lastCodSecAbonandoServicio(abonadoServicioCCService.find(abonadoServicio)));
-
-            sincronizeServicesInFahterSubscriber(abonadoPadre.get(), abonadoNew);
-        }
-    }
-
-    private Optional<AbonadosCCDTO> getFatherSubscriber(AbonadosCCDTO subscriberChild) {
-        if (UtilsEnum.instance.esNumero(subscriberChild.getTxtAlias())) {
-            try {
-                return Optional.of(abonadosCCService.findById(new AbonadosCCDTO(Long.parseLong(subscriberChild.getTxtAlias()))));
-            } catch (NumberFormatException | DataRuleException | DataErrorException e) {
-                LOGGER.warn("Padre no encontrado");
-                LOGGER.error(e.getMessage(), e);
-            }
-        }
-        return Optional.empty();
     }
 
     private List<Long> getListIdServiciosOpcionalesPaquete(PaquetesMKDTO paquete) throws DataRuleException, DataErrorException {
@@ -326,89 +248,12 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
         listServiciosPaquete = paqueteServiciosMKService.find(paqueteServicio);
 
         for (PaqueteServicioMKDTO iPaqueteServicio : listServiciosPaquete) {
-            if (iPaqueteServicio.getbIndOpcional()) {
+            if (iPaqueteServicio.getbIndOpcional().equals(Boolean.TRUE)) {
                 listIdServiciosPaquete.add(iPaqueteServicio.getServicio().getId());
             }
         }
 
         return listIdServiciosPaquete;
-    }
-
-    // El abonadoHijo siempre tendrá el paquete 99
-    private void sincronizeServicesInFahterSubscriber(AbonadosCCDTO abonadoPadre, AbonadosCCDTO abonadoHijo)
-            throws DataRuleException, DataErrorException {
-
-        if (!abonadoHijo.getServicios().isEmpty()) {
-            List<Long> listIdServiciosOpcionalesPaquete99 = getListIdServiciosOpcionalesPaquete(new PaquetesMKDTO(99l));
-
-            boolean modify = false;
-
-            Set<Long> listIdServicesAbonadoHijo = abonadoHijo.getServicios().stream().map(abs -> abs.getServicio().getId())
-                    .collect(Collectors.toSet());
-            List<Long> listIdServicesAbonadoPadreTratado = new ArrayList<>();
-
-            if (abonadoPadre.getServicios() == null) {
-                abonadoPadre.setServicios(new ArrayList<>());
-            } else {
-                for (AbonadoServicioCCDTO iAbonadoServicioAbonadoPadre : abonadoPadre.getServicios()) {
-
-                    // Sólo tenemos en cuenta aquellos servicios que están en el paquete 99
-                    if (listIdServiciosOpcionalesPaquete99.contains(iAbonadoServicioAbonadoPadre.getServicio().getId())
-                            // Sólo tenemos en cuenta aquellos servicios que están en los opcionales del abonado hijo
-                            && listIdServicesAbonadoHijo.contains(iAbonadoServicioAbonadoPadre.getServicio().getId())) {
-
-                        listIdServicesAbonadoPadreTratado.add(iAbonadoServicioAbonadoPadre.getServicio().getId());
-
-                        // Busco el servicio opcional del abonado hijo y establezco la fecha hasta al padre si es distinta
-                        for (AbonadoServicioCCDTO iAbonadoServicioAbonadoHijos : abonadoHijo.getServicios()) {
-
-                            if (iAbonadoServicioAbonadoPadre.getServicio().getId().equals(iAbonadoServicioAbonadoHijos.getServicio().getId())
-                                    && UtilsEnum.instance.compararFechas(iAbonadoServicioAbonadoPadre.getFecHasta(),
-                                            iAbonadoServicioAbonadoHijos.getFecHasta()) != 0) {
-
-                                modify = true;
-                                iAbonadoServicioAbonadoPadre.setFecHasta(iAbonadoServicioAbonadoHijos.getFecHasta());
-                                iAbonadoServicioAbonadoPadre.setFinalizar(true);
-                                logger(iAbonadoServicioAbonadoPadre, false);
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            PaqueteServicioMKDTO filtroServicios = new PaqueteServicioMKDTO();
-            filtroServicios.setPaquete(abonadoPadre.getPaquete());
-            List<PaqueteServicioMKDTO> listPaqueteServiciosAbonadoPadre = paqueteServiciosMKService.find(filtroServicios);
-
-            if (listPaqueteServiciosAbonadoPadre != null) {
-
-                for (PaqueteServicioMKDTO iPaqueteServicioAbonadoPadre : listPaqueteServiciosAbonadoPadre) {
-
-                    if (listIdServiciosOpcionalesPaquete99.contains(iPaqueteServicioAbonadoPadre.getServicio().getId())
-                            && !listIdServicesAbonadoPadreTratado.contains(iPaqueteServicioAbonadoPadre.getServicio().getId())) {
-
-                        for (AbonadoServicioCCDTO iAbonadoServicioAbonadoHijo : abonadoHijo.getServicios()) {
-
-                            if (iAbonadoServicioAbonadoHijo.getServicio().getId().equals(iPaqueteServicioAbonadoPadre.getServicio().getId())) {
-
-                                modify = true;
-                                abonadoPadre.getServicios()
-                                        .add(createOptionalService(abonadoPadre, iAbonadoServicioAbonadoHijo.getFecDesde(),
-                                                iPaqueteServicioAbonadoPadre,
-                                                StringUtils.isBlank(iAbonadoServicioAbonadoHijo.getTxtConcepto())
-                                                        ? iPaqueteServicioAbonadoPadre.getServicio().getName() + " " + abonadoHijo.getTxtTerminal()
-                                                        : iAbonadoServicioAbonadoHijo.getTxtConcepto() + " " + abonadoHijo.getTxtTerminal()));
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (modify)
-                abonadosCCService.modify(abonadoPadre);
-        }
     }
 
     private AbonadoServicioCCDTO createOptionalService(AbonadosCCDTO abonado, Date fecDesde, PaqueteServicioMKDTO item, String txtConcepto) {
