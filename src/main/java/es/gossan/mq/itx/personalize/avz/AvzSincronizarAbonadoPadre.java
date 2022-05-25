@@ -510,7 +510,7 @@ public class AvzSincronizarAbonadoPadre {
 
         if (!error.toString().isEmpty()) {
             throw new DataErrorException("No se puede asociar servicios al abonado " + abonado.getTxtTerminal() + " perteneciente al cliente "
-                    + abonado.getCliente().getId() + " ya que hay al menos dos servicios se solapan: ---- " + error.toString());
+                    + abonado.getCliente().getId() + " ya que hay al menos dos servicios que se solapan: ---- " + error.toString());
         }
     }
 
