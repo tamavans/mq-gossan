@@ -16,11 +16,13 @@ import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
+import es.gossan.common.dto.app.bi.facturacion.ClientesBIDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.mk.comercial.PaqueteServicioMKDTO;
 import es.gossan.common.dto.app.mk.comercial.PaquetesMKDTO;
 import es.gossan.common.utils.UtilsEnum;
+import es.gossan.mq.it.data.bi.ClientesBIService;
 import es.gossan.mq.it.data.cc.AbonadoServicioCCService;
 import es.gossan.mq.it.data.cc.AbonadosCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
@@ -119,6 +121,8 @@ public class AvzSincronizarAbonadoPadre {
     private AbonadosCCService abonadosCCService;
     @Autowired
     private PaqueteServiciosMKService paqueteServiciosMKService;
+    @Autowired
+    private ClientesBIService clientesBIService;
 
     public void sincronizar(long codAbonadoPadre) throws DataRuleException, DataErrorException {
         AbonadosCCDTO abonadoPadre = findAbonadoPadre(codAbonadoPadre);
@@ -201,13 +205,10 @@ public class AvzSincronizarAbonadoPadre {
                     /*
                      * Primera ejecución sobre el abonado, hay que ajustar el prorrateo
                      */
-                    if (habiaExtraDataNull && !habiaExtraDataNotNull) {
-                        Calendar calendar = Calendar.getInstance();
-                        calendar.set(Calendar.DAY_OF_MONTH, 1);
+                    if (habiaExtraDataNull && !habiaExtraDataNotNull
+                            && abonadoServicioPadre.getFecDesde().compareTo(fecDesdePeriodoNoFacturado(abonadoPadre.getCliente().getId())) < 0) {
 
-                        if (abonadoServicioPadre.getFecDesde().compareTo(UtilsEnum.instance.limpiarFecha(calendar.getTime())) < 0) {
-                            abonadoServicioPadre.setIndProrrateo(0);
-                        }
+                        abonadoServicioPadre.setIndProrrateo(0);
                     }
 
                     abonadoPadre.getServicios().add(abonadoServicioPadre);
@@ -543,5 +544,37 @@ public class AvzSincronizarAbonadoPadre {
         } else {
             return false;
         }
+    }
+
+    private Date fecDesdePeriodoNoFacturado(long clienteId) throws DataRuleException, DataErrorException {
+        Date minFecDesdeIndFacturado0 = null;
+        Date maxFecDesdeIndFacturado1 = null;
+        List<ClientesBIDTO> listClientes = clientesBIService.find(new ClientesBIDTO(clienteId));
+
+        for (ClientesBIDTO clienteLoop : listClientes) {
+            if (clienteLoop.getIndFacturado() == 1
+                    && (maxFecDesdeIndFacturado1 == null || clienteLoop.getFecDesde().compareTo(maxFecDesdeIndFacturado1) > 0)) {
+                maxFecDesdeIndFacturado1 = clienteLoop.getFecDesde();
+            }
+        }
+
+        for (ClientesBIDTO clienteLoop : listClientes) {
+            if (clienteLoop.getIndFacturado() == 0) {
+                if (minFecDesdeIndFacturado0 == null) {
+                    minFecDesdeIndFacturado0 = clienteLoop.getFecDesde();
+                } else {
+                    if (clienteLoop.getFecDesde().compareTo(minFecDesdeIndFacturado0) < 0
+                            && (maxFecDesdeIndFacturado1 == null || clienteLoop.getFecDesde().compareTo(maxFecDesdeIndFacturado1) > 0)) {
+                        minFecDesdeIndFacturado0 = clienteLoop.getFecDesde();
+                    }
+                }
+            }
+        }
+
+        if (minFecDesdeIndFacturado0 == null) {
+            throw new DataErrorException("No se ha encontrado un periodo no facturado para el cliente " + clienteId);
+        }
+
+        return minFecDesdeIndFacturado0;
     }
 }
