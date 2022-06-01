@@ -2,6 +2,8 @@ package es.gossan.mq.itx.personalize.avz;
 
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -145,44 +147,42 @@ public class AvzSincronizarAbonadoPadre {
             boolean habiaExtraDataNotNull = false;
             boolean sincronizarAbonadoServicio;
 
-            if (abonadoPadre.getServicios() != null) {
-                for (AbonadoServicioCCDTO abonadoServicioPadreLoop : abonadoPadre.getServicios()) {
-                    if (mapServiciosOpcionalesPaquete99.containsKey(abonadoServicioPadreLoop.getServicio().getId())) {
-                        if (abonadoServicioPadreLoop.getExtraData() == null) {
-                            habiaExtraDataNull = true;
+            for (AbonadoServicioCCDTO abonadoServicioPadreLoop : abonadoPadre.getServicios()) {
+                if (mapServiciosOpcionalesPaquete99.containsKey(abonadoServicioPadreLoop.getServicio().getId())) {
+                    if (abonadoServicioPadreLoop.getExtraData() == null) {
+                        habiaExtraDataNull = true;
 
+                        abonadoPadre.getServiciosBorrados().add(abonadoServicioPadreLoop);
+                    } else {
+                        habiaExtraDataNotNull = true;
+
+                        ExtraData extraData = ExtraData.build(abonadoServicioPadreLoop.getExtraData());
+                        AbonadoServicioCCDTO abonadoServicioHijo = mapServiciosOpcionalesHijos.get(extraData.getCodAbonado(),
+                                abonadoServicioPadreLoop.getServicio().getId(), extraData.getCodSec());
+
+                        if (abonadoServicioHijo == null) {
                             abonadoPadre.getServiciosBorrados().add(abonadoServicioPadreLoop);
                         } else {
-                            habiaExtraDataNotNull = true;
+                            if (mapServiciosOpcionalesPaquetesAbonadoPadre.containsKey(abonadoServicioHijo.getServicio().getId())) {
 
-                            ExtraData extraData = ExtraData.build(abonadoServicioPadreLoop.getExtraData());
-                            AbonadoServicioCCDTO abonadoServicioHijo = mapServiciosOpcionalesHijos.get(extraData.getCodAbonado(),
-                                    abonadoServicioPadreLoop.getServicio().getId(), extraData.getCodSec());
+                                abonadoServicioHijo.setImpPrecio(
+                                        mapServiciosOpcionalesPaquetesAbonadoPadre.get(abonadoServicioHijo.getServicio().getId()).getImpPrecio());
 
-                            if (abonadoServicioHijo == null) {
-                                abonadoPadre.getServiciosBorrados().add(abonadoServicioPadreLoop);
+                                sincronizarAbonadoServicio = sincronizarAbonadoServicio(abonadoServicioPadreLoop, abonadoServicioHijo);
+                                modificar = modificar || sincronizarAbonadoServicio;
+                                mapServiciosOpcionalesHijos.remove(extraData.getCodAbonado(), abonadoServicioPadreLoop.getServicio().getId(),
+                                        extraData.getCodSec());
                             } else {
-                                if (mapServiciosOpcionalesPaquetesAbonadoPadre.containsKey(abonadoServicioHijo.getServicio().getId())) {
-
-                                    abonadoServicioHijo.setImpPrecio(
-                                            mapServiciosOpcionalesPaquetesAbonadoPadre.get(abonadoServicioHijo.getServicio().getId()).getImpPrecio());
-
-                                    sincronizarAbonadoServicio = sincronizarAbonadoServicio(abonadoServicioPadreLoop, abonadoServicioHijo);
-                                    modificar = modificar || sincronizarAbonadoServicio;
-                                    mapServiciosOpcionalesHijos.remove(extraData.getCodAbonado(), abonadoServicioPadreLoop.getServicio().getId(),
-                                            extraData.getCodSec());
-                                } else {
-                                    abonadoPadre.getServiciosBorrados().add(abonadoServicioPadreLoop);
-                                }
+                                abonadoPadre.getServiciosBorrados().add(abonadoServicioPadreLoop);
                             }
                         }
                     }
                 }
+            }
 
-                for (AbonadoServicioCCDTO abonadoServicioBorradoPadreLoop : abonadoPadre.getServiciosBorrados()) {
-                    modificar = true;
-                    abonadoPadre.getServicios().remove(abonadoServicioBorradoPadreLoop);
-                }
+            for (AbonadoServicioCCDTO abonadoServicioBorradoPadreLoop : abonadoPadre.getServiciosBorrados()) {
+                modificar = true;
+                abonadoPadre.getServicios().remove(abonadoServicioBorradoPadreLoop);
             }
 
             for (Entry<String, AbonadoServicioCCDTO> entryLoop : mapServiciosOpcionalesHijos.entrySet()) {
@@ -215,6 +215,8 @@ public class AvzSincronizarAbonadoPadre {
                 }
             }
 
+            ordenadorAbonadoServicios(abonadoPadre.getServicios());
+
             validarSolapeAbonadoServicio(abonadoPadre);
 
             validarServiciosEnVigorSiEstanEnPaqueteEnVigor(abonadoPadre);
@@ -224,6 +226,32 @@ public class AvzSincronizarAbonadoPadre {
                 abonadosCCService.modify(abonadoPadre);
             }
         }
+    }
+
+    private void ordenadorAbonadoServicios(List<AbonadoServicioCCDTO> listAbonadoServicios) {
+        Collections.sort(listAbonadoServicios, new Comparator<AbonadoServicioCCDTO>() {
+
+            @Override
+            public int compare(AbonadoServicioCCDTO o1, AbonadoServicioCCDTO o2) {
+                if (o1 == o2) {
+                    return 0;
+                } else {
+                    if (o1.getServicio().getId().equals(o2.getServicio().getId())) {
+                        if (o1.getId() == null && o2.getId() == null) {
+                            return o1.getFecDesde().compareTo(o2.getFecDesde());
+                        } else if (o1.getId() != null && o2.getId() == null) {
+                            return -1;
+                        } else if (o1.getId() == null && o2.getId() != null) {
+                            return 1;
+                        } else {
+                            return o1.getId().compareTo(o2.getId());
+                        }
+                    } else {
+                        return o1.getServicio().getId().compareTo(o2.getServicio().getId());
+                    }
+                }
+            }
+        });
     }
 
     private void validarServiciosEnVigorSiEstanEnPaqueteEnVigor(AbonadosCCDTO abonadoPadre) throws DataRuleException, DataErrorException {
@@ -335,11 +363,11 @@ public class AvzSincronizarAbonadoPadre {
 
         abonado.setServicios(new ArrayList<>());
 
-        for (AbonadoServicioCCDTO abonadoServicioLoop : abonadoServicioFixed) {
-            abonado.getServicios().add(abonadoServicioLoop);
-        }
+        if (abonadoServicioFixed != null) {
+            for (AbonadoServicioCCDTO abonadoServicioLoop : abonadoServicioFixed) {
+                abonado.getServicios().add(abonadoServicioLoop);
+            }
 
-        if (abonado.getServicios() != null) {
             for (AbonadoServicioCCDTO abonadoServicioLoop : abonado.getServicios()) {
                 abonadoServicioLoop.setAbonado(abonado);
             }
