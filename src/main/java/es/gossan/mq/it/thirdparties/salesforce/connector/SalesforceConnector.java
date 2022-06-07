@@ -36,6 +36,9 @@ public class SalesforceConnector {
     private static final int SERIE_RESIDENCIAL_ID = 1;
     private static final int SERIE_EMPRESA_PARLEM_ID = 2;
     private static final int SERIE_EMPRESA_LEMON_ID = 3;
+    private static final int SERIE_EMPRESA_TECNOSO_ID = 4;
+    private static final int SERIE_EMPRESA_SONNET_ID = 5;
+    private static final int SERIE_EMPRESA_REDPRO_ID = 6;
 
     private CarteraCOService carteraCOService;
     private AbonadosCCService abonadosCCService;
@@ -96,6 +99,12 @@ public class SalesforceConnector {
             customer.setMarca("EMPRESA PARLEM");
         } else if (cliente.getNumSerie().getId() == SERIE_EMPRESA_LEMON_ID) {
             customer.setMarca("EMPRESA LEMON");
+        } else if (cliente.getNumSerie().getId() == SERIE_EMPRESA_TECNOSO_ID) {
+            customer.setMarca("Tecnoso");
+        } else if (cliente.getNumSerie().getId() == SERIE_EMPRESA_REDPRO_ID) {
+            customer.setMarca("Tecnoso");
+        } else if (cliente.getNumSerie().getId() == SERIE_EMPRESA_SONNET_ID) {
+            customer.setMarca("Sonnet");
         } else {
             throw new DataErrorException("Serie no válida");
         }
