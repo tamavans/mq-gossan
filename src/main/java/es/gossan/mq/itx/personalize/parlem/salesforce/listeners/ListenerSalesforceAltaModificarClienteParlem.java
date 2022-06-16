@@ -1,4 +1,4 @@
-package es.gossan.mq.it.thirdparties.salesforce.listeners;
+package es.gossan.mq.itx.personalize.parlem.salesforce.listeners;
 
 import java.util.Map;
 
@@ -18,7 +18,7 @@ import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.ActionListener;
 import es.gossan.mq.core.MessageTransform;
 import es.gossan.mq.it.data.cc.ClientesCCService;
-import es.gossan.mq.it.thirdparties.salesforce.connector.SalesforceConnector;
+import es.gossan.mq.itx.personalize.parlem.salesforce.connector.SalesforceParlemConnector;
 
 @Component("listenerSalesforceAltaModificarClienteParlem")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
@@ -28,7 +28,7 @@ public class ListenerSalesforceAltaModificarClienteParlem implements ActionListe
 
     @Autowired
     @Lazy
-    private SalesforceConnector salesforceParlemConnector;
+    private SalesforceParlemConnector salesforceParlemConnector;
     @Autowired
     private ClientesCCService clientesCCService;
 

@@ -1,4 +1,4 @@
-package es.gossan.mq.it.thirdparties.salesforce.connector;
+package es.gossan.mq.itx.personalize.parlem.salesforce.connector;
 
 import java.util.Arrays;
 import java.util.GregorianCalendar;
@@ -20,25 +20,25 @@ import es.gossan.common.dto.app.ge.direccion.TipoDireccionEnum;
 import es.gossan.common.utils.UtilsEnum;
 import es.gossan.common.utils.validate.EmailValidator;
 import es.gossan.it.salesforce.client.SalesForceDataException;
-import es.gossan.it.salesforce.client.api.CustomersApiParlem;
-import es.gossan.it.salesforce.client.model.CustomerCreaterResponseDTO;
-import es.gossan.it.salesforce.client.model.CustomerDTO;
+import es.gossan.it.salesforce.client.api.parlem.CustomersApiParlem;
 import es.gossan.it.salesforce.client.model.TokenDTO;
+import es.gossan.it.salesforce.client.model.parlem.CustomerCreaterResponseDTO;
+import es.gossan.it.salesforce.client.model.parlem.CustomerDTO;
 import es.gossan.mq.it.data.cc.AbonadosCCService;
 import es.gossan.mq.it.data.co.CarteraCOService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
+import es.gossan.mq.it.thirdparties.salesforce.connector.SalesforceAuthenticationConnector;
 
 @Component
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
-public class SalesforceConnector {
+public class SalesforceParlemConnector {
 
     private static final int SERIE_RESIDENCIAL_ID = 1;
     private static final int SERIE_EMPRESA_PARLEM_ID = 2;
     private static final int SERIE_EMPRESA_LEMON_ID = 3;
     private static final int SERIE_EMPRESA_TECNOSO_ID = 4;
     private static final int SERIE_EMPRESA_SONNET_ID = 5;
-    private static final int SERIE_EMPRESA_REDPRO_ID = 6;
 
     private CarteraCOService carteraCOService;
     private AbonadosCCService abonadosCCService;
@@ -46,7 +46,7 @@ public class SalesforceConnector {
     private CustomersApiParlem customersApiParlem = null;
 
     @Autowired
-    public SalesforceConnector(SalesforceAuthenticationConnector authenticationService, CarteraCOService carteraCOService,
+    public SalesforceParlemConnector(SalesforceAuthenticationConnector authenticationService, CarteraCOService carteraCOService,
             AbonadosCCService abonadosCCService) {
         this.authenticationService = authenticationService;
         this.carteraCOService = carteraCOService;
@@ -88,23 +88,26 @@ public class SalesforceConnector {
         customer.setShippingCountry(customer.getBillingCountry());
     }
 
-    public void configMarca(ClienteCCDTO cliente, CustomerDTO customer) throws DataErrorException {
+    public void configTrademarkTradycompany(ClienteCCDTO cliente, CustomerDTO customer) throws DataErrorException {
         if (cliente.getNumSerie() == null) {
             throw new DataErrorException("Serie no establecida");
         }
 
         if (cliente.getNumSerie().getId() == SERIE_RESIDENCIAL_ID) {
-            customer.setMarca("RESIDENCIAL");
+            customer.setTrademark("Parlem");
+            customer.setTradecompany("Parlem");
         } else if (cliente.getNumSerie().getId() == SERIE_EMPRESA_PARLEM_ID) {
-            customer.setMarca("EMPRESA PARLEM");
+            customer.setTrademark("Parlem");
+            customer.setTradecompany("Parlem");
         } else if (cliente.getNumSerie().getId() == SERIE_EMPRESA_LEMON_ID) {
-            customer.setMarca("EMPRESA LEMON");
+            customer.setTrademark("Lemon");
+            customer.setTradecompany("Lemon");
         } else if (cliente.getNumSerie().getId() == SERIE_EMPRESA_TECNOSO_ID) {
-            customer.setMarca("Tecnoso");
-        } else if (cliente.getNumSerie().getId() == SERIE_EMPRESA_REDPRO_ID) {
-            customer.setMarca("Tecnoso");
+            customer.setTrademark("Parlem");
+            customer.setTradecompany("Tecnoso");
         } else if (cliente.getNumSerie().getId() == SERIE_EMPRESA_SONNET_ID) {
-            customer.setMarca("Sonnet");
+            customer.setTrademark("Parlem");
+            customer.setTradecompany("Sonnet");
         } else {
             throw new DataErrorException("Serie no válida");
         }
@@ -138,7 +141,7 @@ public class SalesforceConnector {
 
         configDebt(cliente, customer);
 
-        configMarca(cliente, customer);
+        configTrademarkTradycompany(cliente, customer);
 
         configStatus(cliente, customer);
 
