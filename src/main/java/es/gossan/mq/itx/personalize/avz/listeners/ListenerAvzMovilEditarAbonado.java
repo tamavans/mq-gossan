@@ -20,6 +20,8 @@ import org.springframework.stereotype.Component;
 import es.gossan.common.dto.app.cc.abonados.AbonadoAtributoCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
+import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
+import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.app.mk.comercial.PaqueteServicioMKDTO;
@@ -43,12 +45,15 @@ import es.gossan.mq.it.comunication.MailService;
 import es.gossan.mq.it.data.cc.AbonadoServicioCCService;
 import es.gossan.mq.it.data.cc.AbonadosAtributosCCService;
 import es.gossan.mq.it.data.cc.AbonadosCCService;
+import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
+import es.gossan.mq.it.data.cc.ClientesCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.data.mk.PaqueteServiciosMKService;
 import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.masmovil.actions.ServiciosContratablesMasMovil;
 import es.gossan.mq.it.thirdparties.ptv.movil.actions.ServiciosContratablesPTV;
+import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 import es.gossan.mq.itx.personalize.avz.AvzSincronizarAbonadoPadre;
 
 @Component("listenerAvzMovilEditarAbonado")
@@ -78,6 +83,14 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
     private ServiciosContratablesMasMovil serviciosContratablesMasMovil;
     @Autowired
     private AvzSincronizarAbonadoPadre avzSincronizarAbonadoPadre;
+    @Autowired
+    private PhoneAPIConnector masMovilLegacyConnector;
+    @Autowired
+    private PhoneAPIConnector pTVRestMovilConnector;
+    @Autowired
+    private ClientesCCService clientesCCService;
+    @Autowired
+    private ClienteAtributoCCService clienteAtributoCCService;
 
     public ErrorMQDTO doAction(MessageMQDTO message) {
         ErrorMQDTO error = null;
@@ -87,9 +100,8 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
         try {
             Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
 
-            abonadoNew = abonadosCCService.findById(new AbonadosCCDTO(codAbonado));
+            abonadoNew = configureAbonado(codAbonado);
             abonadoNew.setFechaOperacion(message.getDateIn());
-            abonadoNew.setAtributos(abonadosAtributosCCService.find(new AbonadoAtributoCCDTO(new AbonadosCCDTO(abonadoNew.getId()))));
 
             if (UtilsEnum.instance.esTelefonoMovil(abonadoNew.getTxtTerminal())) {
                 if (lineaActiva(abonadoNew)) {
@@ -115,6 +127,9 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
                     if (StringUtils.isNoneBlank(abonadoNew.getTxtAlias())) {
                         avzSincronizarAbonadoPadre.sincronizar(Long.parseLong(abonadoNew.getTxtAlias()));
                     }
+                } else {
+                    throw new DataRuleException(" El abonado " + abonadoNew.getTxtTerminal()
+                            + " no está activo en el proveedor de servicios, no se permite la modificación.");
                 }
             } else {
                 avzSincronizarAbonadoPadre.sincronizar(codAbonado);
@@ -135,14 +150,22 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
             if (!UtilsEnum.instance.esConfirmacionPositiva(movilProvisionable.get().getValue())) {
                 return true;
             } else {
-                String estadoProceso = abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.ESTADO_PROCESO);
-
-                return StringUtils.isNoneBlank(estadoProceso) && (estadoProceso.equalsIgnoreCase(ConstantesMQ.Messages.PORTABILIDAD_LINEA_FINALIZADA)
-                        || estadoProceso.equalsIgnoreCase(ConstantesMQ.Messages.ALTA_LINEA_FINALIZADA));
+                if (abonado.getCodProvision() != null) {
+                    if (abonado.getCodProvision() == ProvisionEnum.MASMOVIL.getValue()) {
+                        return masMovilLegacyConnector.existsLine(abonado.getCliente(), abonado.getTxtTerminal());
+                    } else if (abonado.getCodProvision() == ProvisionEnum.PTV_MOVIL.getValue()) {
+                        return pTVRestMovilConnector.existsLine(abonado.getCliente(), abonado.getTxtTerminal());
+                    } else {
+                        throw new DataRuleException(
+                                " El abonado " + abonado.getTxtTerminal() + " tiene asignado un valor del parámetro Provisión no válido.");
+                    }
+                } else {
+                    throw new DataRuleException(" El abonado " + abonado.getTxtTerminal() + " no tiene asignado el parámetro Provisión.");
+                }
             }
+        } else {
+            throw new DataRuleException(" El abonado " + abonado.getTxtTerminal() + " no tiene asignado el atributo Provisionable.");
         }
-
-        return false;
     }
 
     private void beforeXAfterX(AbonadosCCDTO abonadoOld, AbonadosCCDTO abonadoNew) throws DataRuleException, DataErrorException {
@@ -465,5 +488,28 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
         }
 
         return false;
+    }
+
+    private AbonadosCCDTO configureAbonado(Long codAbonado) throws DataRuleException, DataErrorException {
+        AbonadosCCDTO abonado = abonadosCCService.findById(new AbonadosCCDTO(codAbonado));
+
+        if (abonado == null)
+            throw new DataErrorException("No existe el abonado");
+
+        if (abonado.getAtributos() == null)
+            abonado.setAtributos(abonadosAtributosCCService.find(new AbonadoAtributoCCDTO(new AbonadosCCDTO(abonado.getId()))));
+
+        abonado.setCliente(configureCliente(abonado.getCliente().getId()));
+
+        return abonado;
+    }
+
+    private ClienteCCDTO configureCliente(Long codCliente) throws DataRuleException, DataErrorException {
+        ClienteCCDTO cliente = clientesCCService.findById(new ClienteCCDTO(codCliente));
+
+        if (cliente.getAtributos() == null)
+            cliente.setAtributos(clienteAtributoCCService.find(new ClienteAtributoCCDTO(new ClienteCCDTO(cliente.getId()))));
+
+        return cliente;
     }
 }
