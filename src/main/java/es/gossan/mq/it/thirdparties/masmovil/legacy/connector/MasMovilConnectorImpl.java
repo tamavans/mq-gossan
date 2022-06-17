@@ -214,6 +214,21 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
         filtroLinea.setReferenciaCliente(clienteAtributoMovilCustomerExternalId.get().getValue());
         lineas = findLine(filtroLinea);
         for (LineaTelefonicaDTO item : lineas)
+            /*
+             * A : Linea activa
+             * 
+             * B : Linea de Baja
+             * 
+             * D : Linea desactivada
+             * 
+             * S : Linea en Suspension
+             * 
+             * J : Bloqueo por Call Barring
+             * 
+             * R : Bloqueo por riesgo.
+             * 
+             * L : Bloqueo temporal.
+             */
             if (!"B".equalsIgnoreCase(item.getEstado()))
                 return true;
 
