@@ -127,9 +127,6 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
                     if (StringUtils.isNoneBlank(abonadoNew.getTxtAlias())) {
                         avzSincronizarAbonadoPadre.sincronizar(Long.parseLong(abonadoNew.getTxtAlias()));
                     }
-                } else {
-                    throw new DataRuleException(" El abonado " + abonadoNew.getTxtTerminal()
-                            + " no está activo en el proveedor de servicios, no se permite la modificación.");
                 }
             } else {
                 avzSincronizarAbonadoPadre.sincronizar(codAbonado);
@@ -145,19 +142,26 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
 
     private boolean lineaActiva(AbonadosCCDTO abonado) throws DataRuleException, DataErrorException, BusinessException {
         Optional<AbonadoAtributoCCDTO> movilProvisionable = getMovilProvisionable(abonado.getId());
+        boolean activa = false;
 
         if (movilProvisionable.isPresent()) {
             if (!UtilsEnum.instance.esConfirmacionPositiva(movilProvisionable.get().getValue())) {
-                return true;
+                activa = true;
             } else {
                 if (abonado.getCodProvision() != null) {
-                    if (abonado.getCodProvision() == ProvisionEnum.MASMOVIL.getValue()) {
-                        return masMovilLegacyConnector.existsLine(abonado.getCliente(), abonado.getTxtTerminal());
-                    } else if (abonado.getCodProvision() == ProvisionEnum.PTV_MOVIL.getValue()) {
-                        return pTVRestMovilConnector.existsLine(abonado.getCliente(), abonado.getTxtTerminal());
+                    String estadoProceso = abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.ESTADO_PROCESO);
+
+                    if (!StringUtils.equalsIgnoreCase(estadoProceso, ConstantesMQ.Messages.EN_CURSO)) {
+                        if (abonado.getCodProvision() == ProvisionEnum.MASMOVIL.getValue()) {
+                            activa = masMovilLegacyConnector.existsLine(abonado.getCliente(), abonado.getTxtTerminal());
+                        } else if (abonado.getCodProvision() == ProvisionEnum.PTV_MOVIL.getValue()) {
+                            activa = pTVRestMovilConnector.existsLine(abonado.getCliente(), abonado.getTxtTerminal());
+                        } else {
+                            throw new DataRuleException(
+                                    " El abonado " + abonado.getTxtTerminal() + " tiene asignado un valor del parámetro Provisión no válido.");
+                        }
                     } else {
-                        throw new DataRuleException(
-                                " El abonado " + abonado.getTxtTerminal() + " tiene asignado un valor del parámetro Provisión no válido.");
+                        return false;
                     }
                 } else {
                     throw new DataRuleException(" El abonado " + abonado.getTxtTerminal() + " no tiene asignado el parámetro Provisión.");
@@ -166,6 +170,12 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
         } else {
             throw new DataRuleException(" El abonado " + abonado.getTxtTerminal() + " no tiene asignado el atributo Provisionable.");
         }
+
+        if (!activa)
+            throw new DataRuleException(
+                    " El abonado " + abonado.getTxtTerminal() + " no está activo en el proveedor de servicios, no se permite la modificación.");
+
+        return true;
     }
 
     private void beforeXAfterX(AbonadosCCDTO abonadoOld, AbonadosCCDTO abonadoNew) throws DataRuleException, DataErrorException {
