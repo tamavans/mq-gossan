@@ -166,24 +166,23 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
      */
 
     @Override
-    public Optional<String> getCustomerId(ClienteCCDTO customer) throws DataErrorException {
-        Optional<ClienteAtributoCCDTO> attribute = customer.getAttribute(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID);
+    public Optional<String> getCustomerId(ClienteCCDTO cliente) throws DataErrorException {
+        Optional<ClienteAtributoCCDTO> attribute = cliente.getAttribute(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID);
 
         if (attribute.isPresent()) {
             return Optional.of(attribute.get().getValue());
         } else {
-            List<ClienteTelfoniaDTO> customerFind = findCustomer(customer);
-            if (customerFind.isEmpty()) {
-                return Optional.empty();
-            } else {
-                addCustomerAtributo(customer, Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID,
-                        customerFind.get(0).getReferencia());
-                return Optional.of(customerFind.get(0).getReferencia());
+            Optional<String> customerId = findCustomer(cliente);
+
+            if (customerId.isPresent()) {
+                addCustomerAtributo(cliente, Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID, customerId.get());
             }
+
+            return customerId;
         }
     }
 
-    private List<ClienteTelfoniaDTO> findCustomer(ClienteCCDTO cliente) throws DataErrorException {
+    private Optional<String> findCustomer(ClienteCCDTO cliente) throws DataErrorException {
         try {
             ClienteTelfoniaDTO filterCustomer = new ClienteTelfoniaDTO();
             filterCustomer.setFiscalId(cliente.getTxtIndfiscal());
@@ -191,12 +190,15 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
             ResponseEntity<ClienteTelfoniaDTO[]> responseEntity = restTemplate.postForEntity(url,
                     new HttpEntity<ClienteTelfoniaDTO>(filterCustomer, httpHeaders()), ClienteTelfoniaDTO[].class);
             if (responseEntity.getBody() != null) {
-                return Arrays.asList(responseEntity.getBody());
+                List<ClienteTelfoniaDTO> customerFind = Arrays.asList(responseEntity.getBody());
+                if (!customerFind.isEmpty())
+                    return Optional.of(customerFind.get(0).getReferencia());
             }
+
+            return Optional.empty();
         } catch (Exception ex) {
             throw new DataErrorException(ex);
         }
-        return Collections.emptyList();
     }
 
     @Override
