@@ -69,10 +69,10 @@ public class ConnectorFactory {
     private static final int MAX_TIME_ALIVE = 1000 * 60 * 30; // 30 minutos
 
     private static final String BEAN_FELIX_CONNECTOR_NAME = "felixConnector";
+    private static final String BEAN_MASMOVIL_CONNECTOR_NAME = "masmovilConnector";
 
     private static Logger LOGGER = LogManager.getLogger(ConnectorFactory.class);
 
-    private Map<ConnectionProfile, PhoneAPIConnector> masmovilConnectorCache = new HashMap<>();
     private Map<ConnectionProfile, TVAPIService> zapiConnectorCache = new HashMap<>();
     private Map<ConnectionProfile, SignatureAPIService> lleidaNetConnectorCache = new HashMap<>();
     private Map<ConnectionProfile, PhoneAPIConnector> finetworkConnectorCache = new HashMap<>();
@@ -85,18 +85,20 @@ public class ConnectorFactory {
     private Map<ConnectionProfile, FtthAPIConnector> golixConnectorCache = new HashMap<>();
     private Map<ConnectionProfile, PhoneAPIConnector> pTVRestMovilConnectorCache = new HashMap<>();
 
-    @Bean(name = "masmovilConnector")
+    @Bean(name = BEAN_MASMOVIL_CONNECTOR_NAME)
     @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
     @Autowired
     public PhoneAPIConnector getMasMovilServiceConnector(ServiciosContratablesMasMovil serviciosContratablesMasMovil, GSParamService gsParamService) {
-        PhoneAPIConnector connector = null;
-
         ConnectionProfile profile = Context.app.getProfile();
-        if (!masmovilConnectorCache.containsKey(profile)) {
+
+        PhoneAPIConnector connector = (PhoneAPIConnector) CachePool.service.getResource(this.getClass().getName(),
+                BEAN_MASMOVIL_CONNECTOR_NAME + profile.name());
+
+        if (connector == null) {
             connector = createMasMovilConnector(serviciosContratablesMasMovil, gsParamService);
-            masmovilConnectorCache.put(profile, connector);
-        } else {
-            connector = masmovilConnectorCache.get(profile);
+
+            if (connector != null)
+                CachePool.service.addResource(this.getClass().getName(), BEAN_MASMOVIL_CONNECTOR_NAME + profile.name(), connector, MAX_TIME_ALIVE);
         }
 
         return connector;

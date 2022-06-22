@@ -18,6 +18,7 @@ import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
+import es.gossan.common.dto.app.pr.MasMovilTarifTypeEnum;
 import es.gossan.common.dto.app.pr.ServicioMasMovilPRDTO;
 import es.gossan.common.utils.Constantes;
 import es.gossan.it.masmovil.client.ApiClient;
@@ -25,6 +26,7 @@ import es.gossan.it.masmovil.client.ApiException;
 import es.gossan.it.masmovil.client.api.ActivoApi;
 import es.gossan.it.masmovil.client.api.CuentaApi;
 import es.gossan.it.masmovil.client.api.OrdenApi;
+import es.gossan.it.masmovil.client.model.AccountsResponse;
 import es.gossan.it.masmovil.client.model.AssetsResponse;
 import es.gossan.it.masmovil.client.model.NewLineRequest;
 import es.gossan.it.masmovil.client.model.NewLineRequestLineInfo;
@@ -41,10 +43,11 @@ import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 public class MasMovilConnectorImpl extends PhoneAPIConnector {
 
-    static final String STATUS_CANCEL = "Cancelada";
-    static final String STATUS_COMPLETED = "Completada";
-    static final Long DEFAULT_ROWS_PER_PAGE = 100l;
-    static final Long DEFAULT_ACTUAL_PAGE = 1l;
+    private static final int CONNECTION_TIMEOUT = 60_000 * 15;
+    public static final String STATUS_CANCEL = "Cancelada";
+    public static final String STATUS_COMPLETED = "Completada";
+    public static final Long DEFAULT_ROWS_PER_PAGE = 100l;
+    public static final Long DEFAULT_ACTUAL_PAGE = 1l;
 
     static final DateTimeFormatter DATE_FORMAT = new DateTimeFormatterBuilder()
             // date/time
@@ -61,9 +64,9 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
     private ServiciosContratablesMasMovil serviciosContratablesMasMovil;
 
     private AuthenticationService authenticationService;
-    private CuentaApi accountService;
-    private ActivoApi assetsService;
-    private OrdenApi orderService;
+    private CuentaApi cuentaApi;
+    private ActivoApi activoApi;
+    private OrdenApi orderApi;
     // private QueryUtilApi catalogService = null;
 
     private String urlService = null;
@@ -75,36 +78,76 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
     }
 
     public MasMovilConnectorImpl(String url, ServiciosContratablesMasMovil serviciosContratablesMasMovil, AuthenticationService authenticationService,
-            CuentaApi accountService, ActivoApi assetsService, OrdenApi orderService) {
+            CuentaApi cuentaApi, ActivoApi activoApi, OrdenApi orderApi) {
+
         this.urlService = url;
         this.serviciosContratablesMasMovil = serviciosContratablesMasMovil;
         this.authenticationService = authenticationService;
-        this.accountService = accountService;
-        this.assetsService = assetsService;
-        this.orderService = orderService;
+
+        if (cuentaApi == null)
+            this.cuentaApi = new CuentaApi(
+                    new ApiClient(urlService).setDebugging(debug).setConnectTimeout(CONNECTION_TIMEOUT).setReadTimeout(CONNECTION_TIMEOUT));
+        else
+            this.cuentaApi = cuentaApi;
+
+        if (activoApi == null)
+            this.activoApi = new ActivoApi(
+                    new ApiClient(urlService).setDebugging(debug).setConnectTimeout(CONNECTION_TIMEOUT).setReadTimeout(CONNECTION_TIMEOUT));
+        else
+            this.activoApi = activoApi;
+
+        if (orderApi == null)
+            this.orderApi = new OrdenApi(
+                    new ApiClient(urlService).setDebugging(debug).setConnectTimeout(CONNECTION_TIMEOUT).setReadTimeout(CONNECTION_TIMEOUT));
+        else
+            this.orderApi = orderApi;
     }
 
     @Override
-    public Optional<String> getCustomerId(ClienteCCDTO customer) {
-        Optional<ClienteAtributoCCDTO> attribute = customer.getAttribute(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID);
+    public Optional<String> getCustomerId(ClienteCCDTO cliente) throws DataErrorException {
+        Optional<ClienteAtributoCCDTO> attribute = cliente.getAttribute(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID);
 
         if (attribute.isPresent()) {
             return Optional.of(attribute.get().getValue());
         } else {
-            return Optional.empty();
+            Optional<String> customerId = findCustomer(cliente);
+
+            if (customerId.isPresent()) {
+                addCustomerAtributo(cliente, Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID, customerId.get());
+            }
+
+            return customerId;
+        }
+    }
+
+    private Optional<String> findCustomer(ClienteCCDTO cliente) throws DataErrorException {
+        try {
+            String sessionId = authenticationService.login();
+
+            AccountsResponse accountsResponse = cuentaApi.getAccountList(sessionId, DEFAULT_ROWS_PER_PAGE, DEFAULT_ACTUAL_PAGE,
+                    cliente.getTxtIndfiscal());
+
+            if (accountsResponse.getRows() == null || accountsResponse.getRows().isEmpty())
+                return Optional.empty();
+            else
+                return Optional.of(accountsResponse.getRows().get(0).getId());
+        } catch (Exception ex) {
+            throw new DataErrorException(ex);
         }
     }
 
     @Override
     public boolean existsCustomerId(ClienteCCDTO customer) {
         Optional<ClienteAtributoCCDTO> externalID = customer.getAttribute(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID);
+
         return externalID.isPresent() && StringUtils.isNotBlank(externalID.get().getValue());
     }
 
+    @Override
     public String createCustomer(ClienteCCDTO cliente) throws DataErrorException {
         try {
             String sessionId = authenticationService.login();
-            String accountId = accountService().addAccount(sessionId, GetAccountRequest.from.customer(cliente));
+            String accountId = cuentaApi.addAccount(sessionId, GetAccountRequest.from.customer(cliente));
 
             addCustomerAtributo(cliente, Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID, accountId);
 
@@ -116,16 +159,17 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
 
     @Override
     public boolean existsLine(ClienteCCDTO customer, String msisdn) throws DataErrorException {
+        Optional<String> customerId = getCustomerId(customer);
+
+        if (!customerId.isPresent()) {
+            throw new DataErrorException("No se ha podido obtener el identificador del cliente en Masmóvil");
+        }
 
         String sessionId = authenticationService.login();
 
-        Optional<ClienteAtributoCCDTO> idClienteMasMovil = customer.getAttribute(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID);
-        if (!idClienteMasMovil.isPresent())
-            return false;
-
         try {
-            AssetsResponse phoneAssets = assetsService().getAssetList(sessionId, new BigDecimal(DEFAULT_ROWS_PER_PAGE),
-                    new BigDecimal(DEFAULT_ACTUAL_PAGE), msisdn, null, null);
+            AssetsResponse phoneAssets = activoApi.getAssetList(sessionId, new BigDecimal(DEFAULT_ROWS_PER_PAGE), new BigDecimal(DEFAULT_ACTUAL_PAGE),
+                    msisdn, null, null);
             if (phoneAssets != null && phoneAssets.getRows() != null && !phoneAssets.getRows().isEmpty())
                 return true;
         } catch (ApiException apiEx) {
@@ -133,8 +177,8 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
                 throw new DataErrorException(extractMessageAPIError(apiEx), apiEx);
         }
         try {
-            OrdersResponse phone = accountService().getOrderHierarchy(sessionId, idClienteMasMovil.get().getValue(), DEFAULT_ROWS_PER_PAGE,
-                    DEFAULT_ACTUAL_PAGE, msisdn, null, null);
+            OrdersResponse phone = cuentaApi.getOrderHierarchy(sessionId, customerId.get(), DEFAULT_ROWS_PER_PAGE, DEFAULT_ACTUAL_PAGE, msisdn, null,
+                    null);
             if (phone != null && phone.getRows() != null && !phone.getRows().isEmpty())
 
                 return phone.getRows().stream()
@@ -147,6 +191,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
         return false;
     }
 
+    @Override
     public boolean hasContractableServices(List<AbonadoServicioCCDTO> serviciosContratados) throws DataErrorException {
         Map<Long, List<ServicioMasMovilPRDTO>> relacionServiciosMasMovil = null;
         try {
@@ -163,7 +208,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
 
     @Override
     public Optional<LineInfo> statusLine(LineInfo filter) throws DataErrorException {
-        Optional<OrderListRows> order = Optional.empty();
+        Optional<OrderListRows> order;
         if (StringUtils.isNotBlank(filter.getId())) {
             order = statusLineOrderId(filter);
         } else {
@@ -185,13 +230,12 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
             return Optional.of(lineInfo);
         }
         return Optional.empty();
-
     }
 
     private Optional<OrderListRows> statusLineOrderId(LineInfo filter) throws DataErrorException {
         try {
             String sessionId = authenticationService.login();
-            return Optional.of(ordenService().getOIById(sessionId, filter.getId()));
+            return Optional.of(orderApi.getOIById(sessionId, filter.getId()));
         } catch (ApiException apiEx) {
             if (apiEx.getCode() != 404)
                 throw new DataErrorException(extractMessageAPIError(apiEx), apiEx);
@@ -212,7 +256,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
                         filter.getPortDate().getDayOfMonth());
             }
 
-            OrdersResponse rows = accountService().getOrderHierarchy(sessionId, filter.getCustomerId(), DEFAULT_ROWS_PER_PAGE, DEFAULT_ACTUAL_PAGE,
+            OrdersResponse rows = cuentaApi.getOrderHierarchy(sessionId, filter.getCustomerId(), DEFAULT_ROWS_PER_PAGE, DEFAULT_ACTUAL_PAGE,
                     filter.getPhone(), initDate, noEndDate);
 
             return rows.getRows().stream().filter(f -> f.getSimAttributes().getICCID().equalsIgnoreCase(filter.getIccid()))
@@ -227,21 +271,32 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
 
     @Override
     public Optional<String> createNewLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+        Optional<String> customerId = getCustomerId(cliente);
+
+        if (!customerId.isPresent()) {
+            throw new DataErrorException("No se ha podido obtener el identificador del cliente en Masmóvil");
+        }
+
         NewLineRequest requestNewLine = new NewLineRequest();
         requestNewLine.setTransactionId(UUID.randomUUID().toString());
         NewLineRequestLineInfo newLine = new NewLineRequestLineInfo();
         requestNewLine.setLineInfo(Collections.singletonList(newLine));
 
-        newLine.setIccid(abonado.getAttribute(Constantes.Atributos.Telefonia.MOVIL_ICCID).get());
+        newLine.setIccid(abonado.getAttributeMap().get(Constantes.Atributos.Telefonia.MOVIL_ICCID));
         newLine.setIdLine(String.valueOf(MasMovilCounter.nextId()));
 
         configureProduct(abonado, newLine);
 
-        return createLine(cliente.getAttribute(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID).get().getValue(), requestNewLine);
+        return createLine(customerId.get(), requestNewLine);
     }
 
     @Override
     public Optional<String> createPortLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+        Optional<String> customerId = getCustomerId(cliente);
+
+        if (!customerId.isPresent()) {
+            throw new DataErrorException("No se ha podido obtener el identificador del cliente en Masmóvil");
+        }
 
         NewLineRequest requestNewLine = new NewLineRequest();
         requestNewLine.setTransactionId(MasMovilCounter.nextId());
@@ -252,7 +307,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
 
         configureProduct(abonado, newLine);
 
-        return createLine(cliente.getAttribute(Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID).get().getValue(), requestNewLine);
+        return createLine(customerId.get(), requestNewLine);
     }
 
     private void configureProduct(AbonadosCCDTO abonado, NewLineRequestLineInfo newLine) throws DataErrorException {
@@ -271,9 +326,10 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
             if (serviciosDisponiblesMasMovil.containsKey(servicioContratado.getServicio().getId())) {
                 serviciosAContratarEnMasMovil = serviciosDisponiblesMasMovil.get(servicioContratado.getServicio().getId());
                 for (ServicioMasMovilPRDTO srvMasMovil : serviciosAContratarEnMasMovil) {
-                    if (srvMasMovil.getIndTarifa() != null && srvMasMovil.getIndTarifa().intValue() == 1) {
+                    if (srvMasMovil.getIndTarifa() != null && srvMasMovil.getIndTarifa().intValue() == MasMovilTarifTypeEnum.TARIFA.ordinal()) {
                         newLine.getProductInfo().setId(srvMasMovil.getRefMasMovil());
-                    } else if (srvMasMovil.getIndTarifa() != null && srvMasMovil.getIndTarifa().intValue() == 2) {
+                    } else if (srvMasMovil.getIndTarifa() != null
+                            && srvMasMovil.getIndTarifa().intValue() == MasMovilTarifTypeEnum.PROMOCION.ordinal()) {
                         newLine.getProductInfo()
                                 .addPromotionsItem(new NewLineRequestProductInfoPromotions().id(srvMasMovil.getRefMasMovil()).qty(BigDecimal.ONE));
                     } else {
@@ -288,7 +344,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
     private Optional<String> createLine(String idClienteMasMovil, NewLineRequest newLine) throws DataErrorException {
         try {
             String sessionId = authenticationService.login();
-            accountService().addOrderItem(sessionId, idClienteMasMovil, newLine);
+            cuentaApi.addOrderItem(sessionId, idClienteMasMovil, newLine);
             return Optional.empty();
         } catch (ApiException apiEx) {
             throw new DataErrorException(extractMessageAPIError(apiEx), apiEx);
@@ -310,24 +366,6 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
             }
         }
         return apiEx.getMessage();
-    }
-
-    private CuentaApi accountService() {
-        if (accountService == null)
-            accountService = new CuentaApi(new ApiClient(urlService).setDebugging(debug).setConnectTimeout(60_000 * 15).setReadTimeout(60_000 * 15));
-        return accountService;
-    }
-
-    private ActivoApi assetsService() {
-        if (assetsService == null)
-            assetsService = new ActivoApi(new ApiClient(urlService).setDebugging(debug).setConnectTimeout(60_000 * 15).setReadTimeout(60_000 * 15));
-        return assetsService;
-    }
-
-    private OrdenApi ordenService() {
-        if (orderService == null)
-            orderService = new OrdenApi(new ApiClient(urlService).setDebugging(debug).setConnectTimeout(60_000 * 15).setReadTimeout(60_000 * 15));
-        return orderService;
     }
 
     @Override
