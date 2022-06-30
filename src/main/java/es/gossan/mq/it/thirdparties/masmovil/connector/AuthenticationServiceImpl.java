@@ -9,7 +9,8 @@ import es.gossan.mq.it.data.exception.DataErrorException;
 
 public class AuthenticationServiceImpl implements AuthenticationService {
 
-    private static final int CONNECTION_TIMEOUT = 60_000 * 15;
+    private static final int MAX_TIME_ALIVE = 60_000 * 60; // 60 minutos en milisegundos
+    private static final int CONNECTION_TIMEOUT = 60_000 * 15; // 15 minutos en milisegundos
 
     private String url;
     private String usr;
@@ -17,6 +18,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     private String domain;
 
     private AuthenSIdResponse authentication = null;
+    private long expired = -1; // Milisegundos
 
     public AuthenticationServiceImpl(String url, String usr, String pwd, String domain) {
         this.url = url;
@@ -26,8 +28,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     }
 
     public String login() throws DataErrorException {
-        if (authentication == null)
-            loginToken();
+        if (authentication == null || isExpired())
+            doLogin();
 
         if (authentication == null)
             return null;
@@ -35,14 +37,20 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             return "Bearer " + authentication.getSessionId();
     }
 
-    private void loginToken() throws DataErrorException {
+    private boolean isExpired() {
+        return expired < System.currentTimeMillis();
+    }
+
+    private void doLogin() throws DataErrorException {
         try {
             authentication = null;
 
-            AuthenticationApi authenticationApi = new AuthenticationApi((new ApiClient()).setBasePath(this.url).setDebugging(true)
-                    .setConnectTimeout(CONNECTION_TIMEOUT).setReadTimeout(CONNECTION_TIMEOUT));
+            AuthenticationApi authenticationApi = new AuthenticationApi(
+                    (new ApiClient()).setBasePath(url).setDebugging(true).setConnectTimeout(CONNECTION_TIMEOUT).setReadTimeout(CONNECTION_TIMEOUT));
 
             authentication = authenticationApi.loginAPI((new LoginRequest()).username(usr).password(pwd), domain);
+
+            expired = System.currentTimeMillis() + MAX_TIME_ALIVE - (1_000 * 30);
         } catch (ApiException apiEx) {
             throw new DataErrorException(apiEx.getMessage(), apiEx);
         }

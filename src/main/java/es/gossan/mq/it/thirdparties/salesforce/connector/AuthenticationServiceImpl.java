@@ -9,28 +9,29 @@ import es.gossan.mq.it.data.exception.DataErrorException;
 
 public class AuthenticationServiceImpl implements SalesforceAuthenticationConnector {
 
-    private long maxTimeSession = -1;
-    private String usr = "";
-    private String pwd = "";
-    private String clienteId = "";
-    private String clienteSecret = "";
+    private static final int MAX_TIME_ALIVE = 60_000 * 30; // 30 minutos en milisegundos
+
+    private String url;
+    private String usr;
+    private String pwd;
+    private String clienteId;
+    private String clienteSecret;
+
     private TokenDTO token = null;
     private long expired = -1;
-    private LoginService authenticationServices = null;
 
     public AuthenticationServiceImpl(String url, String usr, String pwd, String clienteId, String clienteSecret) {
+        this.url = url;
         this.usr = usr;
         this.pwd = pwd;
         this.clienteId = clienteId;
         this.clienteSecret = clienteSecret;
-        authenticationServices = new UsersApi(url);
     }
 
     public TokenDTO login() throws DataErrorException {
-        if (token == null || isExpired()) {
-            token = requestApiLogin();
-            expired = System.currentTimeMillis() + (maxTimeSession - 30) * 1000;
-        }
+        if (token == null || isExpired())
+            doLogin();
+
         return token;
     }
 
@@ -38,15 +39,17 @@ public class AuthenticationServiceImpl implements SalesforceAuthenticationConnec
         return expired < System.currentTimeMillis();
     }
 
-    private TokenDTO requestApiLogin() throws DataErrorException {
-        TokenDTO authToken = null;
+    private void doLogin() throws DataErrorException {
         try {
-            authToken = authenticationServices.login(new AutenticationRequestDTO(usr, pwd, clienteId, clienteSecret));
-            maxTimeSession = 300;
+            token = null;
+
+            LoginService authenticationServices = new UsersApi(url);
+
+            token = authenticationServices.login(new AutenticationRequestDTO(usr, pwd, clienteId, clienteSecret));
+
+            expired = System.currentTimeMillis() + MAX_TIME_ALIVE - (1000 * 30);
         } catch (SalesForceDataException apiEx) {
             throw new DataErrorException(apiEx.getMessage(), apiEx);
         }
-        return authToken;
     }
-
 }
