@@ -116,8 +116,7 @@ public class ListenerDevolucionCargoExtra implements ActionListener {
                     }
 
                     if (periodo == null) {
-                        throw new BusinessException(new StringBuilder("Error al aplicar el cargo Extra: no existe periodo")
-                                .append(messageDevolucion.getDevolucion().getRefInterna()).toString(), null);
+                        throw new BusinessException(new StringBuilder("Error al aplicar el cargo Extra: no existe periodo").toString(), null);
                     }
 
                     cargos = new CargosBIDTO();
