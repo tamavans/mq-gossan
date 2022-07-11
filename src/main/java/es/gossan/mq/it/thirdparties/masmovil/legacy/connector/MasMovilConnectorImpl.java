@@ -97,8 +97,8 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
                 entity.setDocumentType(MasMovilConstantes.TipoDocumentoFiscal.NIF.getValue());
             }
             entity.setFiscalId(cliente.getTxtIndfiscal());
-            entity.setName(cliente.getName());
-
+            entity.setName(StringUtils.replace(cliente.getName(), "&", "-")); // Masmóvil no trata correctamente los & en los XML y hace que falle el
+                                                                              // sistema
             entity.setEmailAddress(cliente.getTxtEmail());
             entity.setContactPhone(cliente.getTxtNumtelf1());
             entity.setContactMobile(cliente.getTxtDesctelf2());
