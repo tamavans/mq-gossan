@@ -1,11 +1,15 @@
 package es.gossan.mq.itx.personalize.parlem.paymefy.listeners;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,15 +30,18 @@ import es.gossan.common.dto.app.co.cobros.CodigoProcesoPagoEnum;
 import es.gossan.common.dto.app.co.cobros.IntroCarteraCODTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
+import es.gossan.common.dto.mail.MailDTO;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.common.dto.mq.QueueMQDTO;
 import es.gossan.common.dto.mq.messages.MessageDevolucionDTO;
+import es.gossan.common.utils.UtilsEnum;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.app.service.MessageMQService;
 import es.gossan.mq.core.ActionListener;
 import es.gossan.mq.core.exceptions.BusinessException;
+import es.gossan.mq.it.comunication.MailService;
 import es.gossan.mq.it.data.bi.FacturasBIService;
 import es.gossan.mq.it.data.cc.ClientesCCService;
 import es.gossan.mq.it.data.co.IntroCarteraCOService;
@@ -47,7 +54,12 @@ import es.gossan.mq.it.thirdparties.paymefy.connector.PaymefyConnector;
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 public class ListenerPaymefyDevolucionParlem implements ActionListener {
 
+    private static final String MAIL_PARAM_TITLE = "title";
+    private static final String MAIL_PARAM_VALUES = "values";
     private static final Logger LOGGER = LogManager.getLogger(ListenerPaymefyDevolucionParlem.class);
+    private static final String MAIL_VALUE_ERROR = "Error: ";
+    private static final String MAIL_VALUE_MESSAGE_ID = "Mensaje id: ";
+    private static final String MAIL_VALUE_NUM_FACTURA = "Factura: ";
 
     @Autowired
     private GSParamService gsParamService;
@@ -62,17 +74,19 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
     private IntroCarteraCOService introCarteraCOBusiness;
     @Autowired
     private MessageMQService messageMQService;
+    @Autowired
+    protected MailService mailService;
 
     @Override
     public ErrorMQDTO doAction(MessageMQDTO message) {
         ErrorMQDTO error = null;
+        IntroCarteraCODTO introCartera = null;
 
         try {
             Optional<ParamGSDTO> paramCustomerId = gsParamService.find(FinalParamGSEnum.PAYMEFY_CUSTOMER_ID);
             if (!paramCustomerId.isPresent())
                 return ErrorMQBuilder.create.from(this.getClass(), "Falta parámetro " + FinalParamGSEnum.PAYMEFY_CUSTOMER_ID);
 
-            IntroCarteraCODTO introCartera = null;
             ObjectMapper mapper = new ObjectMapper();
             mapper.setSerializationInclusion(Include.NON_NULL);
             mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -121,7 +135,9 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
-            relanzarMensaje(message);
+            if (!relanzarMensaje(message)) {
+                sendMail(message, introCartera, ex.getMessage());
+            }
         }
 
         return error;
@@ -199,7 +215,7 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
         }
     }
 
-    private void relanzarMensaje(MessageMQDTO message) {
+    private boolean relanzarMensaje(MessageMQDTO message) {
         try {
             ObjectMapper mapper = new ObjectMapper();
             mapper.setSerializationInclusion(Include.NON_NULL);
@@ -214,6 +230,44 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
 
                 messageMQService
                         .create(new MessageMQDTO(mapper.writeValueAsString(messageDevolucion), new QueueMQDTO(ConstantesMQ.Queues.DEVOLUCION)));
+
+                return true;
+            }
+        } catch (Exception ex) {
+            LOGGER.error(ex.getMessage(), ex);
+        }
+
+        return false;
+    }
+
+    protected void sendMail(MessageMQDTO message, IntroCarteraCODTO introCartera, String txtError) {
+        try {
+            Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION);
+            if (email.isPresent() && !StringUtils.isBlank(email.get().getValor())) {
+
+                Map<String, Object> values = new HashMap<>();
+
+                values.put(MAIL_VALUE_MESSAGE_ID, message.getId());
+
+                if (introCartera != null && introCartera.getFactura() != null && introCartera.getFactura().getNumFactura() != null) {
+                    values.put(MAIL_VALUE_NUM_FACTURA, introCartera.getFactura().getNumFactura());
+                } else {
+                    values.put(MAIL_VALUE_NUM_FACTURA, "No disponible");
+                }
+
+                values.put(MAIL_VALUE_ERROR, txtError);
+
+                Map<String, Object> params = new HashMap<>();
+                params.put(MAIL_PARAM_VALUES, values);
+                params.put(MAIL_PARAM_TITLE, "Error de provisión en " + this.getClass().getName());
+
+                MailDTO mail = new MailDTO();
+                mail.setSubject("Error de provisión en " + this.getClass().getName());
+                mail.setMails(Arrays.asList(UtilsEnum.instance.tokenizer(email.get().getValor())));
+                mail.setTemplate("notificacion_generico.vm");
+                mail.setParamsTemplate(params);
+
+                mailService.send(mail);
             }
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
