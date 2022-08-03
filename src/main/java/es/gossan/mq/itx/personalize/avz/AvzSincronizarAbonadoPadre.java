@@ -334,14 +334,8 @@ public class AvzSincronizarAbonadoPadre {
                             abonadoServicioLoop.setFecDesde(abonado.getFecInstalacion());
                         }
 
-                        if (abonado.getFecBaja() != null) {
-                            if (abonadoServicioLoop.getFecHasta() == null) {
-                                abonadoServicioLoop.setFecHasta(abonado.getFecBaja());
-                            } else {
-                                if (abonadoServicioLoop.getFecHasta().compareTo(abonado.getFecBaja()) > 0) {
-                                    abonadoServicioLoop.setFecHasta(abonado.getFecBaja());
-                                }
-                            }
+                        if (abonado.getFecBaja() != null && abonadoServicioLoop.getFecHasta() == null) {
+                            abonadoServicioLoop.setFecHasta(abonado.getFecBaja());
                         }
 
                         abonadoServicioLoop.setAbonado(abonado);
