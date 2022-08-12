@@ -66,7 +66,7 @@ public class PaymefyConnector {
             invoice.setSepaCode(devolucion.getMotivo());
             invoice.setIssueId(introCartera.getCodIncidencia());
             invoice.setReturnDate(devolucion.getFecha());
-            invoice.setConcepts(conceptos(introCartera.getFactura()));
+            invoice.setConcepts(conceptos(introCartera.getFactura(), invoice.getAmount()));
 
             // Información extra
             payer.setId(introCartera.getFactura().getClienteDTO().getId());
@@ -132,11 +132,12 @@ public class PaymefyConnector {
         }
     }
 
-    private List<InvoiceConceptDTO> conceptos(FacturaBIDTO factura) {
+    private List<InvoiceConceptDTO> conceptos(FacturaBIDTO factura, double deuda) {
         List<InvoiceConceptDTO> listInvoiceConcept = null;
         InvoiceConceptDTO invoiceConcept = null;
 
         listInvoiceConcept = new ArrayList<>();
+        double sumAmount = 0;
 
         for (FacturaConceptoBIDTO concepto : factura.getConceptos()) {
             if (concepto.getTipConcepto() != TipoConcepto.DESCUENTO.getValue()) {
@@ -151,7 +152,19 @@ public class PaymefyConnector {
                 }
 
                 listInvoiceConcept.add(invoiceConcept);
+
+                sumAmount = sumAmount + invoiceConcept.getAmount();
             }
+        }
+
+        if (deuda < sumAmount) {
+            invoiceConcept = new InvoiceConceptDTO();
+
+            invoiceConcept.setName("Saldo a favor");
+
+            invoiceConcept.setAmount(deuda - sumAmount);
+
+            listInvoiceConcept.add(invoiceConcept);
         }
 
         return listInvoiceConcept;
