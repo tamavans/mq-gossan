@@ -1,6 +1,8 @@
 package es.gossan.mq.config;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.Map;
 
 import javax.net.ssl.SSLContext;
@@ -24,6 +26,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.ImportResource;
 import org.springframework.context.annotation.Scope;
 import org.springframework.http.HttpStatus.Series;
+import org.springframework.http.client.BufferingClientHttpRequestFactory;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -168,7 +171,11 @@ public class MQFileCConfig {
         requestFactory.setConnectTimeout(600 * 1000); // 10 Minutos
         requestFactory.setReadTimeout(600 * 1000); // 10 Minutos
 
-        RestTemplate restTemplate = new RestTemplate(requestFactory);
+        BufferingClientHttpRequestFactory bufferingClientHttpRequestFactory = new BufferingClientHttpRequestFactory(requestFactory);
+
+        RestTemplate restTemplate = new RestTemplate(bufferingClientHttpRequestFactory);
+
+        restTemplate.setInterceptors(Collections.singletonList(new RequestResponseLoggingInterceptor()));
 
         restTemplate.setErrorHandler(new ResponseErrorHandler() {
 
@@ -180,7 +187,7 @@ public class MQFileCConfig {
             @Override
             public void handleError(ClientHttpResponse response) throws IOException {
                 if (response.getStatusCode() == org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY) {
-                    throw new RuleIOException(IOUtils.toString(response.getBody(), "UTF-8"));
+                    throw new RuleIOException(IOUtils.toString(response.getBody(), StandardCharsets.UTF_8));
                 }
                 throw new IOException(String.valueOf(response.getRawStatusCode()));
             }

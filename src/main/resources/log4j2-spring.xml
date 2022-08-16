@@ -29,7 +29,7 @@
             <AppenderRef ref="RollingFile" />
         </Root>
  
-        <Logger name="es.gossan.mq" level="trace" additivity="false">
+        <Logger name="es.gossan.mq" level="@goss.app.logger.level@" additivity="false">
         	<AppenderRef ref="Console" />
             <AppenderRef ref="RollingFile" />
         </Logger>

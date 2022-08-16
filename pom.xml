@@ -270,14 +270,16 @@
       <log4j2.version>2.17.1</log4j2.version>
       <goss.app.logger.filename>./logs/mq-gossan.log</goss.app.logger.filename>
       <goss.app.logger.filepattern><![CDATA[./logs/$${date:yyyy-MM}/mq-gossan-%d{-dd-MMMM-yyyy}-%i.log.gz]]></goss.app.logger.filepattern>
+      <goss.app.logger.level>TRACE</goss.app.logger.level> <!-- ERROR, WARN, INFO, DEBUG, or TRACE -->
    </properties>
 
    <profiles>
       <profile>
          <id>server</id>
          <properties>
-      <goss.app.logger.filename>/home/gossan/resources/log/mq-gossan.log</goss.app.logger.filename>
-      <goss.app.logger.filepattern><![CDATA[/home/gossan/resources/log/$${date:yyyy-MM}/mq-gossan-%d{-dd-MMMM-yyyy}-%i.log.gz]]></goss.app.logger.filepattern>
+            <goss.app.logger.filename>/home/gossan/resources/log/mq-gossan.log</goss.app.logger.filename>
+            <goss.app.logger.filepattern><![CDATA[/home/gossan/resources/log/$${date:yyyy-MM}/mq-gossan-%d{-dd-MMMM-yyyy}-%i.log.gz]]></goss.app.logger.filepattern>
+            <goss.app.logger.level>INFO</goss.app.logger.level> <!-- ERROR, WARN, INFO, DEBUG, or TRACE -->
          </properties>
       </profile>
    </profiles>
