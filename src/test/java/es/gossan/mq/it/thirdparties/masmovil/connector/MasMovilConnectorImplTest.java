@@ -6,6 +6,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.only;
 import static org.mockito.Mockito.verify;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -40,6 +41,7 @@ import es.gossan.it.masmovil.client.api.OrdenApi;
 import es.gossan.it.masmovil.client.model.AccountRequest;
 import es.gossan.it.masmovil.client.model.AssetListRows;
 import es.gossan.it.masmovil.client.model.AssetsResponse;
+import es.gossan.it.masmovil.client.model.InlineResponse200;
 import es.gossan.it.masmovil.client.model.OrderListRows;
 import es.gossan.it.masmovil.client.model.OrdersResponse;
 import es.gossan.it.masmovil.client.model.SimAttributes;
@@ -50,7 +52,7 @@ import es.gossan.mq.it.thirdparties.model.LineInfo;
 import es.gossan.mq.test.utils.ClienteTestHelper;
 
 @ExtendWith(MockitoExtension.class)
-public class MasMovilConnectorImplTest {
+class MasMovilConnectorImplTest {
 
     private MasMovilConnectorImpl masMovilConnectorImpl;
 
@@ -73,7 +75,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldNotExistsCustomer() {
+    void shouldNotExistsCustomer() {
         // given
         final boolean expected = false;
         final ClienteCCDTO customer = new ClienteCCDTO(-1l);
@@ -84,7 +86,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldExistsCustomer() {
+    void shouldExistsCustomer() {
         // given
         final boolean expected = true;
         final ClienteCCDTO customer = new ClienteCCDTO(-1l);
@@ -97,12 +99,12 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldCreateCustomer() throws ApiException, DataErrorException {
+    void shouldCreateCustomer() throws ApiException, DataErrorException {
         // given
         final String expectedCustomerId = "321654";
         final ClienteCCDTO customer = ClienteTestHelper.build.createValid();
 
-        given(accountService.addAccount(argThat(session -> true), any(AccountRequest.class))).willReturn(expectedCustomerId);
+        given(accountService.addAccount(any(AccountRequest.class))).willReturn(expectedCustomerId);
         // when
         String customerId = masMovilConnectorImpl.createCustomer(customer);
 
@@ -110,7 +112,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldCreateNewLine() throws DataRuleException, DataErrorException, ApiException {
+    void shouldCreateNewLine() throws DataRuleException, DataErrorException, ApiException {
         // given
         final String iccid = "908976422";
         final String masmovilRefCustomer = "98373KGLER";
@@ -135,21 +137,18 @@ public class MasMovilConnectorImplTest {
 
         Assertions.assertThat(idOrden).isEmpty();
 
-        verify(accountService, only()).addOrderItem(argThat(session -> true), argThat(id -> id.equals(masmovilRefCustomer)),
-                argThat(newLine -> !newLine.getLineInfo().isEmpty()//
-                        && newLine.getLineInfo().get(0).getIccid().equals(iccid)//
-                        && StringUtils.isNotBlank(newLine.getLineInfo().get(0).getIdLine()) //
-
-                        && newLine.getLineInfo().get(0).getProductInfo().getId().equals(tariffCode) //
-                        && newLine.getLineInfo().get(0).getProductInfo().getAdditionalBonds().get(0).getId().equals(bonusCode)//
-                        && newLine.getLineInfo().get(0).getProductInfo().getPromotions().get(0).getId().equals(promoCode)//
-
-                ));
+        verify(accountService, only()).addOrderItem(argThat(newLine -> !newLine.getLineInfo().isEmpty()//
+                && newLine.getLineInfo().get(0).getIccid().equals(iccid)//
+                && StringUtils.isNotBlank(newLine.getLineInfo().get(0).getIdLine()) //
+                && newLine.getLineInfo().get(0).getProductInfo().getId().equals(tariffCode) //
+                && newLine.getLineInfo().get(0).getProductInfo().getAdditionalBonds().get(0).getId().equals(bonusCode)//
+                && newLine.getLineInfo().get(0).getProductInfo().getPromotions().get(0).getId().equals(promoCode)//
+        ), argThat(id -> id.equals(masmovilRefCustomer)));
 
     }
 
     @Test
-    public void shouldNotExistsLineWhenHasNoCustomer() throws DataErrorException {
+    void shouldNotExistsLineWhenHasNoCustomer() throws DataErrorException {
         final boolean expectExists = false;
 
         // given
@@ -162,7 +161,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldExistsLineWhenHasAssets() throws DataErrorException, ApiException {
+    void shouldExistsLineWhenHasAssets() throws DataErrorException, ApiException {
         final boolean expectedExists = true;
         // given
         final String refCustomer = "3216549898";
@@ -174,8 +173,10 @@ public class MasMovilConnectorImplTest {
         final AssetsResponse phoneAssets = new AssetsResponse();
         phoneAssets.addRowsItem(new AssetListRows());
 
-        given(assetsService.getAssetList(argThat(session -> true), argThat(row -> true), argThat(page -> true), //
-                argThat(msisdn -> msisdn.equals(phone)), argThat(initdate -> true), argThat(endDate -> true))).willReturn(phoneAssets);
+        given(assetsService.getAssetList(argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows),
+                argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
+                argThat(msisdn -> msisdn.equals(phone)), argThat(initdate -> true), argThat(endDate -> true), argThat(status -> true)))
+                        .willReturn(phoneAssets);
 
         // when
         boolean exists = masMovilConnectorImpl.existsLine(customer, phone);
@@ -184,7 +185,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldExistsLineWhenHasOrder() throws DataErrorException, ApiException {
+    void shouldExistsLineWhenHasOrder() throws DataErrorException, ApiException {
         final boolean expectedExists = true;
         // given
         final String refCustomer = "3216549898";
@@ -196,16 +197,17 @@ public class MasMovilConnectorImplTest {
         final AssetsResponse emptyPhoneAssets = new AssetsResponse();
         emptyPhoneAssets.setRows(Collections.emptyList());
 
-        given(assetsService.getAssetList(argThat(session -> true), argThat(row -> true), argThat(page -> true), //
-                argThat(msisdn -> msisdn.equals(phone)), argThat(initdate -> true), argThat(endDate -> true))).willReturn(emptyPhoneAssets);
+        given(assetsService.getAssetList(argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows),
+                argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
+                argThat(msisdn -> msisdn.equals(phone)), argThat(initdate -> true), argThat(endDate -> true), argThat(status -> true)))
+                        .willReturn(emptyPhoneAssets);
 
         final OrdersResponse ordersResponse = new OrdersResponse();
         final OrderListRows rowOrder = new OrderListRows();
-        rowOrder.setStatus("In progress");
+        rowOrder.setStatus(OrderListRows.StatusEnum.ENVIADA);
         ordersResponse.addRowsItem(rowOrder);
-        given(accountService.getOrderHierarchy(argThat(session -> true), argThat(customerId -> customerId.equals(refCustomer)), argThat(row -> true),
-                argThat(page -> true), argThat(msisdn -> msisdn.equals(phone)), argThat(initDate -> true), argThat(endDate -> true)))
-                        .willReturn(ordersResponse);
+        given(accountService.getOrderHierarchy(argThat(customerId -> customerId.equals(refCustomer)), argThat(row -> true), argThat(page -> true),
+                argThat(msisdn -> msisdn.equals(phone)), argThat(initDate -> true), argThat(endDate -> true))).willReturn(ordersResponse);
 
         // when
         boolean exists = masMovilConnectorImpl.existsLine(customer, phone);
@@ -214,7 +216,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldNotExistsLineWhenNoAssetNoOrder() throws DataErrorException, ApiException {
+    void shouldNotExistsLineWhenNoAssetNoOrder() throws DataErrorException, ApiException {
         final boolean expectedExists = false;
         // given
         final String refCustomer = "3216549898";
@@ -226,14 +228,15 @@ public class MasMovilConnectorImplTest {
         final AssetsResponse emptyPhoneAssets = new AssetsResponse();
         emptyPhoneAssets.setRows(Collections.emptyList());
 
-        given(assetsService.getAssetList(argThat(session -> true), argThat(row -> true), argThat(page -> true), //
-                argThat(msisdn -> msisdn.equals(phone)), argThat(initdate -> true), argThat(endDate -> true))).willReturn(emptyPhoneAssets);
+        given(assetsService.getAssetList(argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows),
+                argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
+                argThat(msisdn -> msisdn.equals(phone)), argThat(initdate -> true), argThat(endDate -> true), argThat(status -> true)))
+                        .willReturn(emptyPhoneAssets);
 
         final OrdersResponse ordersResponse = new OrdersResponse();
         ordersResponse.setRows(Collections.emptyList());
-        given(accountService.getOrderHierarchy(argThat(session -> true), argThat(customerId -> customerId.equals(refCustomer)), argThat(row -> true),
-                argThat(page -> true), argThat(msisdn -> msisdn.equals(phone)), argThat(initDate -> true), argThat(endDate -> true)))
-                        .willReturn(ordersResponse);
+        given(accountService.getOrderHierarchy(argThat(customerId -> customerId.equals(refCustomer)), argThat(row -> true), argThat(page -> true),
+                argThat(msisdn -> msisdn.equals(phone)), argThat(initDate -> true), argThat(endDate -> true))).willReturn(ordersResponse);
 
         // when
         boolean exists = masMovilConnectorImpl.existsLine(customer, phone);
@@ -242,7 +245,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldNotExistsLineWhenHasOrderCompleted() throws DataErrorException, ApiException {
+    void shouldNotExistsLineWhenHasOrderCompleted() throws DataErrorException, ApiException {
         final boolean expectedExists = false;
         // given
         final String refCustomer = "3216549898";
@@ -254,16 +257,17 @@ public class MasMovilConnectorImplTest {
         final AssetsResponse emptyPhoneAssets = new AssetsResponse();
         emptyPhoneAssets.setRows(Collections.emptyList());
 
-        given(assetsService.getAssetList(argThat(session -> true), argThat(row -> true), argThat(page -> true), //
-                argThat(msisdn -> msisdn.equals(phone)), argThat(initdate -> true), argThat(endDate -> true))).willReturn(emptyPhoneAssets);
+        given(assetsService.getAssetList(argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows),
+                argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
+                argThat(msisdn -> msisdn.equals(phone)), argThat(initdate -> true), argThat(endDate -> true), argThat(status -> true)))
+                        .willReturn(emptyPhoneAssets);
 
         final OrdersResponse ordersResponse = new OrdersResponse();
         final OrderListRows rowOrder = new OrderListRows();
-        rowOrder.setStatus(MasMovilConnectorImpl.STATUS_COMPLETED);
+        rowOrder.setStatus(OrderListRows.StatusEnum.COMPLETADA);
         ordersResponse.addRowsItem(rowOrder);
-        given(accountService.getOrderHierarchy(argThat(session -> true), argThat(customerId -> customerId.equals(refCustomer)), argThat(row -> true),
-                argThat(page -> true), argThat(msisdn -> msisdn.equals(phone)), argThat(initDate -> true), argThat(endDate -> true)))
-                        .willReturn(ordersResponse);
+        given(accountService.getOrderHierarchy(argThat(customerId -> customerId.equals(refCustomer)), argThat(row -> true), argThat(page -> true),
+                argThat(msisdn -> msisdn.equals(phone)), argThat(initDate -> true), argThat(endDate -> true))).willReturn(ordersResponse);
 
         // when
         boolean exists = masMovilConnectorImpl.existsLine(customer, phone);
@@ -272,7 +276,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldNotExistsLineWhenHasOrderRejected() throws DataErrorException, ApiException {
+    void shouldNotExistsLineWhenHasOrderRejected() throws DataErrorException, ApiException {
         final boolean expectedExists = false;
         // given
         final String refCustomer = "3216549898";
@@ -284,16 +288,17 @@ public class MasMovilConnectorImplTest {
         final AssetsResponse emptyPhoneAssets = new AssetsResponse();
         emptyPhoneAssets.setRows(Collections.emptyList());
 
-        given(assetsService.getAssetList(argThat(session -> true), argThat(row -> true), argThat(page -> true), //
-                argThat(msisdn -> msisdn.equals(phone)), argThat(initdate -> true), argThat(endDate -> true))).willReturn(emptyPhoneAssets);
+        given(assetsService.getAssetList(argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows),
+                argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
+                argThat(msisdn -> msisdn.equals(phone)), argThat(initdate -> true), argThat(endDate -> true), argThat(status -> true)))
+                        .willReturn(emptyPhoneAssets);
 
         final OrdersResponse ordersResponse = new OrdersResponse();
         final OrderListRows rowOrder = new OrderListRows();
-        rowOrder.setStatus(MasMovilConnectorImpl.STATUS_CANCEL);
+        rowOrder.setStatus(OrderListRows.StatusEnum.CANCELADA);
         ordersResponse.addRowsItem(rowOrder);
-        given(accountService.getOrderHierarchy(argThat(session -> true), argThat(customerId -> customerId.equals(refCustomer)), argThat(row -> true),
-                argThat(page -> true), argThat(msisdn -> msisdn.equals(phone)), argThat(initDate -> true), argThat(endDate -> true)))
-                        .willReturn(ordersResponse);
+        given(accountService.getOrderHierarchy(argThat(customerId -> customerId.equals(refCustomer)), argThat(row -> true), argThat(page -> true),
+                argThat(msisdn -> msisdn.equals(phone)), argThat(initDate -> true), argThat(endDate -> true))).willReturn(ordersResponse);
 
         // when
         boolean exists = masMovilConnectorImpl.existsLine(customer, phone);
@@ -302,7 +307,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldCreatePortLine() throws DataRuleException, DataErrorException, ApiException {
+    void shouldCreatePortLine() throws DataRuleException, DataErrorException, ApiException {
         // given
         final String iccid = "908976422";
         final String masmovilRefCustomer = "98373KGLER";
@@ -337,20 +342,17 @@ public class MasMovilConnectorImplTest {
 
         Assertions.assertThat(idOrden).isEmpty();
 
-        verify(accountService, only()).addOrderItem(argThat(session -> true), argThat(id -> id.equals(masmovilRefCustomer)),
-                argThat(newLine -> !newLine.getLineInfo().isEmpty()//
-                        && newLine.getLineInfo().get(0).getIccid().equals(iccid)//
-                        && StringUtils.isNotBlank(newLine.getLineInfo().get(0).getIdLine()) //
-
-                        && newLine.getLineInfo().get(0).getProductInfo().getId().equals(tariffCode) //
-                        && newLine.getLineInfo().get(0).getProductInfo().getAdditionalBonds().get(0).getId().equals(bonusCode)//
-                        && newLine.getLineInfo().get(0).getProductInfo().getPromotions().get(0).getId().equals(promoCode)//
-
-                ));
+        verify(accountService, only()).addOrderItem(argThat(newLine -> !newLine.getLineInfo().isEmpty()//
+                && newLine.getLineInfo().get(0).getIccid().equals(iccid)//
+                && StringUtils.isNotBlank(newLine.getLineInfo().get(0).getIdLine()) //
+                && newLine.getLineInfo().get(0).getProductInfo().getId().equals(tariffCode) //
+                && newLine.getLineInfo().get(0).getProductInfo().getAdditionalBonds().get(0).getId().equals(bonusCode)//
+                && newLine.getLineInfo().get(0).getProductInfo().getPromotions().get(0).getId().equals(promoCode)//
+        ), argThat(id -> id.equals(masmovilRefCustomer)));
     }
 
     @Test
-    public void shouldHasContractableServices() throws DataRuleException, DataErrorException, ApiException {
+    void shouldHasContractableServices() throws DataRuleException, DataErrorException, ApiException {
         // given
         final long codService = 97l;
         final String tariffCode = UUID.randomUUID().toString();
@@ -372,7 +374,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldNotHasContractableServices() throws DataRuleException, DataErrorException, ApiException {
+    void shouldNotHasContractableServices() throws DataRuleException, DataErrorException, ApiException {
         // given
         final long codService = 97l;
         final String tariffCode = UUID.randomUUID().toString();
@@ -394,13 +396,13 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldNotGetStatusLineWhenSearchByIdLOrderAndNotExist() throws DataErrorException, ApiException {
+    void shouldNotGetStatusLineWhenSearchByIdLOrderAndNotExist() throws DataErrorException, ApiException {
         // given
         final LineInfo lineToSearch = new LineInfo();
         lineToSearch.setId(UUID.randomUUID().toString());
 
         given(authenticationService.login()).willReturn(UUID.randomUUID().toString());
-        given(orderService.getOIById(any(String.class), any(String.class))).willThrow(new ApiException(404, ""));
+        given(orderService.getOIById(any(String.class))).willThrow(new ApiException(404, ""));
         // when
         Optional<LineInfo> lineInfo = masMovilConnectorImpl.statusLine(lineToSearch);
 
@@ -408,7 +410,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldGetStatusLineWhenSearchByIdOrdenInProgress() throws DataErrorException, ApiException {
+    void shouldGetStatusLineWhenSearchByIdOrdenInProgress() throws DataErrorException, ApiException {
         // given
         final String expectedPhone = "069532145";
         final String expectedIdOrder = UUID.randomUUID().toString();
@@ -420,11 +422,14 @@ public class MasMovilConnectorImplTest {
         order.setAccountId(lineToSearch.getCustomerId());
         order.setSimAttributes(new SimAttributes());
         order.getSimAttributes().setICCID(lineToSearch.getIccid());
-        order.setStatus("otro");
+        order.setStatus(OrderListRows.StatusEnum.PENDIENTE);
         order.setId(expectedIdOrder);
         order.setPhone(expectedPhone);
 
-        given(orderService.getOIById(argThat(session -> true), argThat(id -> id.equals(expectedIdOrder)))).willReturn(order);
+        final InlineResponse200 inlineResponse200 = new InlineResponse200();
+        inlineResponse200.setOrderDetail(order);
+
+        given(orderService.getOIById(argThat(id -> id.equals(expectedIdOrder)))).willReturn(inlineResponse200);
 
         // when
         Optional<LineInfo> lineInfo = masMovilConnectorImpl.statusLine(lineToSearch);
@@ -437,7 +442,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldGetStatusLineWhenSearchByIdOrdenActive() throws DataErrorException, ApiException {
+    void shouldGetStatusLineWhenSearchByIdOrdenActive() throws DataErrorException, ApiException {
         // given
         final String expectedPhone = "069532145";
         final String expectedIdOrder = UUID.randomUUID().toString();
@@ -449,11 +454,14 @@ public class MasMovilConnectorImplTest {
         order.setAccountId(lineToSearch.getCustomerId());
         order.setSimAttributes(new SimAttributes());
         order.getSimAttributes().setICCID(lineToSearch.getIccid());
-        order.setStatus(MasMovilConnectorImpl.STATUS_COMPLETED);
+        order.setStatus(OrderListRows.StatusEnum.COMPLETADA);
         order.setId(expectedIdOrder);
         order.setPhone(expectedPhone);
 
-        given(orderService.getOIById(argThat(session -> true), argThat(id -> id.equals(expectedIdOrder)))).willReturn(order);
+        final InlineResponse200 inlineResponse200 = new InlineResponse200();
+        inlineResponse200.setOrderDetail(order);
+
+        given(orderService.getOIById(argThat(id -> id.equals(expectedIdOrder)))).willReturn(inlineResponse200);
         given(authenticationService.login()).willReturn(UUID.randomUUID().toString());
 
         // when
@@ -466,7 +474,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldGetStatusLineWhenSearchByIdOrdenCancel() throws DataErrorException, ApiException {
+    void shouldGetStatusLineWhenSearchByIdOrdenCancel() throws DataErrorException, ApiException {
         // given
         final String expectedPhone = "069532145";
         final String expectedIdOrder = UUID.randomUUID().toString();
@@ -478,11 +486,14 @@ public class MasMovilConnectorImplTest {
         order.setAccountId(lineToSearch.getCustomerId());
         order.setSimAttributes(new SimAttributes());
         order.getSimAttributes().setICCID(lineToSearch.getIccid());
-        order.setStatus(MasMovilConnectorImpl.STATUS_CANCEL);
+        order.setStatus(OrderListRows.StatusEnum.CANCELADA);
         order.setId(expectedIdOrder);
         order.setPhone(expectedPhone);
 
-        given(orderService.getOIById(argThat(session -> true), argThat(id -> id.equals(expectedIdOrder)))).willReturn(order);
+        final InlineResponse200 inlineResponse200 = new InlineResponse200();
+        inlineResponse200.setOrderDetail(order);
+
+        given(orderService.getOIById(argThat(id -> id.equals(expectedIdOrder)))).willReturn(inlineResponse200);
 
         // when
         Optional<LineInfo> lineInfo = masMovilConnectorImpl.statusLine(lineToSearch);
@@ -494,7 +505,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldNotGetStatusLineWhenSearchByCustomerIccidAndNotExist() throws DataErrorException, ApiException {
+    void shouldNotGetStatusLineWhenSearchByCustomerIccidAndNotExist() throws DataErrorException, ApiException {
         // given
         final LineInfo lineToSearch = new LineInfo();
         lineToSearch.setIccid(UUID.randomUUID().toString());
@@ -503,10 +514,9 @@ public class MasMovilConnectorImplTest {
 
         final OrdersResponse emptyResponse = new OrdersResponse();
         emptyResponse.setRows(Collections.emptyList());
-        given(accountService.getOrderHierarchy(argThat(session -> true), //
-                argThat(customer -> customer.equals(lineToSearch.getCustomerId())), //
-                argThat(rows -> MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE == rows), //
-                argThat(actualPage -> MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE == actualPage), //
+        given(accountService.getOrderHierarchy(argThat(customer -> customer.equals(lineToSearch.getCustomerId())), //
+                argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows), //
+                argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
                 argThat(phone -> phone == null), //
                 argThat(initDate -> initDate.getYear() == lineToSearch.getPortDate().getYear()
                         && initDate.getDayOfMonth() == lineToSearch.getPortDate().getDayOfMonth()
@@ -517,10 +527,9 @@ public class MasMovilConnectorImplTest {
         Optional<LineInfo> lineInfo = masMovilConnectorImpl.statusLine(lineToSearch);
 
         Assertions.assertThat(lineInfo).isEmpty();
-        verify(accountService).getOrderHierarchy(argThat(session -> true), //
-                argThat(customer -> customer.equals(lineToSearch.getCustomerId())), //
-                argThat(rows -> MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE == rows), //
-                argThat(actualPage -> MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE == actualPage), //
+        verify(accountService).getOrderHierarchy(argThat(customer -> customer.equals(lineToSearch.getCustomerId())), //
+                argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows), //
+                argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
                 argThat(phone -> phone == null), //
                 argThat(initDate -> initDate.getYear() == lineToSearch.getPortDate().getYear()
                         && initDate.getDayOfMonth() == lineToSearch.getPortDate().getDayOfMonth()
@@ -531,7 +540,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldGetStatusLineWhenSearchByCustomerIccidSingleResultActive() throws DataErrorException, ApiException {
+    void shouldGetStatusLineWhenSearchByCustomerIccidSingleResultActive() throws DataErrorException, ApiException {
         // given
         final LineInfo lineToSearch = new LineInfo();
         lineToSearch.setIccid(UUID.randomUUID().toString());
@@ -544,17 +553,16 @@ public class MasMovilConnectorImplTest {
         order.setAccountId(lineToSearch.getCustomerId());
         order.setSimAttributes(new SimAttributes());
         order.getSimAttributes().setICCID(lineToSearch.getIccid());
-        order.setStatus(MasMovilConnectorImpl.STATUS_COMPLETED);
+        order.setStatus(OrderListRows.StatusEnum.COMPLETADA);
         order.setId(expectedIdOrder);
         order.setPhone(expectedPhone);
 
         final OrdersResponse singleResponse = new OrdersResponse();
         singleResponse.setRows(Collections.singletonList(order));
 
-        given(accountService.getOrderHierarchy(argThat(session -> true), //
-                argThat(customer -> customer.equals(lineToSearch.getCustomerId())), //
-                argThat(rows -> MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE == rows), //
-                argThat(actualPage -> MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE == actualPage), //
+        given(accountService.getOrderHierarchy(argThat(customer -> customer.equals(lineToSearch.getCustomerId())), //
+                argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows), //
+                argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
                 argThat(phone -> phone == null), //
                 argThat(initDate -> initDate.getYear() == lineToSearch.getPortDate().getYear()
                         && initDate.getDayOfMonth() == lineToSearch.getPortDate().getDayOfMonth()
@@ -572,7 +580,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldGetStatusLineWhenSearchByCustomerIccidSingleResultRejected() throws DataErrorException, ApiException {
+    void shouldGetStatusLineWhenSearchByCustomerIccidSingleResultRejected() throws DataErrorException, ApiException {
         // given
         final LineInfo lineToSearch = new LineInfo();
         lineToSearch.setIccid(UUID.randomUUID().toString());
@@ -585,17 +593,16 @@ public class MasMovilConnectorImplTest {
         order.setAccountId(lineToSearch.getCustomerId());
         order.setSimAttributes(new SimAttributes());
         order.getSimAttributes().setICCID(lineToSearch.getIccid());
-        order.setStatus(MasMovilConnectorImpl.STATUS_CANCEL);
+        order.setStatus(OrderListRows.StatusEnum.CANCELADA);
         order.setId(expectedIdOrder);
         order.setPhone(expectedPhone);
 
         final OrdersResponse singleResponse = new OrdersResponse();
         singleResponse.setRows(Collections.singletonList(order));
 
-        given(accountService.getOrderHierarchy(argThat(session -> true), //
-                argThat(customer -> customer.equals(lineToSearch.getCustomerId())), //
-                argThat(rows -> MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE == rows), //
-                argThat(actualPage -> MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE == actualPage), //
+        given(accountService.getOrderHierarchy(argThat(customer -> customer.equals(lineToSearch.getCustomerId())), //
+                argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows), //
+                argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
                 argThat(phone -> phone == null), //
                 argThat(initDate -> initDate.getYear() == lineToSearch.getPortDate().getYear()
                         && initDate.getDayOfMonth() == lineToSearch.getPortDate().getDayOfMonth()
@@ -613,7 +620,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldGetStatusLineWhenSearchByCustomerIccidSingleResultInProgress() throws DataErrorException, ApiException {
+    void shouldGetStatusLineWhenSearchByCustomerIccidSingleResultInProgress() throws DataErrorException, ApiException {
         // given
         final LineInfo lineToSearch = new LineInfo();
         lineToSearch.setIccid(UUID.randomUUID().toString());
@@ -626,17 +633,16 @@ public class MasMovilConnectorImplTest {
         order.setAccountId(lineToSearch.getCustomerId());
         order.setSimAttributes(new SimAttributes());
         order.getSimAttributes().setICCID(lineToSearch.getIccid());
-        order.setStatus("otro");
+        order.setStatus(OrderListRows.StatusEnum.PENDIENTE);
         order.setId(expectedIdOrder);
         order.setPhone(expectedPhone);
 
         final OrdersResponse singleResponse = new OrdersResponse();
         singleResponse.setRows(Collections.singletonList(order));
 
-        given(accountService.getOrderHierarchy(argThat(session -> true), //
-                argThat(customer -> customer.equals(lineToSearch.getCustomerId())), //
-                argThat(rows -> MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE == rows), //
-                argThat(actualPage -> MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE == actualPage), //
+        given(accountService.getOrderHierarchy(argThat(customer -> customer.equals(lineToSearch.getCustomerId())), //
+                argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows), //
+                argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
                 argThat(phone -> phone == null), //
                 argThat(initDate -> initDate.getYear() == lineToSearch.getPortDate().getYear()
                         && initDate.getDayOfMonth() == lineToSearch.getPortDate().getDayOfMonth()
@@ -654,7 +660,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldNOGetStatusLineWhenSearchByCustomerIccidWithOtherOrderInProgress() throws DataErrorException, ApiException {
+    void shouldNOGetStatusLineWhenSearchByCustomerIccidWithOtherOrderInProgress() throws DataErrorException, ApiException {
         // given
         final LineInfo lineToSearch = new LineInfo();
         lineToSearch.setIccid(UUID.randomUUID().toString());
@@ -668,16 +674,15 @@ public class MasMovilConnectorImplTest {
         inprogressNoICCID.setAccountId(lineToSearch.getCustomerId());
         inprogressNoICCID.setSimAttributes(new SimAttributes());
         inprogressNoICCID.getSimAttributes().setICCID(UUID.randomUUID().toString());
-        inprogressNoICCID.setStatus("InProgress");
+        inprogressNoICCID.setStatus(OrderListRows.StatusEnum.ENVIADA);
         inprogressNoICCID.setId(UUID.randomUUID().toString());
         inprogressNoICCID.setPhone(UUID.randomUUID().toString());
 
         singleOtherICCIDResponse.getRows().add(inprogressNoICCID);
 
-        given(accountService.getOrderHierarchy(argThat(session -> true), //
-                argThat(customer -> customer.equals(lineToSearch.getCustomerId())), //
-                argThat(rows -> MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE == rows), //
-                argThat(actualPage -> MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE == actualPage), //
+        given(accountService.getOrderHierarchy(argThat(customer -> customer.equals(lineToSearch.getCustomerId())), //
+                argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows), //
+                argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
                 argThat(phone -> phone == null), //
                 argThat(initDate -> initDate.getYear() == lineToSearch.getPortDate().getYear()
                         && initDate.getDayOfMonth() == lineToSearch.getPortDate().getDayOfMonth()
@@ -692,7 +697,7 @@ public class MasMovilConnectorImplTest {
     }
 
     @Test
-    public void shouldGetStatusLineWhenSearchByCustomerIccidMultipleResult() throws DataErrorException, ApiException {
+    void shouldGetStatusLineWhenSearchByCustomerIccidMultipleResult() throws DataErrorException, ApiException {
         // given
         final LineInfo lineToSearch = new LineInfo();
         lineToSearch.setIccid(UUID.randomUUID().toString());
@@ -709,7 +714,7 @@ public class MasMovilConnectorImplTest {
         orderRejected.setAccountId(lineToSearch.getCustomerId());
         orderRejected.setSimAttributes(new SimAttributes());
         orderRejected.getSimAttributes().setICCID(lineToSearch.getIccid());
-        orderRejected.setStatus(MasMovilConnectorImpl.STATUS_CANCEL);
+        orderRejected.setStatus(OrderListRows.StatusEnum.CANCELADA);
         orderRejected.setId(UUID.randomUUID().toString());
         orderRejected.setCreatedDate(MasMovilConnectorImpl.DATE_FORMAT.format(LocalDateTime.of(LocalDate.of(2020, 1, 1), LocalTime.now())));
         orderRejected.setPhone(expectedPhone);
@@ -720,7 +725,7 @@ public class MasMovilConnectorImplTest {
         inprogressNoICCID.setAccountId(lineToSearch.getCustomerId());
         inprogressNoICCID.setSimAttributes(new SimAttributes());
         inprogressNoICCID.getSimAttributes().setICCID(UUID.randomUUID().toString());
-        inprogressNoICCID.setStatus("InProgress");
+        inprogressNoICCID.setStatus(OrderListRows.StatusEnum.ENVIADA);
         inprogressNoICCID.setId(UUID.randomUUID().toString());
         inprogressNoICCID.setPhone(UUID.randomUUID().toString());
         inprogressNoICCID.setCreatedDate(MasMovilConnectorImpl.DATE_FORMAT.format(LocalDateTime.of(LocalDate.of(2020, 10, 1), LocalTime.now())));
@@ -731,17 +736,16 @@ public class MasMovilConnectorImplTest {
         order.setAccountId(lineToSearch.getCustomerId());
         order.setSimAttributes(new SimAttributes());
         order.getSimAttributes().setICCID(lineToSearch.getIccid());
-        order.setStatus("InProgress");
+        order.setStatus(OrderListRows.StatusEnum.ENVIADA);
         order.setId(expectedIdOrder);
         order.setCreatedDate(MasMovilConnectorImpl.DATE_FORMAT.format(LocalDateTime.of(LocalDate.of(2020, 9, 1), LocalTime.now())));
         order.setPhone(expectedPhone);
 
         multipleResponse.getRows().add(order);
 
-        given(accountService.getOrderHierarchy(argThat(session -> true), //
-                argThat(customer -> customer.equals(lineToSearch.getCustomerId())), //
-                argThat(rows -> MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE == rows), //
-                argThat(actualPage -> MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE == actualPage), //
+        given(accountService.getOrderHierarchy(argThat(customer -> customer.equals(lineToSearch.getCustomerId())), //
+                argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows), //
+                argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
                 argThat(phone -> phone == null), //
                 argThat(initDate -> initDate.getYear() == lineToSearch.getPortDate().getYear()
                         && initDate.getDayOfMonth() == lineToSearch.getPortDate().getDayOfMonth()

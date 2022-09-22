@@ -1,5 +1,7 @@
 package es.gossan.mq.it.thirdparties.masmovil.connector;
 
+import java.util.Optional;
+
 import org.apache.commons.lang3.StringUtils;
 
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
@@ -8,13 +10,13 @@ import es.gossan.common.dto.app.cc.clientes.TipoIdentificacionEnum;
 import es.gossan.common.dto.app.ge.ComunidadAutonoma;
 import es.gossan.common.dto.app.ge.direccion.DireccionCCDTO;
 import es.gossan.common.dto.app.ge.direccion.TipoDireccionEnum;
-import es.gossan.it.masmovil.client.model.AccountDocumentType;
 import es.gossan.it.masmovil.client.model.AccountRequest;
+import es.gossan.mq.it.data.exception.DataErrorException;
 
 public enum GetAccountRequest {
     from;
 
-    public AccountRequest customer(ClienteCCDTO customer) {
+    public AccountRequest customer(ClienteCCDTO customer) throws DataErrorException {
         if (customer == null)
             return null;
 
@@ -29,26 +31,40 @@ public enum GetAccountRequest {
         return account;
     }
 
-    private void setAddressData(ClienteCCDTO customer, AccountRequest account) {
-        DireccionCCDTO address = null;
+    private void setAddressData(ClienteCCDTO customer, AccountRequest account) throws DataErrorException {
+        DireccionCCDTO direccionFacturacion = null;
         for (DireccionClienteCCDTO customerAddress : customer.getDirecciones())
             if (customerAddress.getDireccion().getTipoDireccion().getId() == TipoDireccionEnum.FACTURACION.getValor()) {
-                address = customerAddress.getDireccion();
+                direccionFacturacion = customerAddress.getDireccion();
                 break;
             }
-        account.setRegion(String.valueOf(ComunidadAutonoma.ofProvincia(address.getLocalidad().getProvinciaGEDTO().getId().intValue()).get().getId()));
-        account.setProvince(String.valueOf(address.getLocalidad().getProvinciaGEDTO().getId()));
-        account.setTown(address.getLocalidad().getName());
-        account.setPostalCode(address.getCodPostal());
 
-        account.setRoadName(address.getTxtCalle());
-        account.setRoadType(getRoadType(address.getTipoCalle().getName()));
-        account.setRoadNumber(address.getTxtNumero());
+        if (direccionFacturacion == null)
+            throw new DataErrorException("Dirección de facturación del cliente no encontrada");
 
-        account.setBuildingPortal(address.getTxtBloque());
-        account.setStair(address.getTxtEscalera());
-        account.setFlat(address.getTxtPlanta());
-        account.setDoor(address.getTxtPuerta());
+        if (direccionFacturacion.getLocalidad() == null)
+            throw new DataErrorException("Localidad no presente en la dirección de facturación con id " + direccionFacturacion.getId());
+
+        Optional<ComunidadAutonoma> optionalComunidadAutonoma = ComunidadAutonoma
+                .ofProvincia(direccionFacturacion.getLocalidad().getProvinciaGEDTO().getId().intValue());
+
+        if (!optionalComunidadAutonoma.isPresent())
+            throw new DataErrorException(
+                    "Comunidad autonónica no encontrada para provincia con id " + direccionFacturacion.getLocalidad().getProvinciaGEDTO().getId());
+
+        account.setRegion(String.valueOf(optionalComunidadAutonoma.get().getId()));
+        account.setProvince(String.valueOf(direccionFacturacion.getLocalidad().getProvinciaGEDTO().getId()));
+        account.setTown(direccionFacturacion.getLocalidad().getName());
+        account.setPostalCode(direccionFacturacion.getCodPostal());
+
+        account.setRoadName(direccionFacturacion.getTxtCalle());
+        account.setRoadType(getRoadType(direccionFacturacion.getTipoCalle().getName()));
+        account.setRoadNumber(direccionFacturacion.getTxtNumero());
+
+        account.setBuildingPortal(direccionFacturacion.getTxtBloque());
+        account.setStair(direccionFacturacion.getTxtEscalera());
+        account.setFlat(direccionFacturacion.getTxtPlanta());
+        account.setDoor(direccionFacturacion.getTxtPuerta());
     }
 
     private void setContactData(ClienteCCDTO customer, AccountRequest account) {
@@ -63,7 +79,7 @@ public enum GetAccountRequest {
         if (customer.getTipoIdentificador().getId() == TipoIdentificacionEnum.CIF.getValue()) {
             account.setCorporateName(customer.getName());
             account.setDocumentNumber(customer.getTxtIndfiscal());
-            account.setDocumentType(AccountDocumentType.CIF.value());
+            account.setDocumentType(AccountRequest.DocumentTypeEnum.CIF);
         } else {
             account.setName(customer.getTxtNombre());
 
@@ -82,13 +98,13 @@ public enum GetAccountRequest {
             account.setDocumentNumber(customer.getTxtIndfiscal());
 
             if (customer.getTipoIdentificador().getId() == TipoIdentificacionEnum.PASAPORTE.getValue()) {
-                account.setDocumentType(AccountDocumentType.PASAPORTE.value());
+                account.setDocumentType(AccountRequest.DocumentTypeEnum.PASAPORTE);
                 account.setNationality(customer.getNacionalidad().getCodIso());
             }
             if (customer.getTipoIdentificador().getId() == TipoIdentificacionEnum.NIE.getValue()) {
-                account.setDocumentType(AccountDocumentType.NIE.value());
+                account.setDocumentType(AccountRequest.DocumentTypeEnum.NIE);
             } else {
-                account.setDocumentType(AccountDocumentType.NIF.value());
+                account.setDocumentType(AccountRequest.DocumentTypeEnum.NIF);
             }
         }
     }
