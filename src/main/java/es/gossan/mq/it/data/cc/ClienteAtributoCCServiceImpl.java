@@ -13,7 +13,7 @@ import es.gossan.mq.it.data.AdapterBeGossanRestService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 
-@Service("clienteAtributosCCService")
+@Service("clienteAtributoCCService")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 class ClienteAtributoCCServiceImpl extends AdapterBeGossanRestService<ClienteAtributoCCDTO> implements ClienteAtributoCCService {
 
