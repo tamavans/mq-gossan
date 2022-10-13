@@ -50,6 +50,8 @@ import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 class MasMovilConnectorImpl extends PhoneAPIConnector {
 
+    private static final String CUSTOMER_STATUS_ACTIVE = "000";
+
     @Autowired
     private TokenGosServiceConnector tokenGosServiceConnector;
     @Autowired
@@ -186,6 +188,7 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
         try {
             ClienteTelfoniaDTO filterCustomer = new ClienteTelfoniaDTO();
             filterCustomer.setFiscalId(cliente.getTxtIndfiscal());
+            filterCustomer.setStatus(CUSTOMER_STATUS_ACTIVE);
             String url = new StringBuilder(tokenGosServiceConnector.getUrl()).append("/telefonia/mm/customer/search").toString();
             ResponseEntity<ClienteTelfoniaDTO[]> responseEntity = restTemplate.postForEntity(url,
                     new HttpEntity<ClienteTelfoniaDTO>(filterCustomer, httpHeaders()), ClienteTelfoniaDTO[].class);
