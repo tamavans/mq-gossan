@@ -22,6 +22,7 @@ import es.gossan.it.zapi.Version;
 import es.gossan.it.zapi.ZapiBuilder;
 import es.gossan.it.zapi.model.security.Credential;
 import es.gossan.mq.core.CachePool;
+import es.gossan.mq.core.CallbackDead;
 import es.gossan.mq.core.Context;
 import es.gossan.mq.it.data.cc.GestionDocumentalCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
@@ -41,6 +42,7 @@ import es.gossan.mq.it.thirdparties.masmovil.actions.ServiciosContratablesMasMov
 import es.gossan.mq.it.thirdparties.masmovil.connector.AuthenticationService;
 import es.gossan.mq.it.thirdparties.masmovil.connector.AuthenticationServiceImpl;
 import es.gossan.mq.it.thirdparties.masmovil.connector.MasMovilConnectorImpl;
+import es.gossan.mq.it.thirdparties.masmovil.external.client.connector.MasmovilExternalClientAuthenticationConnector;
 import es.gossan.mq.it.thirdparties.opencable.actions.ServiciosContratablesOpencable;
 import es.gossan.mq.it.thirdparties.opencable.connector.OpencableConnectorImpl;
 import es.gossan.mq.it.thirdparties.paymefy.connector.PaymefyConnector;
@@ -70,6 +72,7 @@ public class ConnectorFactory {
 
     private static final String BEAN_FELIX_CONNECTOR_NAME = "felixConnector";
     private static final String BEAN_MASMOVIL_CONNECTOR_NAME = "masmovilConnector";
+    private static final String BEAN_MASMOVIL_EXTERNAL_CLIENT_AUTHENTICATION_CONNECTOR_NAME = "masmovilExternalClientAuthenticationConnector";
 
     private static Logger LOGGER = LogManager.getLogger(ConnectorFactory.class);
 
@@ -697,6 +700,78 @@ public class ConnectorFactory {
                             : "");
 
             return new FelixConnectorImpl(felixConnection);
+        } catch (Exception ex) {
+            LOGGER.error(ex.getMessage(), ex);
+        }
+        return null;
+    }
+
+    @Bean(name = BEAN_MASMOVIL_EXTERNAL_CLIENT_AUTHENTICATION_CONNECTOR_NAME)
+    @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
+    @Autowired
+    public MasmovilExternalClientAuthenticationConnector getMasmovilExternalClientAuthenticationServiceConnector(GSParamService gsParamService) {
+        ConnectionProfile profile = Context.app.getProfile();
+
+        MasmovilExternalClientAuthenticationConnector connector = (MasmovilExternalClientAuthenticationConnector) CachePool.service
+                .getResource(this.getClass().getName(), BEAN_MASMOVIL_EXTERNAL_CLIENT_AUTHENTICATION_CONNECTOR_NAME + profile.name());
+
+        if (connector == null) {
+            connector = createMasmovilExternalClientAuthenticationConnector(gsParamService);
+
+            if (connector != null)
+                CachePool.service.addResource(this.getClass().getName(), BEAN_MASMOVIL_EXTERNAL_CLIENT_AUTHENTICATION_CONNECTOR_NAME + profile.name(),
+                        connector, MAX_TIME_ALIVE, new CallbackDead() {
+                            @Override
+                            public Void call() {
+                                try {
+                                    MasmovilExternalClientAuthenticationConnector connector = (MasmovilExternalClientAuthenticationConnector) value;
+                                    if (connector != null)
+                                        connector.logout();
+                                } catch (Exception e) {
+                                    LOGGER.error(e);
+                                }
+                                return null;
+                            }
+                        });
+        }
+
+        return connector;
+    }
+
+    private MasmovilExternalClientAuthenticationConnector createMasmovilExternalClientAuthenticationConnector(GSParamService gsParamService) {
+        try {
+            Optional<ParamGSDTO> url = gsParamService.find(FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_URL);
+            if (!url.isPresent())
+                return null;
+
+            Optional<ParamGSDTO> usr = gsParamService.find(FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_USR);
+            if (!usr.isPresent())
+                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_USR);
+
+            Optional<ParamGSDTO> pwd = gsParamService.find(FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_PWD);
+            if (!pwd.isPresent())
+                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_PWD);
+
+            Optional<ParamGSDTO> brandId = gsParamService.find(FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_BRAND_ID);
+            if (!brandId.isPresent())
+                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_BRAND_ID);
+
+            Optional<ParamGSDTO> certificatePkcs12Pathname = gsParamService
+                    .find(FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_CERTIFICATE_PKCS12_PATHNAME);
+            if (!certificatePkcs12Pathname.isPresent())
+                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_CERTIFICATE_PKCS12_PATHNAME);
+
+            Optional<ParamGSDTO> certificatePkcs12Pwd = gsParamService.find(FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_CERTIFICATE_PKCS12_PWD);
+            if (!certificatePkcs12Pwd.isPresent())
+                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_CERTIFICATE_PKCS12_PWD);
+
+            Optional<ParamGSDTO> certificateCaPathname = gsParamService.find(FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_CERTIFICATE_CA_PATHNAME);
+            if (!certificateCaPathname.isPresent())
+                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_CERTIFICATE_CA_PATHNAME);
+
+            return new es.gossan.mq.it.thirdparties.masmovil.external.client.connector.AuthenticationServiceImpl(url.get().getValor(),
+                    usr.get().getValor(), pwd.get().getValor(), brandId.get().getValor(), certificatePkcs12Pathname.get().getValor(),
+                    certificatePkcs12Pwd.get().getValor(), certificateCaPathname.get().getValor());
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }

@@ -15,10 +15,12 @@ public enum CachePool {
     private class ResourceCache {
         private Object value;
         private long alive;
+        private CallbackDead callbackDead = null;
 
-        public ResourceCache(Object value, long timeAlive) {
+        public ResourceCache(Object value, long timeAlive, CallbackDead callbackDead) {
             this.value = value;
             this.alive = System.currentTimeMillis() + timeAlive;
+            this.callbackDead = callbackDead;
         }
 
         public Object getValue() {
@@ -27,8 +29,14 @@ public enum CachePool {
                 return value;
             }
 
-            value = null;
             return null;
+        }
+
+        public void exeCallbackDeal() {
+            if (callbackDead != null) {
+                callbackDead.setValue(value);
+                callbackDead.call();
+            }
         }
     }
 
@@ -39,16 +47,28 @@ public enum CachePool {
             Map<String, ResourceCache> datos = cache.get(resourceName);
             if (datos != null) {
                 ResourceCache resource = datos.get(key);
-                if (resource != null && resource.getValue() != null)
-                    return resource.getValue();
-                else
+                if (resource != null) {
+                    Object value = resource.getValue();
+
+                    if (value != null) {
+                        return value;
+                    } else {
+                        resource.exeCallbackDeal();
+                        datos.remove(key);
+                    }
+                } else {
                     datos.remove(key);
+                }
             }
         }
         return null;
     }
 
     public void addResource(String resourceName, String key, Object value, long timeAlive) {
+        addResource(resourceName, key, value, timeAlive, null);
+    }
+
+    public void addResource(String resourceName, String key, Object value, long timeAlive, CallbackDead callbackDead) {
         Map<String, ResourceCache> datos = null;
         String profile = Context.app.getProfile().name();
         Map<String, Map<String, ResourceCache>> cache = map.get(profile);
@@ -65,7 +85,7 @@ public enum CachePool {
             datos = Collections.synchronizedSortedMap(new TreeMap<>());
             cache.put(resourceName, datos);
         }
-        datos.put(key, new ResourceCache(value, timeAlive));
+        datos.put(key, new ResourceCache(value, timeAlive, callbackDead));
     }
 
     public void removeResource(String resourceName) {
