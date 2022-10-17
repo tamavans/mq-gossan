@@ -195,7 +195,7 @@
             <version>0.0.1-SNAPSHOT</version>
         </dependency>
         
-        <!-- alea Masmóvil clientes externos -->
+        <!-- masmóvil clientes externos -->
         <dependency>
             <groupId>es.gossan.it</groupId>
             <artifactId>masmovil-externalclient-wsdl-client</artifactId>
