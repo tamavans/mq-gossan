@@ -1,7 +1,6 @@
 package es.gossan.mq.it.thirdparties.masmovil.external.client.connector;
 
 import es.gossan.it.masmovil.externalclient.client.ApiException;
-import es.gossan.it.masmovil.externalclient.client.Configuration;
 import es.gossan.it.masmovil.externalclient.client.api.AccessApi;
 import es.gossan.it.masmovil.externalclient.client.model.LoginRequest;
 import es.gossan.it.masmovil.externalclient.client.model.LoginResponse;
@@ -14,21 +13,14 @@ public class AuthenticationServiceImpl implements MasmovilExternalClientAuthenti
     private String usr;
     private String pwd;
     private String brandId;
-    private String certificatePkcs12Pathname;
-    private String certificatePkcs12Pwd;
-    private String certificateCaPathname;
 
     private LoginResponse loginResponse = null;
 
-    public AuthenticationServiceImpl(String url, String usr, String pwd, String brandId, String certificatePkcs12Pathname,
-            String certificatePkcs12Pwd, String certificateCaPathname) {
+    public AuthenticationServiceImpl(String url, String usr, String pwd, String brandId) {
         this.url = url;
         this.usr = usr;
         this.pwd = pwd;
         this.brandId = brandId;
-        this.certificatePkcs12Pathname = certificatePkcs12Pathname;
-        this.certificatePkcs12Pwd = certificatePkcs12Pwd;
-        this.certificateCaPathname = certificateCaPathname;
     }
 
     @Override
@@ -60,9 +52,6 @@ public class AuthenticationServiceImpl implements MasmovilExternalClientAuthenti
 
     private void doLogin() throws DataErrorException {
         try {
-            Configuration
-                    .setDefaultHttpClient(Configuration.buildHttpsClient(certificatePkcs12Pathname, certificatePkcs12Pwd, certificateCaPathname));
-
             AccessApi accessApi = new AccessApi(url);
 
             LoginRequest loginRequest = new LoginRequest();

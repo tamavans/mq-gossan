@@ -769,9 +769,12 @@ public class ConnectorFactory {
             if (!certificateCaPathname.isPresent())
                 throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_CERTIFICATE_CA_PATHNAME);
 
+            es.gossan.it.masmovil.externalclient.client.Configuration.setDefaultHttpClient(
+                    es.gossan.it.masmovil.externalclient.client.Configuration.buildHttpsClient(certificatePkcs12Pathname.get().getValor(),
+                            certificatePkcs12Pwd.get().getValor(), certificateCaPathname.get().getValor()));
+
             return new es.gossan.mq.it.thirdparties.masmovil.external.client.connector.AuthenticationServiceImpl(url.get().getValor(),
-                    usr.get().getValor(), pwd.get().getValor(), brandId.get().getValor(), certificatePkcs12Pathname.get().getValor(),
-                    certificatePkcs12Pwd.get().getValor(), certificateCaPathname.get().getValor());
+                    usr.get().getValor(), pwd.get().getValor(), brandId.get().getValor());
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }

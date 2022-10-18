@@ -38,8 +38,8 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
             SearchPackagesRequest searchPackagesRequest = new SearchPackagesRequest();
 
             searchPackagesRequest.setWsSessionId(loginResponse.getWsSessionId());
-            searchPackagesRequest.setEntriesPerPage("100");
-            searchPackagesRequest.setPage("1");
+            searchPackagesRequest.setEntriesPerPage(100);
+            searchPackagesRequest.setPage(1);
 
             SearchPackagesResponse searchPackagesResponse = inventoryApi.searchPackages(searchPackagesRequest);
 
