@@ -240,6 +240,10 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
                         filter.setStatus(LineInfo.Status.ACTIVE);
                     } else if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.CANCELADA)) {
                         filter.setStatus(LineInfo.Status.REJECTED);
+                        filter.setStatusDetail(inlineResponse.get().getOrderDetail().getSubmotivoCancelacion());
+                    } else if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.ERROR)) {
+                        filter.setStatus(LineInfo.Status.REJECTED);
+                        filter.setStatusDetail("Error, contacte con MÁSMÓVIL");
                     }
                 }
             }
@@ -357,11 +361,36 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
         }
     }
 
+    private void ThreadSleep(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     private Optional<String> createLine(String idClienteMasMovil, NewLineRequest newLine) throws DataErrorException {
         try {
             cuentaApi.getApiClient().setApiKey(authenticationService.login());
             cuentaApi.addOrderItem(newLine, idClienteMasMovil);
-            return Optional.of(newLine.getTransactionId());
+
+            String orderId;
+            int intentos = 1;
+
+            // MÁSMÓVIL tarda un poco de tiempo en tener disponible la orden para obtener el ID
+            do {
+                ThreadSleep(10000l * intentos);
+
+                orderId = searchOrderId(idClienteMasMovil, newLine.getTransactionId());
+
+                intentos++;
+            } while (StringUtils.isBlank(orderId) && intentos <= 5);
+
+            if (StringUtils.isBlank(orderId)) {
+                throw new DataErrorException("Orden ID no encontrada para transacción ID " + newLine.getTransactionId());
+            } else {
+                return Optional.of(orderId);
+            }
         } catch (ApiException apiEx) {
             throw new DataErrorException(extractMessageAPIError(apiEx), apiEx);
         }
@@ -382,6 +411,26 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
             }
         }
         return apiEx.getMessage();
+    }
+
+    private String searchOrderId(String idClienteMasMovil, String transactionId) throws DataErrorException {
+        try {
+            cuentaApi.getApiClient().setApiKey(authenticationService.login());
+            OrdersResponse ordersResponse = cuentaApi.getOrderHierarchy(idClienteMasMovil, new BigDecimal(DEFAULT_ROWS_PER_PAGE),
+                    new BigDecimal(DEFAULT_ACTUAL_PAGE), null, null, null);
+
+            if (ordersResponse.getRows() != null && !ordersResponse.getRows().isEmpty()) {
+                for (OrderListRows orderListRows : ordersResponse.getRows()) {
+                    if (orderListRows.getTransactionId().equals(transactionId)) {
+                        return orderListRows.getId();
+                    }
+                }
+            }
+
+            return null;
+        } catch (ApiException apiEx) {
+            throw new DataErrorException(extractMessageAPIError(apiEx), apiEx);
+        }
     }
 
     @Override
