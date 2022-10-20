@@ -28,8 +28,11 @@ import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
+import es.gossan.common.dto.app.cc.clientes.DireccionClienteCCDTO;
 import es.gossan.common.dto.app.cc.clientes.TipoIdentificacionEnum;
+import es.gossan.common.dto.app.ge.direccion.DireccionCCDTO;
 import es.gossan.common.dto.app.ge.direccion.PaisGEDTO;
+import es.gossan.common.dto.app.ge.direccion.TipoDireccionEnum;
 import es.gossan.common.dto.app.it.telefonia.masmovil.MasMovilConstantes;
 import es.gossan.common.dto.app.it.telefonia.movil.BonoDTO;
 import es.gossan.common.dto.app.it.telefonia.movil.ClienteTelfoniaDTO;
@@ -107,14 +110,25 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
             entity.setContactFax(cliente.getTxtNumfax());
             entity.setContactName(cliente.getName());
 
-            if (cliente.getDireccion() != null) {
-                if (!StringUtils.isBlank(cliente.getDireccion().getLocalidad().getPaisGEDTO().getCodIso())) {
-                    entity.setAddressCountry(cliente.getDireccion().getLocalidad().getPaisGEDTO().getCodIso());
+            // Direccion INI
+            DireccionCCDTO direccionFacturacion = null;
+            for (DireccionClienteCCDTO direccionCliente : cliente.getDirecciones()) {
+                if (direccionCliente.getDireccion().getTipoDireccion().getId() == TipoDireccionEnum.FACTURACION.getValor()) {
+                    direccionFacturacion = direccionCliente.getDireccion();
+                    break;
                 }
-                entity.setAddressCity(cliente.getDireccion().getLocalidad().getName());
-                entity.setAddressPostalCode(cliente.getDireccion().getCodPostal());
-                entity.setAddressStreet(DireccionFormatter.generarCalle(cliente.getDireccion()));
             }
+
+            if (direccionFacturacion == null)
+                throw new DataErrorException("Dirección de facturación del cliente no encontrada");
+
+            if (!StringUtils.isBlank(direccionFacturacion.getLocalidad().getPaisGEDTO().getCodIso())) {
+                entity.setAddressCountry(direccionFacturacion.getLocalidad().getPaisGEDTO().getCodIso());
+            }
+            entity.setAddressCity(direccionFacturacion.getLocalidad().getName());
+            entity.setAddressPostalCode(direccionFacturacion.getCodPostal());
+            entity.setAddressStreet(DireccionFormatter.generarCalle(direccionFacturacion));
+            // Direccion FIN
 
             String url = new StringBuilder(tokenGosServiceConnector.getUrl()).append("/telefonia/mm/customer/").toString();
             ResponseEntity<ClienteTelfoniaDTO> response = restTemplate.postForEntity(url, new HttpEntity<ClienteTelfoniaDTO>(entity, httpHeaders()),
