@@ -157,7 +157,7 @@
         <dependency>
             <groupId>es.gossan.it</groupId>
             <artifactId>atenea-client</artifactId>
-            <version>0.0.1-SNAPSHOT</version>
+            <version>1.0.0</version>
         </dependency>
         
         <!-- golix client -->
@@ -192,14 +192,14 @@
         <dependency>
             <groupId>es.gossan</groupId>
             <artifactId>gosAlea</artifactId>
-            <version>0.0.1-SNAPSHOT</version>
+            <version>1.0.0</version>
         </dependency>
         
         <!-- masmóvil clientes externos -->
         <dependency>
             <groupId>es.gossan.it</groupId>
             <artifactId>masmovil-externalclient-wsdl-client</artifactId>
-            <version>0.0.1-SNAPSHOT</version>
+            <version>1.0.0</version>
         </dependency>
         
         <!-- TEST -->
