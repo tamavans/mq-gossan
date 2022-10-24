@@ -361,7 +361,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
         }
     }
 
-    private void ThreadSleep(long millis) {
+    private void threadSleep(long millis) {
         try {
             Thread.sleep(millis);
         } catch (InterruptedException e) {
@@ -379,7 +379,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
 
             // MÁSMÓVIL tarda un poco de tiempo en tener disponible la orden para obtener el ID
             do {
-                ThreadSleep(10000l * intentos);
+                threadSleep(10000l * intentos);
 
                 orderId = searchOrderId(idClienteMasMovil, newLine.getTransactionId());
 
