@@ -186,7 +186,7 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
     private void setUpEntity(AbonadosCCDTO entity, AbonadosCCDTO abonado) {
         boolean isNewLine = !UtilsEnum.instance.esTelefono(entity.getTxtTerminal());
 
-        if (entity.getFecInstalacion() == null)
+        if (entity.getFecInstalacion() == null && entity.getFecBaja() == null)
             entity.setFecInstalacion((abonado.getFechaOperacion() == null) ? new Date() : abonado.getFechaOperacion());
 
         if (isNewLine && !StringUtils.isBlank(abonado.getTxtTerminal())) {
