@@ -84,7 +84,7 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
     @Autowired
     private AvzSincronizarAbonadoPadre avzSincronizarAbonadoPadre;
     @Autowired
-    private PhoneAPIConnector masMovilLegacyConnector;
+    private PhoneAPIConnector masmovilConnector;
     @Autowired
     private PhoneAPIConnector pTVRestMovilConnector;
     @Autowired
@@ -153,7 +153,7 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
 
                     if (!StringUtils.equalsIgnoreCase(estadoProceso, ConstantesMQ.Messages.EN_CURSO)) {
                         if (abonado.getCodProvision() == ProvisionEnum.MASMOVIL.getValue()) {
-                            activa = masMovilLegacyConnector.existsLine(abonado.getCliente(), abonado.getTxtTerminal());
+                            activa = masmovilConnector.existsLine(abonado.getCliente(), abonado.getTxtTerminal());
                         } else if (abonado.getCodProvision() == ProvisionEnum.PTV_MOVIL.getValue()) {
                             activa = pTVRestMovilConnector.existsLine(abonado.getCliente(), abonado.getTxtTerminal());
                         } else {

@@ -52,8 +52,8 @@ public enum GetAccountRequest {
             throw new DataErrorException(
                     "Comunidad autonónica no encontrada para provincia con id " + direccionFacturacion.getLocalidad().getProvinciaGEDTO().getId());
 
-        account.setRegion(String.valueOf(optionalComunidadAutonoma.get().getId()));
-        account.setProvince(String.valueOf(direccionFacturacion.getLocalidad().getProvinciaGEDTO().getId()));
+        account.setRegion(StringUtils.leftPad(String.valueOf(optionalComunidadAutonoma.get().getId()), 2, '0'));
+        account.setProvince(StringUtils.leftPad(String.valueOf(direccionFacturacion.getLocalidad().getProvinciaGEDTO().getId()), 2, '0'));
         account.setTown(direccionFacturacion.getLocalidad().getName());
         account.setPostalCode(direccionFacturacion.getCodPostal());
 

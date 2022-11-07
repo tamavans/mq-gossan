@@ -138,8 +138,11 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
                 return Optional.empty();
             else
                 return Optional.of(accountsResponse.getRows().get(0).getId());
-        } catch (Exception ex) {
-            throw new DataErrorException(ex);
+        } catch (ApiException apiEx) {
+            if (apiEx.getCode() != HTTP_STATUS_CODE_404)
+                throw new DataErrorException(extractMessageAPIError(apiEx), apiEx);
+            else
+                return Optional.empty();
         }
     }
 
@@ -259,7 +262,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
             orderApi.getApiClient().setApiKey(authenticationService.login());
             return Optional.of(orderApi.getOIById(filter.getId()));
         } catch (ApiException apiEx) {
-            if (apiEx.getCode() != 404)
+            if (apiEx.getCode() != HTTP_STATUS_CODE_404)
                 throw new DataErrorException(extractMessageAPIError(apiEx), apiEx);
         }
         return Optional.empty();
@@ -427,10 +430,12 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
                 }
             }
 
-            return null;
         } catch (ApiException apiEx) {
-            throw new DataErrorException(extractMessageAPIError(apiEx), apiEx);
+            if (apiEx.getCode() != HTTP_STATUS_CODE_404)
+                throw new DataErrorException(extractMessageAPIError(apiEx), apiEx);
         }
+
+        return null;
     }
 
     @Override
