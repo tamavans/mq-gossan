@@ -246,7 +246,7 @@ public class ListenerAltaAbonado implements ActionListener {
         return abonado;
     }
 
-    private ClienteCCDTO configureCliente(Long codCliente) throws DataRuleException, DataErrorException {
+    protected ClienteCCDTO configureCliente(Long codCliente) throws DataRuleException, DataErrorException {
         ClienteCCDTO cliente = clientesCCService.findById(new ClienteCCDTO(codCliente));
 
         if (cliente.getAtributos() == null)
