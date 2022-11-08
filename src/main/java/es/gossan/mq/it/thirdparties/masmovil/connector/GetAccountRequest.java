@@ -80,6 +80,9 @@ public enum GetAccountRequest {
             account.setCorporateName(customer.getName());
             account.setDocumentNumber(customer.getTxtIndfiscal());
             account.setDocumentType(AccountRequest.DocumentTypeEnum.CIF);
+            // Aunque en la documentación indica que Name y Surname no son necesario el API los solicita
+            account.setName("-");
+            account.setSurname("-");
         } else {
             account.setName(customer.getTxtNombre());
 
@@ -100,8 +103,7 @@ public enum GetAccountRequest {
             if (customer.getTipoIdentificador().getId() == TipoIdentificacionEnum.PASAPORTE.getValue()) {
                 account.setDocumentType(AccountRequest.DocumentTypeEnum.PASAPORTE);
                 account.setNationality(customer.getNacionalidad().getCodIso());
-            }
-            if (customer.getTipoIdentificador().getId() == TipoIdentificacionEnum.NIE.getValue()) {
+            } else if (customer.getTipoIdentificador().getId() == TipoIdentificacionEnum.NIE.getValue()) {
                 account.setDocumentType(AccountRequest.DocumentTypeEnum.NIE);
             } else {
                 account.setDocumentType(AccountRequest.DocumentTypeEnum.NIF);

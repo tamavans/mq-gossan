@@ -37,6 +37,7 @@ import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
 import es.gossan.mq.it.data.cc.ClientesCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
+import es.gossan.mq.it.data.ge.PaisGEService;
 import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
 import es.gossan.mq.it.thirdparties.actions.AltaLineaNueva;
@@ -64,6 +65,8 @@ public class ListenerAltaAbonado implements ActionListener {
     protected MailService mailService;
     @Autowired
     protected GSParamService gsParamService;
+    @Autowired
+    private PaisGEService paisGEService;
 
     protected PhoneAPIConnector servicePhoneConnector;
     protected AbonadoServiceLocator abonadoServiceLocator;
@@ -251,6 +254,8 @@ public class ListenerAltaAbonado implements ActionListener {
 
         if (cliente.getAtributos() == null)
             cliente.setAtributos(clienteAtributoCCService.find(new ClienteAtributoCCDTO(new ClienteCCDTO(cliente.getId()))));
+
+        cliente.setNacionalidad(paisGEService.findById(cliente.getNacionalidad()));
 
         return cliente;
     }

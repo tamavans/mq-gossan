@@ -175,6 +175,9 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
 
             String accountId = cuentaApi.addAccount(GetAccountRequest.from.customer(cliente));
 
+            // Hay que dar tiempo al sistema para cree el cliente en THOR, según Másmóvil entre 20 y 30 segundos
+            threadSleep(30000);
+
             addCustomerAtributo(cliente, Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID, accountId);
 
             return accountId;
