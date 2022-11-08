@@ -14,8 +14,12 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.google.gson.JsonParser;
+import com.squareup.okhttp.logging.HttpLoggingInterceptor;
+import com.squareup.okhttp.logging.HttpLoggingInterceptor.Level;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
@@ -48,6 +52,8 @@ import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 public class MasMovilConnectorImpl extends PhoneAPIConnector {
 
+    private final Logger logger = LoggerFactory.getLogger(this.getClass());
+
     private static final int HTTP_STATUS_CODE_404 = 404;
     private static final int CONNECTION_TIMEOUT = 60_000 * 15;
     public static final Long DEFAULT_ROWS_PER_PAGE = 100l;
@@ -71,7 +77,6 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
     private CuentaApi cuentaApi;
     private ActivoApi activoApi;
     private OrdenApi orderApi;
-    // private QueryUtilApi catalogService = null;
 
     private String urlService = null;
     private boolean debug = true;
@@ -88,23 +93,33 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
         this.serviciosContratablesMasMovil = serviciosContratablesMasMovil;
         this.authenticationService = authenticationService;
 
+        HttpLoggingInterceptor httpLoggingInterceptor = new HttpLoggingInterceptor(new HttpLoggingInterceptor.Logger() {
+
+            @Override
+            public void log(String message) {
+                if (logger.isDebugEnabled())
+                    logger.debug(message);
+            }
+        });
+        httpLoggingInterceptor.setLevel(Level.BODY);
+
         if (cuentaApi == null) {
-            this.cuentaApi = new CuentaApi(
-                    new ApiClient().setDebugging(debug).setConnectTimeout(CONNECTION_TIMEOUT).setReadTimeout(CONNECTION_TIMEOUT));
+            this.cuentaApi = new CuentaApi(new ApiClient().setLoggingInterceptor(httpLoggingInterceptor).setDebugging(debug)
+                    .setConnectTimeout(CONNECTION_TIMEOUT).setReadTimeout(CONNECTION_TIMEOUT));
             this.cuentaApi.getApiClient().setBasePath(urlService);
         } else
             this.cuentaApi = cuentaApi;
 
         if (activoApi == null) {
-            this.activoApi = new ActivoApi(
-                    new ApiClient().setDebugging(debug).setConnectTimeout(CONNECTION_TIMEOUT).setReadTimeout(CONNECTION_TIMEOUT));
+            this.activoApi = new ActivoApi(new ApiClient().setLoggingInterceptor(httpLoggingInterceptor).setDebugging(debug)
+                    .setConnectTimeout(CONNECTION_TIMEOUT).setReadTimeout(CONNECTION_TIMEOUT));
             this.activoApi.getApiClient().setBasePath(urlService);
         } else
             this.activoApi = activoApi;
 
         if (orderApi == null) {
-            this.orderApi = new OrdenApi(
-                    new ApiClient().setDebugging(debug).setConnectTimeout(CONNECTION_TIMEOUT).setReadTimeout(CONNECTION_TIMEOUT));
+            this.orderApi = new OrdenApi(new ApiClient().setLoggingInterceptor(httpLoggingInterceptor).setDebugging(debug)
+                    .setConnectTimeout(CONNECTION_TIMEOUT).setReadTimeout(CONNECTION_TIMEOUT));
             this.orderApi.getApiClient().setBasePath(urlService);
         } else
             this.orderApi = orderApi;
