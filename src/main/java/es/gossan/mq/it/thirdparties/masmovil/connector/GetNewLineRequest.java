@@ -42,6 +42,10 @@ public enum GetNewLineRequest {
 
         newLine.setDonorOperator(attributes.get(Constantes.Atributos.Telefonia.MOVIL_OPERADOR_DONANTE));
 
+        if (StringUtils.isNumeric(newLine.getDonorOperator())) {
+            newLine.setDonorOperator(String.valueOf(Integer.parseInt(newLine.getDonorOperator())));
+        }
+
         try {
             newLine.setPortabilityDate(
                     masmovilDateFormat.format(gossanDateFormat.parse(attributes.get(Constantes.Atributos.Telefonia.MOVIL_FEC_PORTABILIDAD))));

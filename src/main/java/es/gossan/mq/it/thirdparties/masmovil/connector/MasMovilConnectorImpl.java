@@ -8,7 +8,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.util.Calendar;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -239,25 +238,36 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
     @Override
     public Optional<LineInfo> statusLine(LineInfo filter) throws DataErrorException {
         try {
+            SimpleDateFormat sdf = new SimpleDateFormat(MasMovilConstantes.Formatos.FECHA_PORTABILIDAD);
+
             filter.setStatus(LineInfo.Status.IN_PROGRESS);
 
             if (filter.getAction().equals(LineInfo.Action.NEW_LINE)) {
-                Optional<OrderListRows> order = statusLineIccid(filter);
+                Optional<InlineResponse200> inlineResponse = statusLineOrderId(filter);
 
-                if (order.isPresent()) {
-                    filter.setPhone(order.get().getPhone());
-                    filter.setStatus(LineInfo.Status.ACTIVE);
+                if (inlineResponse.isPresent()) {
+                    if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.COMPLETADA)) {
+                        filter.setPhone(inlineResponse.get().getOrderDetail().getPhone());
+                        filter.setStatus(LineInfo.Status.ACTIVE);
+                        Calendar ventana = Calendar.getInstance();
+                        ventana.setTime(sdf.parse(inlineResponse.get().getOrderDetail().getLastModifiedDate()));
+                        filter.setDate(LocalDate.of(ventana.get(Calendar.YEAR), ventana.get(Calendar.MONTH) + 1, ventana.get(Calendar.DAY_OF_MONTH)));
+                    } else if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.CANCELADA)) {
+                        filter.setStatus(LineInfo.Status.REJECTED);
+                        filter.setStatusDetail(inlineResponse.get().getOrderDetail().getSubmotivoCancelacion());
+                    } else if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.ERROR)) {
+                        filter.setStatus(LineInfo.Status.REJECTED);
+                        filter.setStatusDetail("Error, contacte con MÁSMÓVIL");
+                    }
                 }
             } else if (filter.getAction().equals(LineInfo.Action.PORT_LINE)) {
                 Optional<InlineResponse200> inlineResponse = statusLineOrderId(filter);
                 if (inlineResponse.isPresent()) {
                     if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.COMPLETADA)) {
-                        SimpleDateFormat sdf = new SimpleDateFormat(MasMovilConstantes.Formatos.FECHA_PORTABILIDAD);
                         filter.setPhone(inlineResponse.get().getOrderDetail().getPhone());
                         Calendar ventana = Calendar.getInstance();
                         ventana.setTime(sdf.parse(inlineResponse.get().getOrderDetail().getFechaPortabilidad()));
-                        filter.setPortDate(
-                                LocalDate.of(ventana.get(Calendar.YEAR), ventana.get(Calendar.MONTH) + 1, ventana.get(Calendar.DAY_OF_MONTH)));
+                        filter.setDate(LocalDate.of(ventana.get(Calendar.YEAR), ventana.get(Calendar.MONTH) + 1, ventana.get(Calendar.DAY_OF_MONTH)));
                         filter.setStatus(LineInfo.Status.ACTIVE);
                     } else if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.CANCELADA)) {
                         filter.setStatus(LineInfo.Status.REJECTED);
@@ -279,30 +289,6 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
         try {
             orderApi.getApiClient().setApiKey(authenticationService.login());
             return Optional.of(orderApi.getOIById(filter.getId()));
-        } catch (ApiException apiEx) {
-            if (apiEx.getCode() != HTTP_STATUS_CODE_404)
-                throw new DataErrorException(extractMessageAPIError(apiEx), apiEx);
-        }
-        return Optional.empty();
-    }
-
-    private Optional<OrderListRows> statusLineIccid(LineInfo filter) throws DataErrorException {
-        try {
-            org.threeten.bp.LocalDate noEndDate = null;
-            org.threeten.bp.LocalDate initDate = null;
-
-            if (filter.getPortDate() != null) {
-                initDate = org.threeten.bp.LocalDate.of(filter.getPortDate().getYear(), filter.getPortDate().getMonth().getValue(),
-                        filter.getPortDate().getDayOfMonth());
-            }
-
-            cuentaApi.getApiClient().setApiKey(authenticationService.login());
-            OrdersResponse rows = cuentaApi.getOrderHierarchy(filter.getCustomerId(), new BigDecimal(DEFAULT_ROWS_PER_PAGE),
-                    new BigDecimal(DEFAULT_ACTUAL_PAGE), filter.getPhone(), initDate, noEndDate);
-
-            return rows.getRows().stream().filter(f -> f.getSimAttributes().getICCID().equalsIgnoreCase(filter.getIccid()))
-                    .sorted(Comparator.comparing(OrderListRows::getCreatedDate).reversed()).findFirst();
-
         } catch (ApiException apiEx) {
             if (apiEx.getCode() != HTTP_STATUS_CODE_404)
                 throw new DataErrorException(extractMessageAPIError(apiEx), apiEx);

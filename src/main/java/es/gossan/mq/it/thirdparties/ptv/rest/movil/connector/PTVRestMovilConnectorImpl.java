@@ -423,7 +423,7 @@ public class PTVRestMovilConnectorImpl extends PhoneAPIConnector {
                             Calendar ventanaCambio = Calendar.getInstance();
                             ventanaCambio.setTime(sdf.parse(lineasGetLineasResponse.getCambio()));
 
-                            filter.setPortDate(LocalDate.of(ventanaCambio.get(Calendar.YEAR), ventanaCambio.get(Calendar.MONTH) + 1,
+                            filter.setDate(LocalDate.of(ventanaCambio.get(Calendar.YEAR), ventanaCambio.get(Calendar.MONTH) + 1,
                                     ventanaCambio.get(Calendar.DAY_OF_MONTH)));
                             filter.setPhone(lineasGetLineasResponse.getNumero());
                             filter.setStatus(LineInfo.Status.ACTIVE);

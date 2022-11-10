@@ -151,7 +151,7 @@ public class OpencableConnectorImpl extends PhoneAPIConnector {
                     Calendar calendar = Calendar.getInstance();
                     calendar.setTime(lineList.get(0).getStartDate());
 
-                    lineInfo.setPortDate(
+                    lineInfo.setDate(
                             LocalDate.of(calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH) + 1, calendar.get(Calendar.DAY_OF_MONTH)));
                 }
 

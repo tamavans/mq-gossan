@@ -98,7 +98,7 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
                 if (lineInfo.isPresent()) {
                     if (lineInfo.get().getStatus().equals(LineInfo.Status.ACTIVE)) {
                         abonado.setTxtTerminal(lineInfo.get().getPhone());
-                        abonado.setFechaOperacion(Date.from(lineInfo.get().getPortDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+                        abonado.setFechaOperacion(Date.from(lineInfo.get().getDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
 
                         postCreateLineAbonadoAction.configure(abonado);
 

@@ -18,7 +18,7 @@ public class LineInfo {
     private String iccid;
     private Action action;
     private Status status;
-    private LocalDate portDate;
+    private LocalDate date;
     private String statusDetail;
 
     public LineInfo() {
@@ -35,12 +35,12 @@ public class LineInfo {
         this.phone = phone;
     }
 
-    public LocalDate getPortDate() {
-        return portDate;
+    public LocalDate getDate() {
+        return date;
     }
 
-    public void setPortDate(LocalDate portDate) {
-        this.portDate = portDate;
+    public void setDate(LocalDate date) {
+        this.date = date;
     }
 
     public Status getStatus() {

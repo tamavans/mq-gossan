@@ -1,5 +1,6 @@
 package es.gossan.mq.it.thirdparties.listeners;
 
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
@@ -94,7 +95,8 @@ public class ListenerAltaLineaNueva implements ActionListener {
 
                 if (lineInfo.isPresent() && lineInfo.get().getStatus().equals(LineInfo.Status.ACTIVE)) {
                     abonado.setTxtTerminal(lineInfo.get().getPhone());
-                    abonado.setFechaOperacion(new Date());
+                    abonado.setFechaOperacion(lineInfo.get().getDate() == null ? new Date()
+                            : Date.from(lineInfo.get().getDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
 
                     postCreateLineAbonadoAction.configure(abonado);
 

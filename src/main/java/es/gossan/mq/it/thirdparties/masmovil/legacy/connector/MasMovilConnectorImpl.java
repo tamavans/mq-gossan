@@ -292,7 +292,7 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
                         filter.setPhone(lineaEnPortabilidad.getTelefono());
                         Calendar ventana = Calendar.getInstance();
                         ventana.setTime(sdf.parse(lineaEnPortabilidad.getFechaVentanaCambio()));
-                        filter.setPortDate(
+                        filter.setDate(
                                 LocalDate.of(ventana.get(Calendar.YEAR), ventana.get(Calendar.MONTH) + 1, ventana.get(Calendar.DAY_OF_MONTH)));
                         filter.setStatus(LineInfo.Status.ACTIVE);
                     } else if (MasMovilConstantes.Estados.Fase.E.name().equals(lineaEnPortabilidad.getIdEstado())) {

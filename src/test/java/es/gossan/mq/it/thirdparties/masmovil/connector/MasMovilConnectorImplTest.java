@@ -510,7 +510,7 @@ class MasMovilConnectorImplTest {
         final LineInfo lineToSearch = new LineInfo();
         lineToSearch.setIccid(UUID.randomUUID().toString());
         lineToSearch.setCustomerId(UUID.randomUUID().toString());
-        lineToSearch.setPortDate(LocalDate.of(2020, 10, 1));
+        lineToSearch.setDate(LocalDate.of(2020, 10, 1));
 
         final OrdersResponse emptyResponse = new OrdersResponse();
         emptyResponse.setRows(Collections.emptyList());
@@ -518,9 +518,9 @@ class MasMovilConnectorImplTest {
                 argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows), //
                 argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
                 argThat(phone -> phone == null), //
-                argThat(initDate -> initDate.getYear() == lineToSearch.getPortDate().getYear()
-                        && initDate.getDayOfMonth() == lineToSearch.getPortDate().getDayOfMonth()
-                        && initDate.getMonthValue() == lineToSearch.getPortDate().getMonthValue()), //
+                argThat(initDate -> initDate.getYear() == lineToSearch.getDate().getYear()
+                        && initDate.getDayOfMonth() == lineToSearch.getDate().getDayOfMonth()
+                        && initDate.getMonthValue() == lineToSearch.getDate().getMonthValue()), //
                 argThat(endDate -> endDate == null))).willReturn(emptyResponse);
 
         // when
@@ -531,9 +531,9 @@ class MasMovilConnectorImplTest {
                 argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows), //
                 argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
                 argThat(phone -> phone == null), //
-                argThat(initDate -> initDate.getYear() == lineToSearch.getPortDate().getYear()
-                        && initDate.getDayOfMonth() == lineToSearch.getPortDate().getDayOfMonth()
-                        && initDate.getMonthValue() == lineToSearch.getPortDate().getMonthValue()), //
+                argThat(initDate -> initDate.getYear() == lineToSearch.getDate().getYear()
+                        && initDate.getDayOfMonth() == lineToSearch.getDate().getDayOfMonth()
+                        && initDate.getMonthValue() == lineToSearch.getDate().getMonthValue()), //
                 argThat(endDate -> endDate == null) //
 
         );
@@ -545,7 +545,7 @@ class MasMovilConnectorImplTest {
         final LineInfo lineToSearch = new LineInfo();
         lineToSearch.setIccid(UUID.randomUUID().toString());
         lineToSearch.setCustomerId(UUID.randomUUID().toString());
-        lineToSearch.setPortDate(LocalDate.of(2020, 10, 1));
+        lineToSearch.setDate(LocalDate.of(2020, 10, 1));
 
         final String expectedPhone = "069532145";
         final String expectedIdOrder = UUID.randomUUID().toString();
@@ -564,9 +564,9 @@ class MasMovilConnectorImplTest {
                 argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows), //
                 argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
                 argThat(phone -> phone == null), //
-                argThat(initDate -> initDate.getYear() == lineToSearch.getPortDate().getYear()
-                        && initDate.getDayOfMonth() == lineToSearch.getPortDate().getDayOfMonth()
-                        && initDate.getMonthValue() == lineToSearch.getPortDate().getMonthValue()), //
+                argThat(initDate -> initDate.getYear() == lineToSearch.getDate().getYear()
+                        && initDate.getDayOfMonth() == lineToSearch.getDate().getDayOfMonth()
+                        && initDate.getMonthValue() == lineToSearch.getDate().getMonthValue()), //
                 argThat(endDate -> endDate == null))).willReturn(singleResponse);
 
         // when
@@ -585,7 +585,7 @@ class MasMovilConnectorImplTest {
         final LineInfo lineToSearch = new LineInfo();
         lineToSearch.setIccid(UUID.randomUUID().toString());
         lineToSearch.setCustomerId(UUID.randomUUID().toString());
-        lineToSearch.setPortDate(LocalDate.of(2020, 10, 1));
+        lineToSearch.setDate(LocalDate.of(2020, 10, 1));
 
         final String expectedPhone = "069532145";
         final String expectedIdOrder = UUID.randomUUID().toString();
@@ -604,9 +604,9 @@ class MasMovilConnectorImplTest {
                 argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows), //
                 argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
                 argThat(phone -> phone == null), //
-                argThat(initDate -> initDate.getYear() == lineToSearch.getPortDate().getYear()
-                        && initDate.getDayOfMonth() == lineToSearch.getPortDate().getDayOfMonth()
-                        && initDate.getMonthValue() == lineToSearch.getPortDate().getMonthValue()), //
+                argThat(initDate -> initDate.getYear() == lineToSearch.getDate().getYear()
+                        && initDate.getDayOfMonth() == lineToSearch.getDate().getDayOfMonth()
+                        && initDate.getMonthValue() == lineToSearch.getDate().getMonthValue()), //
                 argThat(endDate -> endDate == null))).willReturn(singleResponse);
 
         // when
@@ -625,7 +625,7 @@ class MasMovilConnectorImplTest {
         final LineInfo lineToSearch = new LineInfo();
         lineToSearch.setIccid(UUID.randomUUID().toString());
         lineToSearch.setCustomerId(UUID.randomUUID().toString());
-        lineToSearch.setPortDate(LocalDate.of(2020, 10, 1));
+        lineToSearch.setDate(LocalDate.of(2020, 10, 1));
 
         final String expectedPhone = "069532145";
         final String expectedIdOrder = UUID.randomUUID().toString();
@@ -644,9 +644,9 @@ class MasMovilConnectorImplTest {
                 argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows), //
                 argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
                 argThat(phone -> phone == null), //
-                argThat(initDate -> initDate.getYear() == lineToSearch.getPortDate().getYear()
-                        && initDate.getDayOfMonth() == lineToSearch.getPortDate().getDayOfMonth()
-                        && initDate.getMonthValue() == lineToSearch.getPortDate().getMonthValue()), //
+                argThat(initDate -> initDate.getYear() == lineToSearch.getDate().getYear()
+                        && initDate.getDayOfMonth() == lineToSearch.getDate().getDayOfMonth()
+                        && initDate.getMonthValue() == lineToSearch.getDate().getMonthValue()), //
                 argThat(endDate -> endDate == null))).willReturn(singleResponse);
 
         // when
@@ -665,7 +665,7 @@ class MasMovilConnectorImplTest {
         final LineInfo lineToSearch = new LineInfo();
         lineToSearch.setIccid(UUID.randomUUID().toString());
         lineToSearch.setCustomerId(UUID.randomUUID().toString());
-        lineToSearch.setPortDate(LocalDate.of(2020, 10, 1));
+        lineToSearch.setDate(LocalDate.of(2020, 10, 1));
 
         final OrdersResponse singleOtherICCIDResponse = new OrdersResponse();
         singleOtherICCIDResponse.setRows(new ArrayList<>(3));
@@ -684,9 +684,9 @@ class MasMovilConnectorImplTest {
                 argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows), //
                 argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
                 argThat(phone -> phone == null), //
-                argThat(initDate -> initDate.getYear() == lineToSearch.getPortDate().getYear()
-                        && initDate.getDayOfMonth() == lineToSearch.getPortDate().getDayOfMonth()
-                        && initDate.getMonthValue() == lineToSearch.getPortDate().getMonthValue()), //
+                argThat(initDate -> initDate.getYear() == lineToSearch.getDate().getYear()
+                        && initDate.getDayOfMonth() == lineToSearch.getDate().getDayOfMonth()
+                        && initDate.getMonthValue() == lineToSearch.getDate().getMonthValue()), //
                 argThat(endDate -> endDate == null))).willReturn(singleOtherICCIDResponse);
 
         // when
@@ -702,7 +702,7 @@ class MasMovilConnectorImplTest {
         final LineInfo lineToSearch = new LineInfo();
         lineToSearch.setIccid(UUID.randomUUID().toString());
         lineToSearch.setCustomerId(UUID.randomUUID().toString());
-        lineToSearch.setPortDate(LocalDate.of(2020, 10, 1));
+        lineToSearch.setDate(LocalDate.of(2020, 10, 1));
 
         final String expectedPhone = "069532145";
         final String expectedIdOrder = UUID.randomUUID().toString();
@@ -747,9 +747,9 @@ class MasMovilConnectorImplTest {
                 argThat(rows -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ROWS_PER_PAGE) == rows), //
                 argThat(actualPage -> new BigDecimal(MasMovilConnectorImpl.DEFAULT_ACTUAL_PAGE) == actualPage), //
                 argThat(phone -> phone == null), //
-                argThat(initDate -> initDate.getYear() == lineToSearch.getPortDate().getYear()
-                        && initDate.getDayOfMonth() == lineToSearch.getPortDate().getDayOfMonth()
-                        && initDate.getMonthValue() == lineToSearch.getPortDate().getMonthValue()), //
+                argThat(initDate -> initDate.getYear() == lineToSearch.getDate().getYear()
+                        && initDate.getDayOfMonth() == lineToSearch.getDate().getDayOfMonth()
+                        && initDate.getMonthValue() == lineToSearch.getDate().getMonthValue()), //
                 argThat(endDate -> endDate == null))).willReturn(multipleResponse);
 
         // when
