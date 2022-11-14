@@ -212,7 +212,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
 
             if (ordersResponse != null && ordersResponse.getRows() != null && !ordersResponse.getRows().isEmpty()) {
                 return ordersResponse.getRows().stream().filter(row -> row.getStatus() != null && !row.getStatus().equals(OrderListRows.StatusEnum.COMPLETADA)
-                        && !row.getStatus().equals(OrderListRows.StatusEnum.CANCELADA)).count() > 0;
+                                && !row.getStatus().equals(OrderListRows.StatusEnum.CANCELADA)).count() > 0;
             }
         } catch (ApiException apiEx) {
             if (apiEx.getCode() != HTTP_STATUS_CODE_404)
@@ -251,7 +251,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
                         filter.setPhone(inlineResponse.get().getOrderDetail().getPhone());
                         filter.setStatus(LineInfo.Status.ACTIVE);
                         Calendar ventana = Calendar.getInstance();
-                        ventana.setTime(sdf.parse(inlineResponse.get().getOrderDetail().getLastModifiedDate()));
+                        ventana.setTime(sdf.parse(inlineResponse.get().getOrderDetail().getLastModifiedDate().substring(0, 10)));
                         filter.setDate(LocalDate.of(ventana.get(Calendar.YEAR), ventana.get(Calendar.MONTH) + 1, ventana.get(Calendar.DAY_OF_MONTH)));
                     } else if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.CANCELADA)) {
                         filter.setStatus(LineInfo.Status.REJECTED);
@@ -267,7 +267,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
                     if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.COMPLETADA)) {
                         filter.setPhone(inlineResponse.get().getOrderDetail().getPhone());
                         Calendar ventana = Calendar.getInstance();
-                        ventana.setTime(sdf.parse(inlineResponse.get().getOrderDetail().getFechaPortabilidad()));
+                        ventana.setTime(sdf.parse(inlineResponse.get().getOrderDetail().getFechaPortabilidad().substring(0, 10)));
                         filter.setDate(LocalDate.of(ventana.get(Calendar.YEAR), ventana.get(Calendar.MONTH) + 1, ventana.get(Calendar.DAY_OF_MONTH)));
                         filter.setStatus(LineInfo.Status.ACTIVE);
                     } else if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.CANCELADA)) {
