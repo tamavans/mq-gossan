@@ -207,12 +207,13 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
         try {
             cuentaApi.getApiClient().setApiKey(authenticationService.login());
 
-            OrdersResponse phone = cuentaApi.getOrderHierarchy(customerId.get(), new BigDecimal(DEFAULT_ROWS_PER_PAGE),
+            OrdersResponse ordersResponse = cuentaApi.getOrderHierarchy(customerId.get(), new BigDecimal(DEFAULT_ROWS_PER_PAGE),
                     new BigDecimal(DEFAULT_ACTUAL_PAGE), msisdn, null, null);
-            if (phone != null && phone.getRows() != null && !phone.getRows().isEmpty())
 
-                return phone.getRows().stream().filter(row -> !row.getStatus().equals(OrderListRows.StatusEnum.COMPLETADA)
+            if (ordersResponse != null && ordersResponse.getRows() != null && !ordersResponse.getRows().isEmpty()) {
+                return ordersResponse.getRows().stream().filter(row -> row.getStatus() != null && !row.getStatus().equals(OrderListRows.StatusEnum.COMPLETADA)
                         && !row.getStatus().equals(OrderListRows.StatusEnum.CANCELADA)).count() > 0;
+            }
         } catch (ApiException apiEx) {
             if (apiEx.getCode() != HTTP_STATUS_CODE_404)
                 throw new DataErrorException(extractMessageAPIError(apiEx), apiEx);
