@@ -2,6 +2,7 @@ package es.gossan.mq.it.thirdparties.masmovil.connector;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
@@ -47,8 +48,18 @@ public enum GetNewLineRequest {
         }
 
         try {
-            newLine.setPortabilityDate(
-                    masmovilDateFormat.format(gossanDateFormat.parse(attributes.get(Constantes.Atributos.Telefonia.MOVIL_FEC_PORTABILIDAD))));
+            // Las portabilidades inferiores a 72 horas tienen que ir sin fecha de portabilidad
+            Calendar calendarPortabilidad = Calendar.getInstance();
+
+            calendarPortabilidad.setTime(gossanDateFormat.parse(attributes.get(Constantes.Atributos.Telefonia.MOVIL_FEC_PORTABILIDAD)));
+
+            Calendar calendar = Calendar.getInstance();
+
+            calendar.add(Calendar.HOUR, 72);
+
+            if (calendarPortabilidad.compareTo(calendar) >= 0) {
+                newLine.setPortabilityDate(masmovilDateFormat.format(calendarPortabilidad.getTime()));
+            }
         } catch (ParseException e) {
             throw new DataErrorException(e);
         }
