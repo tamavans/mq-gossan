@@ -264,7 +264,12 @@ public class AvzSincronizarAbonadoPadre {
                 if (!error.toString().isEmpty()) {
                     error.append(" ---- ");
                 }
-                error.append("Servicio " + abonadoServicioPadreLoop.getTxtConcepto());
+
+                if (StringUtils.isNotBlank(abonadoServicioPadreLoop.getTxtConcepto())) {
+                    error.append("Servicio " + abonadoServicioPadreLoop.getTxtConcepto());
+                } else {
+                    error.append("Servicio " + abonadoServicioPadreLoop.getServicio().getName());
+                }
             }
         }
 
