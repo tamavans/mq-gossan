@@ -57,6 +57,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
     private static final int CONNECTION_TIMEOUT = 60_000 * 15;
     public static final Long DEFAULT_ROWS_PER_PAGE = 100l;
     public static final Long DEFAULT_ACTUAL_PAGE = 1l;
+    private static final String ERROR_NO_SE_HA_PODIDO_OBTENER_EL_IDENTIFICADOR_DEL_CLIENTE_EN_MASMOVIL = "No se ha podido obtener el identificador del cliente en MÁSMÓVIL";
 
     static final DateTimeFormatter DATE_FORMAT = new DateTimeFormatterBuilder()
             // date/time
@@ -190,7 +191,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
         Optional<String> customerId = getCustomerId(customer);
 
         if (!customerId.isPresent()) {
-            throw new DataErrorException("No se ha podido obtener el identificador del cliente en Masmóvil");
+            throw new DataErrorException(ERROR_NO_SE_HA_PODIDO_OBTENER_EL_IDENTIFICADOR_DEL_CLIENTE_EN_MASMOVIL);
         }
 
         activoApi.getApiClient().setApiKey(authenticationService.login());
@@ -211,8 +212,10 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
                     new BigDecimal(DEFAULT_ACTUAL_PAGE), msisdn, null, null);
 
             if (ordersResponse != null && ordersResponse.getRows() != null && !ordersResponse.getRows().isEmpty()) {
-                return ordersResponse.getRows().stream().filter(row -> row.getStatus() != null && !row.getStatus().equals(OrderListRows.StatusEnum.COMPLETADA)
-                                && !row.getStatus().equals(OrderListRows.StatusEnum.CANCELADA)).count() > 0;
+                return ordersResponse.getRows().stream()
+                        .filter(row -> row.getStatus() != null && !row.getStatus().equals(OrderListRows.StatusEnum.COMPLETADA)
+                                && !row.getStatus().equals(OrderListRows.StatusEnum.CANCELADA))
+                        .count() > 0;
             }
         } catch (ApiException apiEx) {
             if (apiEx.getCode() != HTTP_STATUS_CODE_404)
@@ -243,8 +246,9 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
 
             filter.setStatus(LineInfo.Status.IN_PROGRESS);
 
+            Optional<InlineResponse200> inlineResponse = statusLineOrderId(filter);
+
             if (filter.getAction().equals(LineInfo.Action.NEW_LINE)) {
-                Optional<InlineResponse200> inlineResponse = statusLineOrderId(filter);
 
                 if (inlineResponse.isPresent()) {
                     if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.COMPLETADA)) {
@@ -253,16 +257,14 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
                         Calendar ventana = Calendar.getInstance();
                         ventana.setTime(sdf.parse(inlineResponse.get().getOrderDetail().getLastModifiedDate().substring(0, 10)));
                         filter.setDate(LocalDate.of(ventana.get(Calendar.YEAR), ventana.get(Calendar.MONTH) + 1, ventana.get(Calendar.DAY_OF_MONTH)));
-                    } else if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.CANCELADA)) {
+                    } else if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.CANCELADA)
+                            || inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.ERROR)) {
                         filter.setStatus(LineInfo.Status.REJECTED);
-                        filter.setStatusDetail(inlineResponse.get().getOrderDetail().getSubmotivoCancelacion());
-                    } else if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.ERROR)) {
-                        filter.setStatus(LineInfo.Status.REJECTED);
-                        filter.setStatusDetail("Error, contacte con MÁSMÓVIL");
+                        filter.setStatusDetail(determinarSatusDetail(inlineResponse.get()));
                     }
                 }
-            } else if (filter.getAction().equals(LineInfo.Action.PORT_LINE)) {
-                Optional<InlineResponse200> inlineResponse = statusLineOrderId(filter);
+            } else {
+
                 if (inlineResponse.isPresent()) {
                     if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.COMPLETADA)) {
                         filter.setPhone(inlineResponse.get().getOrderDetail().getPhone());
@@ -270,12 +272,10 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
                         ventana.setTime(sdf.parse(inlineResponse.get().getOrderDetail().getFechaPortabilidad().substring(0, 10)));
                         filter.setDate(LocalDate.of(ventana.get(Calendar.YEAR), ventana.get(Calendar.MONTH) + 1, ventana.get(Calendar.DAY_OF_MONTH)));
                         filter.setStatus(LineInfo.Status.ACTIVE);
-                    } else if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.CANCELADA)) {
+                    } else if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.CANCELADA)
+                            || inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.ERROR)) {
                         filter.setStatus(LineInfo.Status.REJECTED);
-                        filter.setStatusDetail(inlineResponse.get().getOrderDetail().getSubmotivoCancelacion());
-                    } else if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.ERROR)) {
-                        filter.setStatus(LineInfo.Status.REJECTED);
-                        filter.setStatusDetail("Error, contacte con MÁSMÓVIL");
+                        filter.setStatusDetail(determinarSatusDetail(inlineResponse.get()));
                     }
                 }
             }
@@ -284,6 +284,33 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
         } catch (ParseException e) {
             throw new DataErrorException(e.getMessage(), e);
         }
+    }
+
+    private String determinarSatusDetail(InlineResponse200 inlineResponse) {
+        if (inlineResponse != null && inlineResponse.getOrderDetail() != null) {
+            StringBuilder statusDetail = new StringBuilder();
+
+            if (StringUtils.isNoneBlank(inlineResponse.getOrderDetail().getDetalleEstado())) {
+                statusDetail.append(inlineResponse.getOrderDetail().getDetalleEstado());
+            }
+
+            if (StringUtils.isNoneBlank(inlineResponse.getOrderDetail().getSubmotivoCancelacion())) {
+
+                if (StringUtils.isNoneBlank(statusDetail.toString())) {
+                    statusDetail.append(" - ");
+                }
+
+                statusDetail.append(inlineResponse.getOrderDetail().getSubmotivoCancelacion());
+            }
+
+            if (StringUtils.isNoneBlank(statusDetail.toString())) {
+                return statusDetail.toString();
+            } else {
+                return "No se ha podido determinar el motivo, contacte con MÁSMÓVIL";
+            }
+        }
+
+        return null;
     }
 
     private Optional<InlineResponse200> statusLineOrderId(LineInfo filter) throws DataErrorException {
@@ -302,7 +329,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
         Optional<String> customerId = getCustomerId(cliente);
 
         if (!customerId.isPresent()) {
-            throw new DataErrorException("No se ha podido obtener el identificador del cliente en Masmóvil");
+            throw new DataErrorException(ERROR_NO_SE_HA_PODIDO_OBTENER_EL_IDENTIFICADOR_DEL_CLIENTE_EN_MASMOVIL);
         }
 
         NewLineRequest requestNewLine = new NewLineRequest();
@@ -323,7 +350,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
         Optional<String> customerId = getCustomerId(cliente);
 
         if (!customerId.isPresent()) {
-            throw new DataErrorException("No se ha podido obtener el identificador del cliente en Masmóvil");
+            throw new DataErrorException(ERROR_NO_SE_HA_PODIDO_OBTENER_EL_IDENTIFICADOR_DEL_CLIENTE_EN_MASMOVIL);
         }
 
         NewLineRequest requestNewLine = new NewLineRequest();
