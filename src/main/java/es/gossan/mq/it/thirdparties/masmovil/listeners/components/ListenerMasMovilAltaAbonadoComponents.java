@@ -6,15 +6,12 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
-import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.pr.ProvisionEnum;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.MessageTransform;
-import es.gossan.mq.it.data.exception.DataErrorException;
-import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
 import es.gossan.mq.it.thirdparties.actions.AltaLineaNueva;
 import es.gossan.mq.it.thirdparties.actions.AltaLineaPortabilidad;
@@ -53,14 +50,5 @@ public class ListenerMasMovilAltaAbonadoComponents extends ListenerAltaAbonado {
         }
 
         return error;
-    }
-
-    @Override
-    protected ClienteCCDTO configureCliente(Long codCliente) throws DataRuleException, DataErrorException {
-        ClienteCCDTO cliente = super.configureCliente(codCliente);
-
-        cliente.setTxtEmail("infoportas@avanzafibra.com");
-
-        return cliente;
     }
 }

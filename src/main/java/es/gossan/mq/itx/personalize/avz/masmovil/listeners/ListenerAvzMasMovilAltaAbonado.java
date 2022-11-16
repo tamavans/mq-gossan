@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 import es.gossan.common.dto.app.cc.abonados.AbonadoAtributoCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
+import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.pr.ProvisionEnum;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
@@ -121,5 +122,14 @@ public class ListenerAvzMasMovilAltaAbonado extends ListenerMasMovilAltaAbonadoC
         }
 
         return false;
+    }
+
+    @Override
+    protected ClienteCCDTO configureCliente(Long codCliente) throws DataRuleException, DataErrorException {
+        ClienteCCDTO cliente = super.configureCliente(codCliente);
+
+        cliente.setTxtEmail("infoportas@avanzafibra.com");
+
+        return cliente;
     }
 }
