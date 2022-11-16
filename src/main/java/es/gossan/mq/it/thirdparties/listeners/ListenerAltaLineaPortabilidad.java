@@ -113,13 +113,14 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
 
                         postCreateLineAbonadoAction.rejected(abonado, lineInfo.get().getStatusDetail());
 
-                        String messageAtributoEstadoTelefonia;
+                        String messageAtributoEstadoTelefonia = ConstantesMQ.Messages.PORTABILIDAD_LINEA_RECHAZADA;
+
+                        if (StringUtils.isNotBlank(idOrden)) {
+                            messageAtributoEstadoTelefonia += " - Orden: " + idOrden;
+                        }
 
                         if (StringUtils.isNotBlank(lineInfo.get().getStatusDetail())) {
-                            messageAtributoEstadoTelefonia = ConstantesMQ.Messages.PORTABILIDAD_LINEA_RECHAZADA + " - "
-                                    + lineInfo.get().getStatusDetail();
-                        } else {
-                            messageAtributoEstadoTelefonia = ConstantesMQ.Messages.PORTABILIDAD_LINEA_RECHAZADA;
+                            messageAtributoEstadoTelefonia += " - Detalle: " + lineInfo.get().getStatusDetail();
                         }
 
                         persistirAtributoEstadoTelefonia(abonado.getId(), messageAtributoEstadoTelefonia);
