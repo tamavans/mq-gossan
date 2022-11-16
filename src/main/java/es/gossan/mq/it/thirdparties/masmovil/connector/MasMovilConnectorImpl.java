@@ -456,7 +456,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
 
             if (ordersResponse.getRows() != null && !ordersResponse.getRows().isEmpty()) {
                 for (OrderListRows orderListRows : ordersResponse.getRows()) {
-                    if (orderListRows.getTransactionId().equals(transactionId)) {
+                    if (orderListRows.getTransactionId() != null && orderListRows.getTransactionId().equals(transactionId)) {
                         return orderListRows.getId();
                     }
                 }
