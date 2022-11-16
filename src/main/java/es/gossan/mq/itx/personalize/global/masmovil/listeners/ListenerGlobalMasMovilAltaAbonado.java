@@ -28,9 +28,9 @@ public class ListenerGlobalMasMovilAltaAbonado extends ListenerMasMovilAltaAbona
 
             AltaLineaNueva altaLineaMovilNueva,
 
-            AltaLineaPortabilidad altaLineaMovilPortabilidad) {
+            AltaLineaPortabilidad altaLineaMovilMasMovilPortabilidad) {
 
-        super(servicePhoneConnector, abonadoServiceLocator, altaLineaMovilNueva, altaLineaMovilPortabilidad);
+        super(servicePhoneConnector, abonadoServiceLocator, altaLineaMovilNueva, altaLineaMovilMasMovilPortabilidad);
     }
 
     @Override

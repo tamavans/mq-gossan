@@ -22,9 +22,17 @@ public class ListenerMasMovilAltaAbonadoComponents extends ListenerAltaAbonado {
 
     private static final Logger LOGGER = LogManager.getLogger(ListenerMasMovilAltaAbonadoComponents.class);
 
-    public ListenerMasMovilAltaAbonadoComponents(PhoneAPIConnector servicePhoneConnector, AbonadoServiceLocator abonadoServiceLocator,
-            AltaLineaNueva altaLineaMovilNueva, AltaLineaPortabilidad altaLineaMovilPortabilidad) {
-        super(servicePhoneConnector, abonadoServiceLocator, altaLineaMovilNueva, altaLineaMovilPortabilidad);
+    public ListenerMasMovilAltaAbonadoComponents(
+
+            PhoneAPIConnector servicePhoneConnector,
+
+            AbonadoServiceLocator abonadoServiceLocator,
+
+            AltaLineaNueva altaLineaMovilNueva,
+
+            AltaLineaPortabilidad altaLineaMovilMasMovilPortabilidad) {
+
+        super(servicePhoneConnector, abonadoServiceLocator, altaLineaMovilNueva, altaLineaMovilMasMovilPortabilidad);
     }
 
     @Override

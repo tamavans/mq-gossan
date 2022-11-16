@@ -48,17 +48,19 @@ public enum GetNewLineRequest {
         }
 
         try {
-            // Las portabilidades inferiores a 72 horas tienen que ir sin fecha de portabilidad
-            Calendar calendarPortabilidad = Calendar.getInstance();
+            String fechaPortabilidad = attributes.get(Constantes.Atributos.Telefonia.MOVIL_FEC_PORTABILIDAD);
+            if (!StringUtils.isBlank(fechaPortabilidad)) {
 
-            calendarPortabilidad.setTime(gossanDateFormat.parse(attributes.get(Constantes.Atributos.Telefonia.MOVIL_FEC_PORTABILIDAD)));
+                Calendar calendarPortabilidad = Calendar.getInstance();
+                calendarPortabilidad.setTime(gossanDateFormat.parse(fechaPortabilidad));
 
-            Calendar calendar = Calendar.getInstance();
+                Calendar calendar = Calendar.getInstance();
+                calendar.add(Calendar.HOUR, 72);
 
-            calendar.add(Calendar.HOUR, 72);
-
-            if (calendarPortabilidad.compareTo(calendar) >= 0) {
-                newLine.setPortabilityDate(masmovilDateFormat.format(calendarPortabilidad.getTime()));
+                // Las portabilidades inferiores a 72 horas tienen que ir sin fecha de portabilidad
+                if (calendarPortabilidad.compareTo(calendar) >= 0) {
+                    newLine.setPortabilityDate(masmovilDateFormat.format(calendarPortabilidad.getTime()));
+                }
             }
         } catch (ParseException e) {
             throw new DataErrorException(e);
