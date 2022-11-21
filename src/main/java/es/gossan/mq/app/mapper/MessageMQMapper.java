@@ -15,7 +15,6 @@ import org.springframework.stereotype.Component;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.common.dto.mq.QueueMQDTO;
 import es.gossan.common.dto.mq.StatusMessageMQ;
-import es.gossan.common.utils.UtilsEnum;
 import es.gossan.mq.config.db.SQLToken;
 import es.gossan.mq.core.BaseMapperInterface;
 
@@ -123,8 +122,8 @@ public class MessageMQMapper implements BaseMapperInterface<MessageMQDTO> {
             firstCondition = false;
         }
         if (criteria.getDateEx() != null) {
-            sqlBuild.append(firstCondition ? SQLToken.WHERE : SQLToken.AND).append(" ( TRUNC(DATE_EX) <= ? or DATE_EX is null )");
-            values.add(UtilsEnum.instance.limpiarFecha(criteria.getDateEx()));
+            sqlBuild.append(firstCondition ? SQLToken.WHERE : SQLToken.AND).append(" (DATE_EX <= ? or DATE_EX is null )");
+            values.add(criteria.getDateEx());
             firstCondition = false;
         }
 

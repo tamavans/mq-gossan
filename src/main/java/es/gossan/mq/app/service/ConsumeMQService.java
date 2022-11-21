@@ -19,7 +19,6 @@ import es.gossan.common.dto.mq.ListenerMQDTO;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.common.dto.mq.QueueMQDTO;
 import es.gossan.common.dto.mq.StatusMessageMQ;
-import es.gossan.common.utils.UtilsEnum;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.ActionListener;
@@ -72,7 +71,7 @@ public class ConsumeMQService {
         if (queue != null && queue.getListeners() != null && !queue.getListeners().isEmpty()) {
             MessageMQDTO filtro = new MessageMQDTO();
             filtro.setQueue(queue);
-            filtro.setDateEx(UtilsEnum.instance.limpiarFecha(new Date()));
+            filtro.setDateEx(new Date());
             filtro.setStatus(StatusMessageMQ.NO_READ);
 
             List<MessageMQDTO> messages = messageMQService.find(filtro);
