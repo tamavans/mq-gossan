@@ -42,9 +42,11 @@ import es.gossan.it.masmovil.client.model.NewLineRequestProductInfo;
 import es.gossan.it.masmovil.client.model.NewLineRequestProductInfoAdditionalBonds;
 import es.gossan.it.masmovil.client.model.NewLineRequestProductInfoPromotions;
 import es.gossan.it.masmovil.client.model.OrderListRows;
+import es.gossan.it.masmovil.client.model.OrderListRows.StatusEnum;
 import es.gossan.it.masmovil.client.model.OrdersResponse;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
+import es.gossan.mq.it.data.exception.RelaunchMessageException;
 import es.gossan.mq.it.thirdparties.masmovil.actions.ServiciosContratablesMasMovil;
 import es.gossan.mq.it.thirdparties.model.LineInfo;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
@@ -58,6 +60,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
     public static final Long DEFAULT_ROWS_PER_PAGE = 100l;
     public static final Long DEFAULT_ACTUAL_PAGE = 1l;
     private static final String ERROR_NO_SE_HA_PODIDO_OBTENER_EL_IDENTIFICADOR_DEL_CLIENTE_EN_MASMOVIL = "No se ha podido obtener el identificador del cliente en MÁSMÓVIL";
+    private static final int CONTROL_PORTABILIDAD_ORDEN_UNICA_RELANZAR_MENSAJE = 120;
 
     static final DateTimeFormatter DATE_FORMAT = new DateTimeFormatterBuilder()
             // date/time
@@ -346,7 +349,8 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
     }
 
     @Override
-    public Optional<String> createPortLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+    public Optional<String> createPortLine(ClienteCCDTO cliente, AbonadosCCDTO abonado)
+            throws DataErrorException, RelaunchMessageException, DataRuleException {
         Optional<String> customerId = getCustomerId(cliente);
 
         if (!customerId.isPresent()) {
@@ -357,6 +361,9 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
         requestNewLine.setTransactionId(MasMovilCounter.nextId());
 
         NewLineRequestLineInfo newLine = GetNewLineRequest.from.subscriber(cliente, abonado);
+
+        controlPortabilidadOrdenUnica(customerId.get(), newLine.getPhoneNumber(), newLine.getIccid());
+
         requestNewLine.setLineInfo(Collections.singletonList(newLine));
         newLine.setIdLine(String.valueOf(MasMovilCounter.nextId()));
 
@@ -468,6 +475,43 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
         }
 
         return null;
+    }
+
+    private void controlPortabilidadOrdenUnica(String idClienteMasMovil, String phone, String iccid)
+            throws DataErrorException, RelaunchMessageException, DataRuleException {
+        try {
+            cuentaApi.getApiClient().setApiKey(authenticationService.login());
+            OrdersResponse ordersResponse = cuentaApi.getOrderHierarchy(idClienteMasMovil, new BigDecimal(DEFAULT_ROWS_PER_PAGE),
+                    new BigDecimal(DEFAULT_ACTUAL_PAGE), null, null, null);
+
+            if (ordersResponse.getRows() != null && !ordersResponse.getRows().isEmpty()) {
+
+                for (OrderListRows orderListRows : ordersResponse.getRows()) {
+
+                    if (StringUtils.equals(orderListRows.getPhone(), phone)
+                            || StringUtils.equals(orderListRows.getSimAttributes().getICCID(), iccid)) {
+
+                        if (orderListRows.getStatus() == StatusEnum.ERROR) {
+                            orderApi.cancelOI(orderListRows.getId(), "Decision operador", "Equivocacion");
+
+                            throw new RelaunchMessageException("Solicitada cancelación orden: " + orderListRows.getId(),
+                                    CONTROL_PORTABILIDAD_ORDEN_UNICA_RELANZAR_MENSAJE);
+                        } else if (orderListRows.getStatus() == StatusEnum.ESPERANDO_PARA_CANCELAR
+                                || orderListRows.getStatus() == StatusEnum.CANCELANDO) {
+                            throw new RelaunchMessageException("Esperando cancelación orden: " + orderListRows.getId(),
+                                    CONTROL_PORTABILIDAD_ORDEN_UNICA_RELANZAR_MENSAJE);
+                        } else if (orderListRows.getStatus() == StatusEnum.PENDIENTE || orderListRows.getStatus() == StatusEnum.ESPERANDO_PARA_ENVIAR
+                                || orderListRows.getStatus() == StatusEnum.ENVIADA) {
+                            throw new DataRuleException("Existe una orden en curso: " + orderListRows.getId());
+                        }
+                    }
+                }
+            }
+
+        } catch (ApiException apiEx) {
+            if (apiEx.getCode() != HTTP_STATUS_CODE_404)
+                throw new DataErrorException(extractMessageAPIError(apiEx), apiEx);
+        }
     }
 
     @Override

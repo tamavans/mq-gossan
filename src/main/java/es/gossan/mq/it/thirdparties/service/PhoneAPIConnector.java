@@ -13,6 +13,7 @@ import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
+import es.gossan.mq.it.data.exception.RelaunchMessageException;
 import es.gossan.mq.it.thirdparties.model.LineInfo;
 
 public abstract class PhoneAPIConnector {
@@ -47,7 +48,8 @@ public abstract class PhoneAPIConnector {
 
     public abstract Optional<String> createNewLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
 
-    public abstract Optional<String> createPortLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
+    public abstract Optional<String> createPortLine(ClienteCCDTO cliente, AbonadosCCDTO abonado)
+            throws DataErrorException, RelaunchMessageException, DataRuleException;
 
     public abstract Optional<LineInfo> statusLine(LineInfo filter) throws DataErrorException;
 

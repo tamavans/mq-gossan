@@ -47,6 +47,7 @@ import es.gossan.it.masmovil.client.model.OrdersResponse;
 import es.gossan.it.masmovil.client.model.SimAttributes;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
+import es.gossan.mq.it.data.exception.RelaunchMessageException;
 import es.gossan.mq.it.thirdparties.masmovil.actions.ServiciosContratablesMasMovil;
 import es.gossan.mq.it.thirdparties.model.LineInfo;
 import es.gossan.mq.test.utils.ClienteTestHelper;
@@ -307,7 +308,7 @@ class MasMovilConnectorImplTest {
     }
 
     @Test
-    void shouldCreatePortLine() throws DataRuleException, DataErrorException, ApiException {
+    void shouldCreatePortLine() throws DataRuleException, DataErrorException, ApiException, RelaunchMessageException {
         // given
         final String iccid = "908976422";
         final String masmovilRefCustomer = "98373KGLER";

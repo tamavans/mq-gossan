@@ -1,6 +1,7 @@
 package es.gossan.mq.it.thirdparties.listeners;
 
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -37,6 +38,7 @@ import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
 import es.gossan.mq.it.data.cc.ClientesCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
+import es.gossan.mq.it.data.exception.RelaunchMessageException;
 import es.gossan.mq.it.data.ge.PaisGEService;
 import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.actions.AbonadoServiceLocator;
@@ -46,6 +48,7 @@ import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 public class ListenerAltaAbonado implements ActionListener {
 
+    private static final int TRATAR_RELAUNCH_MESSAGE_EXCEPTION_NUMERO_REINTENTOS = 10;
     private static final String MAIL_VALUE_ERROR = "Error: ";
     private static final String MAIL_VALUE_MENSAJE_ID = "Mensaje id: ";
     private static final String MAIL_VALUE_ABONADO = "Abonado: ";
@@ -118,6 +121,12 @@ public class ListenerAltaAbonado implements ActionListener {
 
                     persistirAtributoEstadoTelefonia(abonado.getId(), ConstantesMQ.Messages.EN_CURSO);
                 }
+            }
+        } catch (RelaunchMessageException e) {
+            if (!tratarRelaunchMessageException(e, message)) {
+                sendMail(message, abonado, e.getMessage() + " - Número de reintento excedidos");
+                LOGGER.error(e.getMessage(), e);
+                error = ErrorMQBuilder.create.from(this.getClass(), e.getMessage() + " - Número de reintento excedidos");
             }
         } catch (Exception e) {
             LOGGER.error(e.getMessage(), e);
@@ -269,5 +278,38 @@ public class ListenerAltaAbonado implements ActionListener {
                 new AtributosDTO(Constantes.Atributos.Telefonia.ESTADO_PROCESO));
         abonadoAtributo.setName(StringUtils.substring(message, 0, 100));
         abonadosAtributosCCService.persistir(abonadoAtributo);
+    }
+
+    private boolean tratarRelaunchMessageException(RelaunchMessageException e, MessageMQDTO message) {
+        try {
+            Map<String, ?> values = MessageTransform.instance.toMap(message);
+            Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
+            int codEjecucion = values.get(ConstantesMQ.AttributesJSON.COD_EJECUCION) == null ? 0
+                    : ((Number) values.get(ConstantesMQ.AttributesJSON.COD_EJECUCION)).intValue();
+
+            if (codEjecucion < TRATAR_RELAUNCH_MESSAGE_EXCEPTION_NUMERO_REINTENTOS) {
+                Map<String, Object> valuesForMessage = new HashMap<>();
+                valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_ABONADO, codAbonado);
+                valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_EJECUCION, ++codEjecucion);
+
+                Calendar calendar = Calendar.getInstance();
+                calendar.add(Calendar.MINUTE, e.getMinutes());
+
+                MessageMQDTO messageMQDTO = new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage),
+                        new QueueMQDTO(ConstantesMQ.Queues.LINEA_PORTABILIDAD));
+
+                messageMQDTO.setDateEx(calendar.getTime());
+
+                messageMQService.create(messageMQDTO);
+
+                persistirAtributoEstadoTelefonia(codAbonado, e.getMessage());
+            }
+
+            return true;
+        } catch (Exception ex) {
+            LOGGER.error(ex.getMessage(), ex);
+        }
+
+        return false;
     }
 }

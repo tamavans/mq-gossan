@@ -13,6 +13,7 @@ import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.utils.Constantes;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
+import es.gossan.mq.it.data.exception.RelaunchMessageException;
 import es.gossan.mq.it.data.ge.PaisGEService;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
@@ -25,7 +26,7 @@ public class AltaLineaPortabilidadImpl implements AltaLineaPortabilidad {
 
     @Override
     public Optional<String> crear(PhoneAPIConnector servicePhoneConnector, ClienteCCDTO cliente, AbonadosCCDTO abonado)
-            throws DataRuleException, DataErrorException {
+            throws DataRuleException, DataErrorException, RelaunchMessageException {
 
         validarPortabilidad(abonado.getAttributeMap());
 
