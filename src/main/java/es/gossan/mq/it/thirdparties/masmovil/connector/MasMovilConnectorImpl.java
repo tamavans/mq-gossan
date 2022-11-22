@@ -489,7 +489,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
                 for (OrderListRows orderListRows : ordersResponse.getRows()) {
 
                     if (StringUtils.equals(orderListRows.getPhone(), phone)
-                            || StringUtils.equals(orderListRows.getSimAttributes().getICCID(), iccid)) {
+                            || (orderListRows.getSimAttributes() != null && StringUtils.equals(orderListRows.getSimAttributes().getICCID(), iccid))) {
 
                         if (orderListRows.getStatus() == StatusEnum.ERROR) {
                             orderApi.cancelOI(orderListRows.getId(), "Decision operador", "Equivocacion");
