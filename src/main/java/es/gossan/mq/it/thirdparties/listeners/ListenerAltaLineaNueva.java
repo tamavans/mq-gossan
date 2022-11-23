@@ -93,18 +93,39 @@ public class ListenerAltaLineaNueva implements ActionListener {
                 lineToSearch.setIccid(iccid);
                 Optional<LineInfo> lineInfo = servicePhoneConnector.statusLine(lineToSearch);
 
-                if (lineInfo.isPresent() && lineInfo.get().getStatus().equals(LineInfo.Status.ACTIVE)) {
-                    abonado.setTxtTerminal(lineInfo.get().getPhone());
-                    abonado.setFechaOperacion(lineInfo.get().getDate() == null ? new Date()
-                            : Date.from(lineInfo.get().getDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+                if (lineInfo.isPresent()) {
+                    if (lineInfo.get().getStatus().equals(LineInfo.Status.ACTIVE)) {
+                        abonado.setTxtTerminal(lineInfo.get().getPhone());
+                        abonado.setFechaOperacion(lineInfo.get().getDate() == null ? new Date()
+                                : Date.from(lineInfo.get().getDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
 
-                    postCreateLineAbonadoAction.configure(abonado);
+                        postCreateLineAbonadoAction.configure(abonado);
 
-                    persistirAtributoEstadoTelefonia(abonado.getId(), ConstantesMQ.Messages.ALTA_LINEA_FINALIZADA);
+                        persistirAtributoEstadoTelefonia(abonado.getId(), ConstantesMQ.Messages.ALTA_LINEA_FINALIZADA);
 
-                    servicePhoneConnector.setRiskLimit(abonado);
+                        servicePhoneConnector.setRiskLimit(abonado);
 
-                    return error;
+                        return error;
+                    } else if (lineInfo.get().getStatus().equals(LineInfo.Status.REJECTED)) {
+
+                        postCreateLineAbonadoAction.rejected(abonado, lineInfo.get().getStatusDetail());
+
+                        String messageAtributoEstadoTelefonia = ConstantesMQ.Messages.ALTA_LINEA_RECHAZADA;
+
+                        if (StringUtils.isNotBlank(idOrden)) {
+                            messageAtributoEstadoTelefonia += " - Orden: " + idOrden;
+                        }
+
+                        if (StringUtils.isNotBlank(lineInfo.get().getStatusDetail())) {
+                            messageAtributoEstadoTelefonia += " - Detalle: " + lineInfo.get().getStatusDetail();
+                        }
+
+                        persistirAtributoEstadoTelefonia(abonado.getId(), messageAtributoEstadoTelefonia);
+
+                        sendMail(message, abonado, messageAtributoEstadoTelefonia);
+
+                        return error;
+                    }
                 }
 
                 relanzarMensaje(error, message);
