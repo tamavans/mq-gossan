@@ -59,7 +59,7 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
         }
 
         Optional<ParamGSDTO> sincronizarSalesforce = gsParamService.find(FinalParamGSEnum.MQ_AVANZA_POST_CREATE_LINE_ABONADO_SINCRONIZAR_SALESFORCE);
-        if (sincronizarSalesforce.isPresent() && StringUtils.equals(sincronizarSalesforce.get().getValor(), "1")) {
+        if (abonadoActivo(entity) && sincronizarSalesforce.isPresent() && StringUtils.equals(sincronizarSalesforce.get().getValor(), "1")) {
             if (isNewLine) {
                 avzSalesForcePhoneSyncConnector.syncPhoneNumber(entity);
             } else {
@@ -70,6 +70,14 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
                 avzSalesForcePhoneSyncConnector.syncPortDate(abonadoSalesForce);
             }
         }
+    }
+
+    private boolean abonadoActivo(AbonadosCCDTO abonado) {
+        if (abonado.getFecBaja() == null) {
+            return true;
+        }
+
+        return (new Date()).compareTo(abonado.getFecBaja()) < 0;
     }
 
     @Override
