@@ -1,5 +1,11 @@
 package es.gossan.mq.it.thirdparties.masmovil.connector;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.squareup.okhttp.logging.HttpLoggingInterceptor;
+import com.squareup.okhttp.logging.HttpLoggingInterceptor.Level;
+
 import es.gossan.it.masmovil.client.ApiClient;
 import es.gossan.it.masmovil.client.ApiException;
 import es.gossan.it.masmovil.client.api.AuthenticationApi;
@@ -8,6 +14,8 @@ import es.gossan.it.masmovil.client.model.LoginRequest;
 import es.gossan.mq.it.data.exception.DataErrorException;
 
 public class AuthenticationServiceImpl implements AuthenticationService {
+
+    private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
     private static final int MAX_TIME_ALIVE = 60_000 * 60; // 60 minutos en milisegundos
     private static final int CONNECTION_TIMEOUT = 60_000 * 15; // 15 minutos en milisegundos
@@ -43,10 +51,20 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     private void doLogin() throws DataErrorException {
         try {
+            HttpLoggingInterceptor httpLoggingInterceptor = new HttpLoggingInterceptor(new HttpLoggingInterceptor.Logger() {
+
+                @Override
+                public void log(String message) {
+                    if (logger.isDebugEnabled())
+                        logger.debug(message);
+                }
+            });
+            httpLoggingInterceptor.setLevel(Level.BODY);
+
             authentication = null;
 
-            AuthenticationApi authenticationApi = new AuthenticationApi(
-                    (new ApiClient()).setBasePath(url).setDebugging(true).setConnectTimeout(CONNECTION_TIMEOUT).setReadTimeout(CONNECTION_TIMEOUT));
+            AuthenticationApi authenticationApi = new AuthenticationApi((new ApiClient()).setLoggingInterceptor(httpLoggingInterceptor)
+                    .setBasePath(url).setDebugging(true).setConnectTimeout(CONNECTION_TIMEOUT).setReadTimeout(CONNECTION_TIMEOUT));
 
             authentication = authenticationApi.loginAPI((new LoginRequest()).username(usr).password(pwd), domain);
 
