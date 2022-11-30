@@ -179,7 +179,8 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
             String accountId = cuentaApi.addAccount(GetAccountRequest.from.customer(cliente));
 
             // Hay que dar tiempo al sistema para cree el cliente en THOR, según Másmóvil entre 20 y 30 segundos
-            threadSleep(30000);
+            // 2022-11-30 se ha vuelto a producir el problema, nos indica que aumentemos la pausa a 60 segundos
+            threadSleep(60000);
 
             addCustomerAtributo(cliente, Constantes.Atributos.Telefonia.Masmovil.MOVIL_CUSTOMER_EXTERNAL_ID, accountId);
 
@@ -461,7 +462,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
             OrdersResponse ordersResponse = cuentaApi.getOrderHierarchy(idClienteMasMovil, new BigDecimal(DEFAULT_ROWS_PER_PAGE),
                     new BigDecimal(DEFAULT_ACTUAL_PAGE), null, null, null);
 
-            if (ordersResponse.getRows() != null && !ordersResponse.getRows().isEmpty()) {
+            if (ordersResponse != null && ordersResponse.getRows() != null && !ordersResponse.getRows().isEmpty()) {
                 for (OrderListRows orderListRows : ordersResponse.getRows()) {
                     if (orderListRows.getTransactionId() != null && orderListRows.getTransactionId().equals(transactionId)) {
                         return orderListRows.getId();
@@ -484,7 +485,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
             OrdersResponse ordersResponse = cuentaApi.getOrderHierarchy(idClienteMasMovil, new BigDecimal(DEFAULT_ROWS_PER_PAGE),
                     new BigDecimal(DEFAULT_ACTUAL_PAGE), null, null, null);
 
-            if (ordersResponse.getRows() != null && !ordersResponse.getRows().isEmpty()) {
+            if (ordersResponse != null && ordersResponse.getRows() != null && !ordersResponse.getRows().isEmpty()) {
 
                 for (OrderListRows orderListRows : ordersResponse.getRows()) {
 
