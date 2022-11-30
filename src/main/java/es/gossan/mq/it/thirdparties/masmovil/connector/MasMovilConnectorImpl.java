@@ -60,7 +60,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
     public static final Long DEFAULT_ROWS_PER_PAGE = 100l;
     public static final Long DEFAULT_ACTUAL_PAGE = 1l;
     private static final String ERROR_NO_SE_HA_PODIDO_OBTENER_EL_IDENTIFICADOR_DEL_CLIENTE_EN_MASMOVIL = "No se ha podido obtener el identificador del cliente en MÁSMÓVIL";
-    private static final int CONTROL_PORTABILIDAD_ORDEN_UNICA_RELANZAR_MENSAJE = 120;
+    private static final int CONTROL_PORTABILIDAD_ORDEN_UNICA_RELANZAR_MENSAJE = 30;
 
     static final DateTimeFormatter DATE_FORMAT = new DateTimeFormatterBuilder()
             // date/time
@@ -250,7 +250,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
 
             filter.setStatus(LineInfo.Status.IN_PROGRESS);
 
-            Optional<InlineResponse200> inlineResponse = statusLineOrderId(filter);
+            Optional<InlineResponse200> inlineResponse = statusLineOrderId(filter.getId());
 
             if (filter.getAction().equals(LineInfo.Action.NEW_LINE)) {
 
@@ -317,10 +317,10 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
         return null;
     }
 
-    private Optional<InlineResponse200> statusLineOrderId(LineInfo filter) throws DataErrorException {
+    private Optional<InlineResponse200> statusLineOrderId(String orderId) throws DataErrorException {
         try {
             orderApi.getApiClient().setApiKey(authenticationService.login());
-            return Optional.of(orderApi.getOIById(filter.getId()));
+            return Optional.of(orderApi.getOIById(orderId));
         } catch (ApiException apiEx) {
             if (apiEx.getCode() != HTTP_STATUS_CODE_404)
                 throw new DataErrorException(extractMessageAPIError(apiEx), apiEx);
@@ -492,23 +492,27 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
                     if (StringUtils.equals(orderListRows.getPhone(), phone)
                             || (orderListRows.getSimAttributes() != null && StringUtils.equals(orderListRows.getSimAttributes().getICCID(), iccid))) {
 
-                        if (orderListRows.getStatus() == StatusEnum.ERROR) {
-                            orderApi.cancelOI(orderListRows.getId(), "Decision operador", "Equivocacion");
+                        Optional<InlineResponse200> inlineResponse = statusLineOrderId(orderListRows.getId());
 
-                            throw new RelaunchMessageException("Solicitada cancelación orden: " + orderListRows.getId(),
-                                    CONTROL_PORTABILIDAD_ORDEN_UNICA_RELANZAR_MENSAJE);
-                        } else if (orderListRows.getStatus() == StatusEnum.ESPERANDO_PARA_CANCELAR
-                                || orderListRows.getStatus() == StatusEnum.CANCELANDO) {
-                            throw new RelaunchMessageException("Esperando cancelación orden: " + orderListRows.getId(),
-                                    CONTROL_PORTABILIDAD_ORDEN_UNICA_RELANZAR_MENSAJE);
-                        } else if (orderListRows.getStatus() == StatusEnum.PENDIENTE || orderListRows.getStatus() == StatusEnum.ESPERANDO_PARA_ENVIAR
-                                || orderListRows.getStatus() == StatusEnum.ENVIADA) {
-                            throw new DataRuleException("Existe una orden en curso: " + orderListRows.getId());
+                        if (inlineResponse.isPresent()) {
+                            if (inlineResponse.get().getOrderDetail().getStatus().equals(StatusEnum.ERROR)) {
+                                orderApi.cancelOI(inlineResponse.get().getOrderDetail().getId(), "Decision operador", "Equivocacion");
+
+                                throw new RelaunchMessageException("Solicitada cancelación orden: " + inlineResponse.get().getOrderDetail().getId(),
+                                        CONTROL_PORTABILIDAD_ORDEN_UNICA_RELANZAR_MENSAJE);
+                            } else if (inlineResponse.get().getOrderDetail().getStatus().equals(StatusEnum.ESPERANDO_PARA_CANCELAR)
+                                    || inlineResponse.get().getOrderDetail().getStatus().equals(StatusEnum.CANCELANDO)) {
+                                throw new RelaunchMessageException("Esperando cancelación orden: " + inlineResponse.get().getOrderDetail(),
+                                        CONTROL_PORTABILIDAD_ORDEN_UNICA_RELANZAR_MENSAJE);
+                            } else if (inlineResponse.get().getOrderDetail().getStatus().equals(StatusEnum.PENDIENTE)
+                                    || inlineResponse.get().getOrderDetail().getStatus().equals(StatusEnum.ESPERANDO_PARA_ENVIAR)
+                                    || inlineResponse.get().getOrderDetail().getStatus().equals(StatusEnum.ENVIADA)) {
+                                throw new DataRuleException("Existe una orden en curso: " + inlineResponse.get().getOrderDetail());
+                            }
                         }
                     }
                 }
             }
-
         } catch (ApiException apiEx) {
             if (apiEx.getCode() != HTTP_STATUS_CODE_404)
                 throw new DataErrorException(extractMessageAPIError(apiEx), apiEx);
