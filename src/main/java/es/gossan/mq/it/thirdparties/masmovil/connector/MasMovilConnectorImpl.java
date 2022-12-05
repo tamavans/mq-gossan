@@ -502,12 +502,12 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
                                         CONTROL_PORTABILIDAD_ORDEN_UNICA_RELANZAR_MENSAJE);
                             } else if (inlineResponse.get().getOrderDetail().getStatus().equals(StatusEnum.ESPERANDO_PARA_CANCELAR)
                                     || inlineResponse.get().getOrderDetail().getStatus().equals(StatusEnum.CANCELANDO)) {
-                                throw new RelaunchMessageException("Esperando cancelación orden: " + inlineResponse.get().getOrderDetail(),
+                                throw new RelaunchMessageException("Esperando cancelación orden: " + inlineResponse.get().getOrderDetail().getId(),
                                         CONTROL_PORTABILIDAD_ORDEN_UNICA_RELANZAR_MENSAJE);
                             } else if (inlineResponse.get().getOrderDetail().getStatus().equals(StatusEnum.PENDIENTE)
                                     || inlineResponse.get().getOrderDetail().getStatus().equals(StatusEnum.ESPERANDO_PARA_ENVIAR)
                                     || inlineResponse.get().getOrderDetail().getStatus().equals(StatusEnum.ENVIADA)) {
-                                throw new DataRuleException("Existe una orden en curso: " + inlineResponse.get().getOrderDetail());
+                                throw new DataRuleException("Existe una orden en curso: " + inlineResponse.get().getOrderDetail().getId());
                             }
                         }
                     }
