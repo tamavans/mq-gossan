@@ -295,8 +295,7 @@ public class ListenerAltaAbonado implements ActionListener {
                 Calendar calendar = Calendar.getInstance();
                 calendar.add(Calendar.MINUTE, e.getMinutes());
 
-                MessageMQDTO messageMQDTO = new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage),
-                        new QueueMQDTO(ConstantesMQ.Queues.LINEA_PORTABILIDAD));
+                MessageMQDTO messageMQDTO = new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage), message.getQueue());
 
                 messageMQDTO.setDateEx(calendar.getTime());
 
