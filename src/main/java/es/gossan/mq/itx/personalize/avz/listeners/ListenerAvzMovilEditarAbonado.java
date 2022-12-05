@@ -101,35 +101,38 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
             Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
 
             abonadoNew = configureAbonado(codAbonado);
-            abonadoNew.setFechaOperacion(message.getDateIn());
 
-            if (UtilsEnum.instance.esTelefonoMovil(abonadoNew.getTxtTerminal())) {
-                if (lineaActiva(abonadoNew)) {
-                    AbonadosCCDTO abonadoOld;
+            if (abonadoNew.getFecInstalacion() != null) {
+                abonadoNew.setFechaOperacion(message.getDateIn());
 
-                    if (abonadoNew.getCodSec() == 1) {
-                        abonadoOld = abonadosCCService.findById(new AbonadosCCDTO(codAbonado, abonadoNew.getCodSec()));
-                        abonadoOld.setFecHasta(message.getDateIn());
-                    } else {
-                        abonadoOld = abonadosCCService.findById(new AbonadosCCDTO(codAbonado, abonadoNew.getCodSec() - 1));
+                if (UtilsEnum.instance.esTelefonoMovil(abonadoNew.getTxtTerminal())) {
+                    if (lineaActiva(abonadoNew)) {
+                        AbonadosCCDTO abonadoOld;
+
+                        if (abonadoNew.getCodSec() == 1) {
+                            abonadoOld = abonadosCCService.findById(new AbonadosCCDTO(codAbonado, abonadoNew.getCodSec()));
+                            abonadoOld.setFecHasta(message.getDateIn());
+                        } else {
+                            abonadoOld = abonadosCCService.findById(new AbonadosCCDTO(codAbonado, abonadoNew.getCodSec() - 1));
+                        }
+
+                        if (abonadoOld.getPaquete().getId() != 99 && abonadoNew.getPaquete().getId() != 99) {
+                            beforeXAfterX(abonadoOld, abonadoNew);
+                        } else if (abonadoOld.getPaquete().getId() == 99 && abonadoNew.getPaquete().getId() != 99) {
+                            before99AfterX(abonadoOld, abonadoNew);
+                        } else if (abonadoOld.getPaquete().getId() != 99 && abonadoNew.getPaquete().getId() == 99) {
+                            beforeXAfter99(abonadoOld, abonadoNew);
+                        } else {
+                            // before99After99(abonadoNew);
+                        }
+
+                        if (StringUtils.isNoneBlank(abonadoNew.getTxtAlias())) {
+                            avzSincronizarAbonadoPadre.sincronizar(Long.parseLong(abonadoNew.getTxtAlias()));
+                        }
                     }
-
-                    if (abonadoOld.getPaquete().getId() != 99 && abonadoNew.getPaquete().getId() != 99) {
-                        beforeXAfterX(abonadoOld, abonadoNew);
-                    } else if (abonadoOld.getPaquete().getId() == 99 && abonadoNew.getPaquete().getId() != 99) {
-                        before99AfterX(abonadoOld, abonadoNew);
-                    } else if (abonadoOld.getPaquete().getId() != 99 && abonadoNew.getPaquete().getId() == 99) {
-                        beforeXAfter99(abonadoOld, abonadoNew);
-                    } else {
-                        // before99After99(abonadoNew);
-                    }
-
-                    if (StringUtils.isNoneBlank(abonadoNew.getTxtAlias())) {
-                        avzSincronizarAbonadoPadre.sincronizar(Long.parseLong(abonadoNew.getTxtAlias()));
-                    }
+                } else {
+                    avzSincronizarAbonadoPadre.sincronizar(codAbonado);
                 }
-            } else {
-                avzSincronizarAbonadoPadre.sincronizar(codAbonado);
             }
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
