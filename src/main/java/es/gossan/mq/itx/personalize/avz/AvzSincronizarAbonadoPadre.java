@@ -289,9 +289,12 @@ public class AvzSincronizarAbonadoPadre {
          */
         Calendar calendar = Calendar.getInstance();
         calendar.set(4000, 0, 1, 0, 0, 0);
-        calendar.setTimeInMillis(
-                calendar.getTimeInMillis() + milisegundosEntreDosFechas(abonadoServicioHijo.getFecDesde(), abonadoServicioHijo.getFecHasta())
-                        - milisegundosEntreDosFechas(abonadoServicioPadre.getFecDesde(), abonadoServicioPadre.getFecHasta()));
+
+        if (abonadoServicioPadre.getId() != null) {
+            calendar.setTimeInMillis(
+                    calendar.getTimeInMillis() + milisegundosEntreDosFechas(abonadoServicioHijo.getFecDesde(), abonadoServicioHijo.getFecHasta())
+                            - milisegundosEntreDosFechas(abonadoServicioPadre.getFecDesde(), abonadoServicioPadre.getFecHasta()));
+        }
 
         abonadoServicioPadre.setFecOperacion(calendar.getTime());
 
