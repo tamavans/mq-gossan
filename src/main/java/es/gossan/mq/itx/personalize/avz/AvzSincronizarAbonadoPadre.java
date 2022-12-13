@@ -142,6 +142,12 @@ public class AvzSincronizarAbonadoPadre {
             validarServicios(abonadoPadre.getTxtTerminal(), abonadoPadre.getPaquete().getName(), mapServiciosOpcionalesHijos,
                     mapServiciosOpcionalesPaquetesAbonadoPadre);
 
+            /*
+             * La fecha de operación la vamos a utilizar para ordenar los servicios detal manera que, no podruzcan error de solape al modificar
+             * servicios que tienen más de un codsec
+             */
+            inicializarFecOperacionServicios(abonadoPadre);
+
             boolean modificar = false;
             boolean habiaExtraDataNull = false;
             boolean habiaExtraDataNotNull = false;
@@ -215,7 +221,9 @@ public class AvzSincronizarAbonadoPadre {
                 }
             }
 
-            ordenadorAbonadoServicios(abonadoPadre.getServicios());
+            ordenarAbonadoServicios(abonadoPadre);
+
+            limpiarFecOperacionServicios(abonadoPadre);
 
             validarSolapeAbonadoServicio(abonadoPadre);
 
@@ -228,8 +236,8 @@ public class AvzSincronizarAbonadoPadre {
         }
     }
 
-    private void ordenadorAbonadoServicios(List<AbonadoServicioCCDTO> listAbonadoServicios) {
-        Collections.sort(listAbonadoServicios, new Comparator<AbonadoServicioCCDTO>() {
+    private void ordenarAbonadoServicios(AbonadosCCDTO abonadoPadre) {
+        Collections.sort(abonadoPadre.getServicios(), new Comparator<AbonadoServicioCCDTO>() {
 
             @Override
             public int compare(AbonadoServicioCCDTO o1, AbonadoServicioCCDTO o2) {
@@ -237,15 +245,7 @@ public class AvzSincronizarAbonadoPadre {
                     return 0;
                 } else {
                     if (o1.getServicio().getId().equals(o2.getServicio().getId())) {
-                        if (o1.getId() == null && o2.getId() == null) {
-                            return o1.getFecDesde().compareTo(o2.getFecDesde());
-                        } else if (o1.getId() != null && o2.getId() == null) {
-                            return -1;
-                        } else if (o1.getId() == null && o2.getId() != null) {
-                            return 1;
-                        } else {
-                            return o1.getId().compareTo(o2.getId());
-                        }
+                        return o1.getFecOperacion().compareTo(o2.getFecOperacion());
                     } else {
                         return o1.getServicio().getId().compareTo(o2.getServicio().getId());
                     }
@@ -283,6 +283,18 @@ public class AvzSincronizarAbonadoPadre {
     private boolean sincronizarAbonadoServicio(AbonadoServicioCCDTO abonadoServicioPadre, AbonadoServicioCCDTO abonadoServicioHijo) {
         boolean sincronizado = false;
 
+        /*
+         * Establecemos en fecOperacion un valor que nos indicará como hay que ordenadar los servicios para que al guardar los cambios no se produzca
+         * solape de fechas.
+         */
+        Calendar calendar = Calendar.getInstance();
+        calendar.set(4000, 0, 1, 0, 0, 0);
+        calendar.setTimeInMillis(
+                calendar.getTimeInMillis() + milisegundosEntreDosFechas(abonadoServicioHijo.getFecDesde(), abonadoServicioHijo.getFecHasta())
+                        - milisegundosEntreDosFechas(abonadoServicioPadre.getFecDesde(), abonadoServicioPadre.getFecHasta()));
+
+        abonadoServicioPadre.setFecOperacion(calendar.getTime());
+
         if (UtilsEnum.instance.compararFechas(abonadoServicioPadre.getFecDesde(), abonadoServicioHijo.getFecDesde()) != 0) {
             sincronizado = true;
             abonadoServicioPadre.setFecDesde(abonadoServicioHijo.getFecDesde());
@@ -308,6 +320,33 @@ public class AvzSincronizarAbonadoPadre {
         return sincronizado;
     }
 
+    private long milisegundosEntreDosFechas(Date fecDesde, Date fecHasta) {
+        Calendar calendar = Calendar.getInstance();
+        calendar.set(4000, 0, 1, 0, 0, 0);
+
+        if (fecHasta == null) {
+            fecHasta = calendar.getTime();
+        }
+
+        return fecHasta.getTime() - fecDesde.getTime();
+    }
+
+    private void inicializarFecOperacionServicios(AbonadosCCDTO abonado) {
+        if (abonado.getServicios() != null) {
+            for (AbonadoServicioCCDTO abonadoServicioLoop : abonado.getServicios()) {
+                abonadoServicioLoop.setFecOperacion(abonadoServicioLoop.getFecDesde());
+            }
+        }
+    }
+
+    private void limpiarFecOperacionServicios(AbonadosCCDTO abonado) {
+        if (abonado.getServicios() != null) {
+            for (AbonadoServicioCCDTO abonadoServicioLoop : abonado.getServicios()) {
+                abonadoServicioLoop.setFecOperacion(null);
+            }
+        }
+    }
+
     private void configServiciosOpcionalesAbonadosHijos(AbonadosCCDTO abonado, Map<Long, PaqueteServicioMKDTO> mapServiciosOpcionalesPaquete99)
             throws DataRuleException, DataErrorException {
 
@@ -321,11 +360,14 @@ public class AvzSincronizarAbonadoPadre {
                 abonado.getServicios().add(abonadoServicioLoop);
             }
 
+            // Asigno a los servicios opcionales el abonado
             if (abonado.getServicios() != null) {
                 for (AbonadoServicioCCDTO abonadoServicioLoop : abonado.getServicios()) {
                     abonadoServicioLoop.setAbonado(abonado);
                 }
             }
+
+            List<AbonadosCCDTO> historicoAbonadoList = abonadosCCService.obtenerHistoricoAbonado(abonado);
 
             if (abonado.getServicios() != null) {
 
@@ -343,7 +385,24 @@ public class AvzSincronizarAbonadoPadre {
                             abonadoServicioLoop.setFecHasta(abonado.getFecBaja());
                         }
 
-                        abonadoServicioLoop.setAbonado(abonado);
+                        // Verifico que el servicio ha estado en vigor en fechas que el paquete 99 ha estado en vigor
+                        // Se realiza esta verificación porque los servicios del paquete 99 también están asociados a otros paquetes
+                        boolean solapeServicioConPaquete99 = false;
+                        if (historicoAbonadoList != null && !historicoAbonadoList.isEmpty()) {
+                            for (AbonadosCCDTO historicoAbonado : historicoAbonadoList) {
+                                solapeServicioConPaquete99 = historicoAbonado.getPaquete().getId() == 99
+                                        && solapeRangoFechas(abonadoServicioLoop.getFecDesde(), abonadoServicioLoop.getFecHasta(),
+                                                historicoAbonado.getFecDesde(), historicoAbonado.getFecHasta());
+
+                                if (solapeServicioConPaquete99) {
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (!solapeServicioConPaquete99) {
+                            listAbonadoServicioBorrar.add(abonadoServicioLoop);
+                        }
                     } else {
                         listAbonadoServicioBorrar.add(abonadoServicioLoop);
                     }
@@ -542,35 +601,28 @@ public class AvzSincronizarAbonadoPadre {
         }
     }
 
-    private boolean solapeAbonadoServicio(AbonadoServicioCCDTO abonadoServicio1, AbonadoServicioCCDTO abonadoservicio2) {
-        if (abonadoServicio1.getServicio().getId().equals(abonadoservicio2.getServicio().getId())) {
-            Date fechaDesdeAbonadoServicio1;
-            Date fechaHastaAbonadoServicio1;
-            Date fechaDesdeAbonadoServicio2;
-            Date fechaHastaAbonadoServicio2;
-            Calendar calendar = Calendar.getInstance();
-            calendar.set(4000, 1, 1);
-
-            fechaDesdeAbonadoServicio1 = abonadoServicio1.getFecDesde();
-            fechaDesdeAbonadoServicio2 = abonadoservicio2.getFecDesde();
-
-            if (abonadoServicio1.getFecHasta() == null) {
-                fechaHastaAbonadoServicio1 = calendar.getTime();
-            } else {
-                fechaHastaAbonadoServicio1 = abonadoServicio1.getFecHasta();
-            }
-
-            if (abonadoservicio2.getFecHasta() == null) {
-                fechaHastaAbonadoServicio2 = calendar.getTime();
-            } else {
-                fechaHastaAbonadoServicio2 = abonadoservicio2.getFecHasta();
-            }
-
-            return !(fechaHastaAbonadoServicio2.compareTo(fechaDesdeAbonadoServicio1) <= 0
-                    || fechaDesdeAbonadoServicio2.compareTo(fechaHastaAbonadoServicio1) >= 0);
+    private boolean solapeAbonadoServicio(AbonadoServicioCCDTO abonadoServicio1, AbonadoServicioCCDTO abonadoServicio2) {
+        if (abonadoServicio1.getServicio().getId().equals(abonadoServicio2.getServicio().getId())) {
+            return solapeRangoFechas(abonadoServicio1.getFecDesde(), abonadoServicio1.getFecHasta(), abonadoServicio2.getFecDesde(),
+                    abonadoServicio2.getFecHasta());
         } else {
             return false;
         }
+    }
+
+    private boolean solapeRangoFechas(Date fecDesde1, Date fecHasta1, Date fecDesde2, Date fecHasta2) {
+        Calendar calendar = Calendar.getInstance();
+        calendar.set(4000, 0, 1, 0, 0, 0);
+
+        if (fecHasta1 == null) {
+            fecHasta1 = calendar.getTime();
+        }
+
+        if (fecHasta2 == null) {
+            fecHasta2 = calendar.getTime();
+        }
+
+        return !(fecHasta2.compareTo(fecDesde1) <= 0 || fecDesde2.compareTo(fecHasta1) >= 0);
     }
 
     private Date fecDesdePeriodoNoFacturado(long clienteId) throws DataRuleException, DataErrorException {
