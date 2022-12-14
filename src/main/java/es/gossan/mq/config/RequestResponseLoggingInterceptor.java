@@ -35,7 +35,7 @@ public class RequestResponseLoggingInterceptor implements ClientHttpRequestInter
             log.debug("Method      : {}", request.getMethod());
             log.debug("Headers     : {}", request.getHeaders());
             log.debug("Request body: {}", new String(body, StandardCharsets.UTF_8));
-            log.debug("========================== request end ===============================================");
+            log.debug("=========================== request end ==============================================");
         }
     }
 
@@ -47,7 +47,7 @@ public class RequestResponseLoggingInterceptor implements ClientHttpRequestInter
             log.debug("Status text  : {}", response.getStatusText());
             log.debug("Headers      : {}", response.getHeaders());
             log.debug("Response body: {}", StreamUtils.copyToString(response.getBody(), Charset.defaultCharset()));
-            log.debug("======================= response end =================================================");
+            log.debug("============================ response end ============================================");
         }
     }
 }
