@@ -7,19 +7,37 @@ import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+
 import es.gossan.common.dto.mq.MessageMQDTO;
-import es.gossan.it.masmovil.externalclient.client.api.InventoryApi;
+import es.gossan.it.masmovil.externalclient.client.api.SubscriptionBasicWebApi;
+import es.gossan.it.masmovil.externalclient.client.model.GetSubscriptionRequest;
+import es.gossan.it.masmovil.externalclient.client.model.GetSubscriptionResponse;
 import es.gossan.it.masmovil.externalclient.client.model.LoginResponse;
-import es.gossan.it.masmovil.externalclient.client.model.SearchPackagesRequest;
-import es.gossan.it.masmovil.externalclient.client.model.SearchPackagesResponse;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.ActionListener;
+import es.gossan.mq.core.exceptions.RuleBusinessException;
 import es.gossan.mq.it.thirdparties.masmovil.external.client.connector.MasmovilExternalClientAuthenticationConnector;
+import es.gossan.mq.itx.personalize.parlem.bbs.databind.Serialization;
+import es.gossan.mq.itx.personalize.parlem.bbs.model.Notification;
+import es.gossan.mq.itx.personalize.parlem.bbs.model.NotificationTypeEnum;
+import es.gossan.mq.itx.personalize.parlem.bbs.model.OrderLogisticCancellationError;
+import es.gossan.mq.itx.personalize.parlem.bbs.model.OrderLogisticOrderChanges;
+import es.gossan.mq.itx.personalize.parlem.bbs.model.OrderStatusChange;
+import es.gossan.mq.itx.personalize.parlem.bbs.model.OrderSubTypeEnum;
+import es.gossan.mq.itx.personalize.parlem.bbs.model.PortabilityCancelled;
+import es.gossan.mq.itx.personalize.parlem.bbs.model.PortabilityPortIn;
+import es.gossan.mq.itx.personalize.parlem.bbs.model.PortabilityPortOut;
+import es.gossan.mq.itx.personalize.parlem.bbs.model.PortabilitySubTypeEnum;
+import es.gossan.mq.itx.personalize.parlem.bbs.model.SubscriptionStatus;
+import es.gossan.mq.itx.personalize.parlem.bbs.model.SubscriptionSubTypeEnum;
 
 @Component("listenerBbsNotificationsParlem")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 public class ListenerBbsNotificationsParlem implements ActionListener {
+
+    private static final String ERROR_SUB_TYPE_CODE_NO_VALIDO = "SubTypeCode no válido";
 
     private static final Logger LOGGER = LogManager.getLogger(ListenerBbsNotificationsParlem.class);
 
@@ -33,19 +51,117 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
         try {
             LoginResponse loginResponse = masmovilExternalClientAuthenticationConnector.login();
 
-            InventoryApi inventoryApi = new InventoryApi(masmovilExternalClientAuthenticationConnector.getUrl());
+            LOGGER.info(loginResponse);
 
-            SearchPackagesRequest searchPackagesRequest = new SearchPackagesRequest();
+            SubscriptionBasicWebApi subscriptionBasicWebApi = new SubscriptionBasicWebApi(masmovilExternalClientAuthenticationConnector.getUrl());
 
-            searchPackagesRequest.setWsSessionId(loginResponse.getWsSessionId());
-            searchPackagesRequest.setEntriesPerPage(100);
-            searchPackagesRequest.setPage(1);
+            Notification notification = Serialization.deserializeNotification(message.getMessage());
 
-            SearchPackagesResponse searchPackagesResponse = inventoryApi.searchPackages(searchPackagesRequest);
+            LOGGER.info(notification);
 
-            System.out.println(searchPackagesResponse);
+            if (notification.getType() == NotificationTypeEnum.ORDER) {
+                OrderSubTypeEnum orderSubTypeEnum = OrderSubTypeEnum.fromValue(notification.getSubTypeCode());
+
+                if (orderSubTypeEnum == OrderSubTypeEnum.LOGISTIC_CANCELLATION_ERROR) {
+
+                    OrderLogisticCancellationError orderLogisticCancellationError = Serialization.deserializeNotificationInfo(notification.getInfo(),
+                            new TypeReference<OrderLogisticCancellationError>() {
+                            });
+
+                    GetSubscriptionRequest getSubscriptionRequest = new GetSubscriptionRequest();
+
+                    getSubscriptionRequest.setSubscriptionID(orderLogisticCancellationError.getSubscriptionID());
+                    getSubscriptionRequest.setWsSessionId(loginResponse.getWsSessionId());
+
+                    GetSubscriptionResponse getSubscriptionResponse = subscriptionBasicWebApi.getSubscription(getSubscriptionRequest);
+
+                    LOGGER.info(orderLogisticCancellationError);
+                    LOGGER.info(getSubscriptionResponse);
+
+                } else if (orderSubTypeEnum == OrderSubTypeEnum.LOGISTIC_ORDER_CHANGES) {
+
+                    OrderLogisticOrderChanges orderLogisticOrderChanges = Serialization.deserializeNotificationInfo(notification.getInfo(),
+                            new TypeReference<OrderLogisticOrderChanges>() {
+                            });
+
+                    GetSubscriptionRequest getSubscriptionRequest = new GetSubscriptionRequest();
+
+                    getSubscriptionRequest.setSubscriptionID(orderLogisticOrderChanges.getSubscriptionID());
+                    getSubscriptionRequest.setWsSessionId(loginResponse.getWsSessionId());
+
+                    GetSubscriptionResponse getSubscriptionResponse = subscriptionBasicWebApi.getSubscription(getSubscriptionRequest);
+
+                    LOGGER.info(orderLogisticOrderChanges);
+                    LOGGER.info(getSubscriptionResponse);
+
+                } else if (orderSubTypeEnum == OrderSubTypeEnum.STATUS_CHANGE) {
+
+                    OrderStatusChange orderStatusChange = Serialization.deserializeNotificationInfo(notification.getInfo(),
+                            new TypeReference<OrderStatusChange>() {
+                            });
+
+                    GetSubscriptionRequest getSubscriptionRequest = new GetSubscriptionRequest();
+
+                    getSubscriptionRequest.setSubscriptionID(orderStatusChange.getSubscriptionID());
+                    getSubscriptionRequest.setWsSessionId(loginResponse.getWsSessionId());
+
+                    GetSubscriptionResponse getSubscriptionResponse = subscriptionBasicWebApi.getSubscription(getSubscriptionRequest);
+
+                    LOGGER.info(orderStatusChange);
+                    LOGGER.info(getSubscriptionResponse);
+
+                } else {
+                    throw new RuleBusinessException(ERROR_SUB_TYPE_CODE_NO_VALIDO);
+                }
+            } else if (notification.getType() == NotificationTypeEnum.PORTABILITY) {
+                PortabilitySubTypeEnum portabilitySubTypeEnum = PortabilitySubTypeEnum.fromValue(notification.getSubTypeCode());
+
+                if (portabilitySubTypeEnum == PortabilitySubTypeEnum.CANCELLED) {
+                    PortabilityCancelled portabilityCancelled = Serialization.deserializeNotificationInfo(notification.getInfo(),
+                            new TypeReference<PortabilityCancelled>() {
+                            });
+
+                    System.out.print(portabilityCancelled);
+                } else if (portabilitySubTypeEnum == PortabilitySubTypeEnum.PORT_IN) {
+                    PortabilityPortIn portabilityPortIn = Serialization.deserializeNotificationInfo(notification.getInfo(),
+                            new TypeReference<PortabilityPortIn>() {
+                            });
+
+                    System.out.print(portabilityPortIn);
+                } else if (portabilitySubTypeEnum == PortabilitySubTypeEnum.PORT_OUT) {
+                    PortabilityPortOut portabilityPortOut = Serialization.deserializeNotificationInfo(notification.getInfo(),
+                            new TypeReference<PortabilityPortOut>() {
+                            });
+
+                    System.out.print(portabilityPortOut);
+                } else {
+                    throw new RuleBusinessException(ERROR_SUB_TYPE_CODE_NO_VALIDO);
+                }
+            } else if (notification.getType() == NotificationTypeEnum.SUBSCRIPTION) {
+                SubscriptionSubTypeEnum subscriptionSubTypeEnum = SubscriptionSubTypeEnum.fromValue(notification.getSubTypeCode());
+
+                if (subscriptionSubTypeEnum == SubscriptionSubTypeEnum.STATUS) {
+                    SubscriptionStatus subscriptionStatus = Serialization.deserializeNotificationInfo(notification.getInfo(),
+                            new TypeReference<SubscriptionStatus>() {
+                            });
+
+                    GetSubscriptionRequest getSubscriptionRequest = new GetSubscriptionRequest();
+
+                    getSubscriptionRequest.setSubscriptionID(subscriptionStatus.getSid());
+                    getSubscriptionRequest.setWsSessionId(loginResponse.getWsSessionId());
+
+                    GetSubscriptionResponse getSubscriptionResponse = subscriptionBasicWebApi.getSubscription(getSubscriptionRequest);
+
+                    LOGGER.info(subscriptionStatus);
+                    LOGGER.info(getSubscriptionResponse);
+
+                } else {
+                    throw new RuleBusinessException(ERROR_SUB_TYPE_CODE_NO_VALIDO);
+                }
+            } else {
+                throw new RuleBusinessException("Type no válido");
+            }
         } catch (Exception ex) {
-            System.out.println(ex.getMessage());
             LOGGER.error(ex.getMessage(), ex);
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
         }
