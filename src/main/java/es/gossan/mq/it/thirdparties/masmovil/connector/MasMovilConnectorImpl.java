@@ -195,7 +195,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
         Optional<String> customerId = getCustomerId(customer);
 
         if (!customerId.isPresent()) {
-            throw new DataErrorException(ERROR_NO_SE_HA_PODIDO_OBTENER_EL_IDENTIFICADOR_DEL_CLIENTE_EN_MASMOVIL);
+            return false;
         }
 
         activoApi.getApiClient().setApiKey(authenticationService.login());
