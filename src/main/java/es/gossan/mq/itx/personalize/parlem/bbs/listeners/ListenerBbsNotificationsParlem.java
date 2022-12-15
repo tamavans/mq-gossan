@@ -11,6 +11,8 @@ import com.fasterxml.jackson.core.type.TypeReference;
 
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.it.masmovil.externalclient.client.api.SubscriptionBasicWebApi;
+import es.gossan.it.masmovil.externalclient.client.model.GetItemOrderRequest;
+import es.gossan.it.masmovil.externalclient.client.model.GetItemOrderResponse;
 import es.gossan.it.masmovil.externalclient.client.model.GetSubscriptionRequest;
 import es.gossan.it.masmovil.externalclient.client.model.GetSubscriptionResponse;
 import es.gossan.it.masmovil.externalclient.client.model.LoginResponse;
@@ -75,8 +77,16 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
                     GetSubscriptionResponse getSubscriptionResponse = subscriptionBasicWebApi.getSubscription(getSubscriptionRequest);
 
+                    GetItemOrderRequest getItemOrderRequest = new GetItemOrderRequest();
+
+                    getItemOrderRequest.setOrderTicket(orderLogisticCancellationError.getOrderId());
+                    getItemOrderRequest.setWsSessionId(loginResponse.getWsSessionId());
+
+                    GetItemOrderResponse getItemOrderResponse = subscriptionBasicWebApi.getItemOrder(getItemOrderRequest);
+
                     LOGGER.info(orderLogisticCancellationError);
                     LOGGER.info(getSubscriptionResponse);
+                    LOGGER.info(getItemOrderResponse);
 
                 } else if (orderSubTypeEnum == OrderSubTypeEnum.LOGISTIC_ORDER_CHANGES) {
 
@@ -91,8 +101,16 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
                     GetSubscriptionResponse getSubscriptionResponse = subscriptionBasicWebApi.getSubscription(getSubscriptionRequest);
 
+                    GetItemOrderRequest getItemOrderRequest = new GetItemOrderRequest();
+
+                    getItemOrderRequest.setOrderTicket(orderLogisticOrderChanges.getOrderId());
+                    getItemOrderRequest.setWsSessionId(loginResponse.getWsSessionId());
+
+                    GetItemOrderResponse getItemOrderResponse = subscriptionBasicWebApi.getItemOrder(getItemOrderRequest);
+
                     LOGGER.info(orderLogisticOrderChanges);
                     LOGGER.info(getSubscriptionResponse);
+                    LOGGER.info(getItemOrderResponse);
 
                 } else if (orderSubTypeEnum == OrderSubTypeEnum.STATUS_CHANGE) {
 
@@ -107,8 +125,16 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
                     GetSubscriptionResponse getSubscriptionResponse = subscriptionBasicWebApi.getSubscription(getSubscriptionRequest);
 
+                    GetItemOrderRequest getItemOrderRequest = new GetItemOrderRequest();
+
+                    getItemOrderRequest.setOrderTicket(orderStatusChange.getOrderId());
+                    getItemOrderRequest.setWsSessionId(loginResponse.getWsSessionId());
+
+                    GetItemOrderResponse getItemOrderResponse = subscriptionBasicWebApi.getItemOrder(getItemOrderRequest);
+
                     LOGGER.info(orderStatusChange);
                     LOGGER.info(getSubscriptionResponse);
+                    LOGGER.info(getItemOrderResponse);
 
                 } else {
                     throw new RuleBusinessException(ERROR_SUB_TYPE_CODE_NO_VALIDO);
@@ -121,19 +147,19 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                             new TypeReference<PortabilityCancelled>() {
                             });
 
-                    System.out.print(portabilityCancelled);
+                    LOGGER.info(portabilityCancelled);
                 } else if (portabilitySubTypeEnum == PortabilitySubTypeEnum.PORT_IN) {
                     PortabilityPortIn portabilityPortIn = Serialization.deserializeNotificationInfo(notification.getInfo(),
                             new TypeReference<PortabilityPortIn>() {
                             });
 
-                    System.out.print(portabilityPortIn);
+                    LOGGER.info(portabilityPortIn);
                 } else if (portabilitySubTypeEnum == PortabilitySubTypeEnum.PORT_OUT) {
                     PortabilityPortOut portabilityPortOut = Serialization.deserializeNotificationInfo(notification.getInfo(),
                             new TypeReference<PortabilityPortOut>() {
                             });
 
-                    System.out.print(portabilityPortOut);
+                    LOGGER.info(portabilityPortOut);
                 } else {
                     throw new RuleBusinessException(ERROR_SUB_TYPE_CODE_NO_VALIDO);
                 }
