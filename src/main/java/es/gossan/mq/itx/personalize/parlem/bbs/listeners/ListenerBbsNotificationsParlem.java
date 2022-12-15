@@ -10,9 +10,12 @@ import org.springframework.stereotype.Component;
 import com.fasterxml.jackson.core.type.TypeReference;
 
 import es.gossan.common.dto.mq.MessageMQDTO;
+import es.gossan.it.masmovil.externalclient.client.api.SubscriberEsApi;
 import es.gossan.it.masmovil.externalclient.client.api.SubscriptionBasicWebApi;
 import es.gossan.it.masmovil.externalclient.client.model.GetItemOrderRequest;
 import es.gossan.it.masmovil.externalclient.client.model.GetItemOrderResponse;
+import es.gossan.it.masmovil.externalclient.client.model.GetSubscriberRequest;
+import es.gossan.it.masmovil.externalclient.client.model.GetSubscriberResponse;
 import es.gossan.it.masmovil.externalclient.client.model.GetSubscriptionRequest;
 import es.gossan.it.masmovil.externalclient.client.model.GetSubscriptionResponse;
 import es.gossan.it.masmovil.externalclient.client.model.LoginResponse;
@@ -57,6 +60,8 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
             SubscriptionBasicWebApi subscriptionBasicWebApi = new SubscriptionBasicWebApi(masmovilExternalClientAuthenticationConnector.getUrl());
 
+            SubscriberEsApi subscriberEsApi = new SubscriberEsApi(masmovilExternalClientAuthenticationConnector.getUrl());
+
             Notification notification = Serialization.deserializeNotification(message.getMessage());
 
             LOGGER.info(notification);
@@ -84,10 +89,17 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
                     GetItemOrderResponse getItemOrderResponse = subscriptionBasicWebApi.getItemOrder(getItemOrderRequest);
 
+                    GetSubscriberRequest getSubscriberRequest = new GetSubscriberRequest();
+
+                    getSubscriberRequest.setIdSubscriber(getSubscriptionResponse.getSubscription().getIdSubscriber());
+                    getSubscriberRequest.setWsSessionId(loginResponse.getWsSessionId());
+
+                    GetSubscriberResponse getSubscriberResponse = subscriberEsApi.getSubscriber(getSubscriberRequest);
+
                     LOGGER.info(orderLogisticCancellationError);
                     LOGGER.info(getSubscriptionResponse);
                     LOGGER.info(getItemOrderResponse);
-
+                    LOGGER.info(getSubscriberResponse);
                 } else if (orderSubTypeEnum == OrderSubTypeEnum.LOGISTIC_ORDER_CHANGES) {
 
                     OrderLogisticOrderChanges orderLogisticOrderChanges = Serialization.deserializeNotificationInfo(notification.getInfo(),
@@ -108,9 +120,17 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
                     GetItemOrderResponse getItemOrderResponse = subscriptionBasicWebApi.getItemOrder(getItemOrderRequest);
 
+                    GetSubscriberRequest getSubscriberRequest = new GetSubscriberRequest();
+
+                    getSubscriberRequest.setIdSubscriber(getSubscriptionResponse.getSubscription().getIdSubscriber());
+                    getSubscriberRequest.setWsSessionId(loginResponse.getWsSessionId());
+
+                    GetSubscriberResponse getSubscriberResponse = subscriberEsApi.getSubscriber(getSubscriberRequest);
+
                     LOGGER.info(orderLogisticOrderChanges);
                     LOGGER.info(getSubscriptionResponse);
                     LOGGER.info(getItemOrderResponse);
+                    LOGGER.info(getSubscriberResponse);
 
                 } else if (orderSubTypeEnum == OrderSubTypeEnum.STATUS_CHANGE) {
 
@@ -132,10 +152,17 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
                     GetItemOrderResponse getItemOrderResponse = subscriptionBasicWebApi.getItemOrder(getItemOrderRequest);
 
+                    GetSubscriberRequest getSubscriberRequest = new GetSubscriberRequest();
+
+                    getSubscriberRequest.setIdSubscriber(getSubscriptionResponse.getSubscription().getIdSubscriber());
+                    getSubscriberRequest.setWsSessionId(loginResponse.getWsSessionId());
+
+                    GetSubscriberResponse getSubscriberResponse = subscriberEsApi.getSubscriber(getSubscriberRequest);
+
                     LOGGER.info(orderStatusChange);
                     LOGGER.info(getSubscriptionResponse);
                     LOGGER.info(getItemOrderResponse);
-
+                    LOGGER.info(getSubscriberResponse);
                 } else {
                     throw new RuleBusinessException(ERROR_SUB_TYPE_CODE_NO_VALIDO);
                 }
@@ -180,7 +207,6 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
                     LOGGER.info(subscriptionStatus);
                     LOGGER.info(getSubscriptionResponse);
-
                 } else {
                     throw new RuleBusinessException(ERROR_SUB_TYPE_CODE_NO_VALIDO);
                 }
