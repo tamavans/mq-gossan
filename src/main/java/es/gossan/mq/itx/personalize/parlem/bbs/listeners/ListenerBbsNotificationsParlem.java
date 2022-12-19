@@ -1,5 +1,7 @@
 package es.gossan.mq.itx.personalize.parlem.bbs.listeners;
 
+import java.util.Calendar;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +12,7 @@ import org.springframework.stereotype.Component;
 import com.fasterxml.jackson.core.type.TypeReference;
 
 import es.gossan.common.dto.mq.MessageMQDTO;
+import es.gossan.it.masmovil.externalclient.client.ApiException;
 import es.gossan.it.masmovil.externalclient.client.api.SubscriberEsApi;
 import es.gossan.it.masmovil.externalclient.client.api.SubscriptionBasicWebApi;
 import es.gossan.it.masmovil.externalclient.client.model.GetItemOrderRequest;
@@ -19,6 +22,8 @@ import es.gossan.it.masmovil.externalclient.client.model.GetSubscriberResponse;
 import es.gossan.it.masmovil.externalclient.client.model.GetSubscriptionRequest;
 import es.gossan.it.masmovil.externalclient.client.model.GetSubscriptionResponse;
 import es.gossan.it.masmovil.externalclient.client.model.LoginResponse;
+import es.gossan.it.masmovil.externalclient.client.model.SearchSubscriptionPkgiRequest;
+import es.gossan.it.masmovil.externalclient.client.model.SearchSubscriptionPkgiResponse;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.ActionListener;
@@ -47,7 +52,10 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
     private static final Logger LOGGER = LogManager.getLogger(ListenerBbsNotificationsParlem.class);
 
     @Autowired
-    MasmovilExternalClientAuthenticationConnector masmovilExternalClientAuthenticationConnector;
+    private MasmovilExternalClientAuthenticationConnector masmovilExternalClientAuthenticationConnector;
+
+    private SubscriptionBasicWebApi subscriptionBasicWebApi;
+    private SubscriberEsApi subscriberEsApi;
 
     @Override
     public ErrorMQDTO doAction(MessageMQDTO message) {
@@ -58,9 +66,8 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
             LOGGER.info(loginResponse);
 
-            SubscriptionBasicWebApi subscriptionBasicWebApi = new SubscriptionBasicWebApi(masmovilExternalClientAuthenticationConnector.getUrl());
-
-            SubscriberEsApi subscriberEsApi = new SubscriberEsApi(masmovilExternalClientAuthenticationConnector.getUrl());
+            subscriptionBasicWebApi = new SubscriptionBasicWebApi(masmovilExternalClientAuthenticationConnector.getUrl());
+            subscriberEsApi = new SubscriberEsApi(masmovilExternalClientAuthenticationConnector.getUrl());
 
             Notification notification = Serialization.deserializeNotification(message.getMessage());
 
@@ -75,61 +82,43 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                             new TypeReference<OrderLogisticCancellationError>() {
                             });
 
-                    GetSubscriptionRequest getSubscriptionRequest = new GetSubscriptionRequest();
+                    GetItemOrderResponse getItemOrderResponse = getItemOrder(loginResponse.getWsSessionId(),
+                            orderLogisticCancellationError.getOrderId());
 
-                    getSubscriptionRequest.setSubscriptionID(orderLogisticCancellationError.getSubscriptionID());
-                    getSubscriptionRequest.setWsSessionId(loginResponse.getWsSessionId());
+                    GetSubscriptionResponse getSubscriptionResponse = getSubscription(loginResponse.getWsSessionId(),
+                            orderLogisticCancellationError.getSubscriptionID());
 
-                    GetSubscriptionResponse getSubscriptionResponse = subscriptionBasicWebApi.getSubscription(getSubscriptionRequest);
+                    SearchSubscriptionPkgiResponse searchSubscriptionPkgiResponse = searchSubscriptionPkgiResponse(loginResponse.getWsSessionId(),
+                            orderLogisticCancellationError.getSubscriptionID());
 
-                    GetItemOrderRequest getItemOrderRequest = new GetItemOrderRequest();
-
-                    getItemOrderRequest.setOrderTicket(orderLogisticCancellationError.getOrderId());
-                    getItemOrderRequest.setWsSessionId(loginResponse.getWsSessionId());
-
-                    GetItemOrderResponse getItemOrderResponse = subscriptionBasicWebApi.getItemOrder(getItemOrderRequest);
-
-                    GetSubscriberRequest getSubscriberRequest = new GetSubscriberRequest();
-
-                    getSubscriberRequest.setIdSubscriber(getSubscriptionResponse.getSubscription().getIdSubscriber());
-                    getSubscriberRequest.setWsSessionId(loginResponse.getWsSessionId());
-
-                    GetSubscriberResponse getSubscriberResponse = subscriberEsApi.getSubscriber(getSubscriberRequest);
+                    GetSubscriberResponse getSubscriberResponse = getSubscriber(loginResponse.getWsSessionId(),
+                            getSubscriptionResponse.getSubscription().getIdSubscriber());
 
                     LOGGER.info(orderLogisticCancellationError);
-                    LOGGER.info(getSubscriptionResponse);
                     LOGGER.info(getItemOrderResponse);
+                    LOGGER.info(searchSubscriptionPkgiResponse);
                     LOGGER.info(getSubscriberResponse);
+
                 } else if (orderSubTypeEnum == OrderSubTypeEnum.LOGISTIC_ORDER_CHANGES) {
 
                     OrderLogisticOrderChanges orderLogisticOrderChanges = Serialization.deserializeNotificationInfo(notification.getInfo(),
                             new TypeReference<OrderLogisticOrderChanges>() {
                             });
 
-                    GetSubscriptionRequest getSubscriptionRequest = new GetSubscriptionRequest();
+                    GetItemOrderResponse getItemOrderResponse = getItemOrder(loginResponse.getWsSessionId(), orderLogisticOrderChanges.getOrderId());
 
-                    getSubscriptionRequest.setSubscriptionID(orderLogisticOrderChanges.getSubscriptionID());
-                    getSubscriptionRequest.setWsSessionId(loginResponse.getWsSessionId());
+                    GetSubscriptionResponse getSubscriptionResponse = getSubscription(loginResponse.getWsSessionId(),
+                            orderLogisticOrderChanges.getSubscriptionID());
 
-                    GetSubscriptionResponse getSubscriptionResponse = subscriptionBasicWebApi.getSubscription(getSubscriptionRequest);
+                    SearchSubscriptionPkgiResponse searchSubscriptionPkgiResponse = searchSubscriptionPkgiResponse(loginResponse.getWsSessionId(),
+                            orderLogisticOrderChanges.getSubscriptionID());
 
-                    GetItemOrderRequest getItemOrderRequest = new GetItemOrderRequest();
-
-                    getItemOrderRequest.setOrderTicket(orderLogisticOrderChanges.getOrderId());
-                    getItemOrderRequest.setWsSessionId(loginResponse.getWsSessionId());
-
-                    GetItemOrderResponse getItemOrderResponse = subscriptionBasicWebApi.getItemOrder(getItemOrderRequest);
-
-                    GetSubscriberRequest getSubscriberRequest = new GetSubscriberRequest();
-
-                    getSubscriberRequest.setIdSubscriber(getSubscriptionResponse.getSubscription().getIdSubscriber());
-                    getSubscriberRequest.setWsSessionId(loginResponse.getWsSessionId());
-
-                    GetSubscriberResponse getSubscriberResponse = subscriberEsApi.getSubscriber(getSubscriberRequest);
+                    GetSubscriberResponse getSubscriberResponse = getSubscriber(loginResponse.getWsSessionId(),
+                            getSubscriptionResponse.getSubscription().getIdSubscriber());
 
                     LOGGER.info(orderLogisticOrderChanges);
-                    LOGGER.info(getSubscriptionResponse);
                     LOGGER.info(getItemOrderResponse);
+                    LOGGER.info(searchSubscriptionPkgiResponse);
                     LOGGER.info(getSubscriberResponse);
 
                 } else if (orderSubTypeEnum == OrderSubTypeEnum.STATUS_CHANGE) {
@@ -138,30 +127,20 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                             new TypeReference<OrderStatusChange>() {
                             });
 
-                    GetSubscriptionRequest getSubscriptionRequest = new GetSubscriptionRequest();
+                    GetItemOrderResponse getItemOrderResponse = getItemOrder(loginResponse.getWsSessionId(), orderStatusChange.getOrderId());
 
-                    getSubscriptionRequest.setSubscriptionID(orderStatusChange.getSubscriptionID());
-                    getSubscriptionRequest.setWsSessionId(loginResponse.getWsSessionId());
+                    GetSubscriptionResponse getSubscriptionResponse = getSubscription(loginResponse.getWsSessionId(),
+                            orderStatusChange.getSubscriptionID());
 
-                    GetSubscriptionResponse getSubscriptionResponse = subscriptionBasicWebApi.getSubscription(getSubscriptionRequest);
+                    SearchSubscriptionPkgiResponse searchSubscriptionPkgiResponse = searchSubscriptionPkgiResponse(loginResponse.getWsSessionId(),
+                            orderStatusChange.getSubscriptionID());
 
-                    GetItemOrderRequest getItemOrderRequest = new GetItemOrderRequest();
-
-                    getItemOrderRequest.setOrderTicket(orderStatusChange.getOrderId());
-                    getItemOrderRequest.setWsSessionId(loginResponse.getWsSessionId());
-
-                    GetItemOrderResponse getItemOrderResponse = subscriptionBasicWebApi.getItemOrder(getItemOrderRequest);
-
-                    GetSubscriberRequest getSubscriberRequest = new GetSubscriberRequest();
-
-                    getSubscriberRequest.setIdSubscriber(getSubscriptionResponse.getSubscription().getIdSubscriber());
-                    getSubscriberRequest.setWsSessionId(loginResponse.getWsSessionId());
-
-                    GetSubscriberResponse getSubscriberResponse = subscriberEsApi.getSubscriber(getSubscriberRequest);
+                    GetSubscriberResponse getSubscriberResponse = getSubscriber(loginResponse.getWsSessionId(),
+                            getSubscriptionResponse.getSubscription().getIdSubscriber());
 
                     LOGGER.info(orderStatusChange);
-                    LOGGER.info(getSubscriptionResponse);
                     LOGGER.info(getItemOrderResponse);
+                    LOGGER.info(searchSubscriptionPkgiResponse);
                     LOGGER.info(getSubscriberResponse);
                 } else {
                     throw new RuleBusinessException(ERROR_SUB_TYPE_CODE_NO_VALIDO);
@@ -198,15 +177,18 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                             new TypeReference<SubscriptionStatus>() {
                             });
 
-                    GetSubscriptionRequest getSubscriptionRequest = new GetSubscriptionRequest();
+                    GetSubscriptionResponse getSubscriptionResponse = getSubscription(loginResponse.getWsSessionId(), subscriptionStatus.getSid());
 
-                    getSubscriptionRequest.setSubscriptionID(subscriptionStatus.getSid());
-                    getSubscriptionRequest.setWsSessionId(loginResponse.getWsSessionId());
+                    SearchSubscriptionPkgiResponse searchSubscriptionPkgiResponse = searchSubscriptionPkgiResponse(loginResponse.getWsSessionId(),
+                            subscriptionStatus.getSid());
 
-                    GetSubscriptionResponse getSubscriptionResponse = subscriptionBasicWebApi.getSubscription(getSubscriptionRequest);
+                    GetSubscriberResponse getSubscriberResponse = getSubscriber(loginResponse.getWsSessionId(),
+                            getSubscriptionResponse.getSubscription().getIdSubscriber());
 
                     LOGGER.info(subscriptionStatus);
                     LOGGER.info(getSubscriptionResponse);
+                    LOGGER.info(searchSubscriptionPkgiResponse);
+                    LOGGER.info(getSubscriberResponse);
                 } else {
                     throw new RuleBusinessException(ERROR_SUB_TYPE_CODE_NO_VALIDO);
                 }
@@ -219,5 +201,53 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
         }
 
         return error;
+    }
+
+    private SearchSubscriptionPkgiResponse searchSubscriptionPkgiResponse(String wsSessionId, String subscriptionID) throws ApiException {
+        SearchSubscriptionPkgiRequest searchSubscriptionPkgiRequest = new SearchSubscriptionPkgiRequest();
+
+        searchSubscriptionPkgiRequest.setSubscriptionID(subscriptionID);
+        searchSubscriptionPkgiRequest.setWsSessionId(wsSessionId);
+        searchSubscriptionPkgiRequest.setPage(1);
+        searchSubscriptionPkgiRequest.setEntriesPerPage(100);
+
+        Calendar calendar = Calendar.getInstance();
+        calendar.set(2000, 0, 1, 0, 0, 0);
+
+        searchSubscriptionPkgiRequest.setContractStartDate(calendar.getTime());
+
+        calendar = Calendar.getInstance();
+        calendar.set(4000, 0, 1, 0, 0, 0);
+
+        searchSubscriptionPkgiRequest.setContractEndDate(calendar.getTime());
+
+        return subscriptionBasicWebApi.searchSubscriptionPkgiResponseProcess(searchSubscriptionPkgiRequest);
+    }
+
+    private GetSubscriberResponse getSubscriber(String wsSessionId, String idSubscriber) throws ApiException {
+        GetSubscriberRequest getSubscriberRequest = new GetSubscriberRequest();
+
+        getSubscriberRequest.setIdSubscriber(idSubscriber);
+        getSubscriberRequest.setWsSessionId(wsSessionId);
+
+        return subscriberEsApi.getSubscriber(getSubscriberRequest);
+    }
+
+    private GetSubscriptionResponse getSubscription(String wsSessionId, String subscriptionID) throws ApiException {
+        GetSubscriptionRequest getSubscriptionRequest = new GetSubscriptionRequest();
+
+        getSubscriptionRequest.setSubscriptionID(subscriptionID);
+        getSubscriptionRequest.setWsSessionId(wsSessionId);
+
+        return subscriptionBasicWebApi.getSubscription(getSubscriptionRequest);
+    }
+
+    private GetItemOrderResponse getItemOrder(String wsSessionId, Long orderTicket) throws ApiException {
+        GetItemOrderRequest getItemOrderRequest = new GetItemOrderRequest();
+
+        getItemOrderRequest.setOrderTicket(orderTicket);
+        getItemOrderRequest.setWsSessionId(wsSessionId);
+
+        return subscriptionBasicWebApi.getItemOrder(getItemOrderRequest);
     }
 }

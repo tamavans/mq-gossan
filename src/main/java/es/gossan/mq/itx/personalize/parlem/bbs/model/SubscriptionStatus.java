@@ -3,6 +3,13 @@ package es.gossan.mq.itx.personalize.parlem.bbs.model;
 import java.util.Date;
 import java.util.Objects;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+
+import es.gossan.mq.itx.personalize.parlem.bbs.databind.CustomJsonDateDeserializer;
+import es.gossan.mq.itx.personalize.parlem.bbs.databind.CustomJsonDateSerializer;
+
 public class SubscriptionStatus {
     /**
      * Brand ID.
@@ -11,6 +18,7 @@ public class SubscriptionStatus {
     /**
      * Subscription Identifier Example: SID1652187_TS1553788468548_4
      */
+    @JsonAlias({ "SID" })
     private String sid;
     /**
      * Subscription external identifier
@@ -19,6 +27,8 @@ public class SubscriptionStatus {
     /**
      * Change date.
      */
+    @JsonSerialize(using = CustomJsonDateSerializer.class)
+    @JsonDeserialize(using = CustomJsonDateDeserializer.class)
     private Date changeDate;
     /**
      * Change status origin (0 from BSS, 1 from network)
