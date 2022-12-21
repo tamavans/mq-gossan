@@ -12,6 +12,8 @@ public class OrderStatusChangeDistributionStatusEnumSerializer extends JsonSeria
 
     @Override
     public void serialize(OrderStatusChangeDistributionStatusEnum value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
-        gen.writeString(String.valueOf(value.getValue()));
+        if (value != null) {
+            gen.writeString(String.valueOf(value.getValue()));
+        }
     }
 }

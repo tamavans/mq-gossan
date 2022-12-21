@@ -1,9 +1,13 @@
 package es.gossan.mq.itx.personalize.parlem.bbs.listeners;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
@@ -21,8 +25,11 @@ import es.gossan.common.dto.app.bi.facturacion.ConceptosBIDTO;
 import es.gossan.common.dto.app.bi.facturacion.PeriodosBIDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
+import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
+import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.app.mk.comercial.ServiciosMKDTO;
 import es.gossan.common.dto.app.pr.ServicioMasmovilExternalClientPRDTO;
+import es.gossan.common.dto.mail.MailDTO;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.common.utils.UtilsEnum;
 import es.gossan.it.masmovil.externalclient.client.ApiException;
@@ -42,8 +49,10 @@ import es.gossan.it.masmovil.externalclient.client.model.SearchSubscriptionPkgiR
 import es.gossan.it.masmovil.externalclient.client.model.SearchSubscriptionPkgiResponse;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
+import es.gossan.mq.app.service.MessageMQService;
 import es.gossan.mq.core.ActionListener;
 import es.gossan.mq.core.exceptions.RuleBusinessException;
+import es.gossan.mq.it.comunication.MailService;
 import es.gossan.mq.it.data.bi.CargosBIService;
 import es.gossan.mq.it.data.bi.ClientesBIService;
 import es.gossan.mq.it.data.bi.PeriodosBIService;
@@ -53,6 +62,7 @@ import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.data.mk.ServiciosMKService;
 import es.gossan.mq.it.data.pr.ServicioMasmovilExternalClientPRService;
+import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.masmovil.external.client.connector.MasmovilExternalClientAuthenticationConnector;
 import es.gossan.mq.itx.personalize.parlem.bbs.databind.Serialization;
 import es.gossan.mq.itx.personalize.parlem.bbs.model.Notification;
@@ -72,7 +82,11 @@ import es.gossan.mq.itx.personalize.parlem.bbs.model.SubscriptionSubTypeEnum;
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 public class ListenerBbsNotificationsParlem implements ActionListener {
 
+    private static final int MAX_COD_EXECUTION = 10;
+    private static final int MAX_MINUTES_EXECUTION = 60 * 24 * 7; // 7 Días
     private static final String ERROR_SUB_TYPE_CODE_NO_VALIDO = "SubTypeCode no válido";
+    private static final String MAIL_VALUE_MENSAJE_ID = "Mensaje id: ";
+    private static final String MAIL_VALUE_ERROR = "Error: ";
 
     private static final Logger LOGGER = LogManager.getLogger(ListenerBbsNotificationsParlem.class);
 
@@ -92,6 +106,12 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
     private PeriodosBIService periodosBIService;
     @Autowired
     private ClientesBIService clientesBIService;
+    @Autowired
+    protected GSParamService gsParamService;
+    @Autowired
+    protected MailService mailService;
+    @Autowired
+    private MessageMQService messageMQService;
 
     private SubscriptionBasicWebApi subscriptionBasicWebApi;
     private SubscriberEsApi subscriberEsApi;
@@ -103,7 +123,8 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
         try {
             LoginResponse loginResponse = masmovilExternalClientAuthenticationConnector.login();
 
-            LOGGER.info(loginResponse);
+            if (LOGGER.isInfoEnabled())
+                LOGGER.info(loginResponse);
 
             subscriptionBasicWebApi = new SubscriptionBasicWebApi(masmovilExternalClientAuthenticationConnector.getUrl());
             subscriberEsApi = new SubscriberEsApi(masmovilExternalClientAuthenticationConnector.getUrl());
@@ -142,19 +163,22 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                             new TypeReference<PortabilityCancelled>() {
                             });
 
-                    LOGGER.info(portabilityCancelled);
+                    if (LOGGER.isInfoEnabled())
+                        LOGGER.info(portabilityCancelled);
                 } else if (portabilitySubTypeEnum == PortabilitySubTypeEnum.PORT_IN) {
                     PortabilityPortIn portabilityPortIn = Serialization.deserializeNotificationInfo(notification.getInfo(),
                             new TypeReference<PortabilityPortIn>() {
                             });
 
-                    LOGGER.info(portabilityPortIn);
+                    if (LOGGER.isInfoEnabled())
+                        LOGGER.info(portabilityPortIn);
                 } else if (portabilitySubTypeEnum == PortabilitySubTypeEnum.PORT_OUT) {
                     PortabilityPortOut portabilityPortOut = Serialization.deserializeNotificationInfo(notification.getInfo(),
                             new TypeReference<PortabilityPortOut>() {
                             });
 
-                    LOGGER.info(portabilityPortOut);
+                    if (LOGGER.isInfoEnabled())
+                        LOGGER.info(portabilityPortOut);
                 } else {
                     throw new RuleBusinessException(ERROR_SUB_TYPE_CODE_NO_VALIDO);
                 }
@@ -175,8 +199,12 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                 throw new RuleBusinessException("Type no válido");
             }
         } catch (Exception ex) {
-            LOGGER.error(ex.getMessage(), ex);
+            if (LOGGER.isErrorEnabled())
+                LOGGER.error(ex.getMessage(), ex);
+
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
+
+            tratarError(message, ex);
         }
 
         return error;
@@ -235,6 +263,11 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
         GetSubscriptionResponse getSubscriptionResponse = getSubscription(wsSessionId, subscriptionID);
 
         if (StringUtils.isNoneBlank(getSubscriptionResponse.getSubscription().getMsisdn())) {
+
+            if (StringUtils.isBlank(getSubscriptionResponse.getSubscription().getExternalID())) {
+                throw new DataErrorException(String.format("La suscripción %s asociada a la línea %s no tiene asignado el identificador externo.",
+                        getSubscriptionResponse.getSubscription().getSubscriptionID(), getSubscriptionResponse.getSubscription().getMsisdn()));
+            }
 
             AbonadosCCDTO abonado = configurarAbonado(Long.parseLong(getSubscriptionResponse.getSubscription().getExternalID()));
 
@@ -639,6 +672,77 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                     abonadoServicio2.getFecHasta());
         } else {
             return false;
+        }
+    }
+
+    private static Date nextExecution(int codExecution) {
+        float incremento = (float) (MAX_MINUTES_EXECUTION / Math.pow(MAX_COD_EXECUTION, 2));
+
+        Calendar calendar = Calendar.getInstance();
+        calendar.add(Calendar.MINUTE, (int) (Math.pow(codExecution, 2) * incremento));
+
+        return calendar.getTime();
+    }
+
+    private void enviarMail(int codExecution, long messageId, Exception e) {
+        try {
+            Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION);
+            if (email.isPresent() && !StringUtils.isBlank(email.get().getValor())) {
+
+                Map<String, Object> values = new HashMap<>();
+
+                values.put(MAIL_VALUE_MENSAJE_ID, messageId);
+
+                values.put(MAIL_VALUE_ERROR, e.getMessage());
+
+                Map<String, Object> params = new HashMap<>();
+                params.put("values", values);
+
+                if (codExecution == 1) {
+                    params.put("title", String.format("Error de provisión en %s. Seguiremos ejecutando el mensaje durante los próximos %d días.",
+                            this.getClass().getName(), MAX_MINUTES_EXECUTION / 60 / 24));
+                } else {
+                    params.put("title",
+                            String.format(
+                                    "Error de provisión en %s. Durante los últimos %d días no se ha corregido el problema, se finaliza la ejecución.",
+                                    this.getClass().getName(), MAX_MINUTES_EXECUTION / 60 / 24));
+                }
+
+                MailDTO mail = new MailDTO();
+                mail.setSubject("Error de provisión en " + this.getClass().getName());
+                mail.setMails(Arrays.asList(UtilsEnum.instance.tokenizer(email.get().getValor())));
+                mail.setTemplate("notificacion_generico.vm");
+                mail.setParamsTemplate(params);
+
+                mailService.send(mail);
+            }
+        } catch (Exception ex) {
+            LOGGER.error(ex.getMessage(), ex);
+        }
+    }
+
+    private void tratarError(MessageMQDTO message, Exception e) {
+        try {
+            Notification notification = Serialization.deserializeNotification(message.getMessage());
+
+            if (notification.getCodExecution() == 1 || notification.getCodExecution() == MAX_COD_EXECUTION) {
+                enviarMail(notification.getCodExecution(), message.getId(), e);
+            }
+
+            if (notification.getCodExecution() < MAX_COD_EXECUTION) {
+                MessageMQDTO messageCopia = UtilsEnum.instance.clone(message);
+
+                messageCopia.setId(null);
+                messageCopia.setDateEx(nextExecution(notification.getCodExecution()));
+
+                notification.setCodExecution(notification.getCodExecution() + 1);
+
+                messageCopia.setMessage(Serialization.serializeNotification(notification));
+
+                messageMQService.create(messageCopia);
+            }
+        } catch (Exception ex) {
+            LOGGER.error(ex.getMessage(), ex);
         }
     }
 }

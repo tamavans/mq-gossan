@@ -36,6 +36,10 @@ public class Notification {
      * Notification information. The format of each notifications type is described in the following points.
      */
     private String info;
+    /**
+     * Indica las veces que se ha ejecutado el mensaje
+     */
+    private Integer codExecution;
 
     public Date getDateTime() {
         return dateTime;
@@ -85,6 +89,14 @@ public class Notification {
         this.info = info;
     }
 
+    public Integer getCodExecution() {
+        return codExecution;
+    }
+
+    public void setCodExecution(Integer codExecution) {
+        this.codExecution = codExecution;
+    }
+
     @Override
     public boolean equals(java.lang.Object o) {
         if (this == o) {
@@ -99,12 +111,13 @@ public class Notification {
                 && Objects.equals(this.sequence, selfObject.sequence) //
                 && Objects.equals(this.type, selfObject.type) //
                 && Objects.equals(this.subTypeCode, selfObject.subTypeCode) //
-                && Objects.equals(this.info, selfObject.info);
+                && Objects.equals(this.info, selfObject.info) //
+                && Objects.equals(this.codExecution, selfObject.codExecution);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(dateTime, version, sequence, type, subTypeCode, info);
+        return Objects.hash(dateTime, version, sequence, type, subTypeCode, info, codExecution);
     }
 
     @Override
@@ -117,6 +130,7 @@ public class Notification {
         sb.append("    type: ").append(toIndentedString(type)).append("\n");
         sb.append("    subTypeCodeo: ").append(toIndentedString(subTypeCode)).append("\n");
         sb.append("    info: ").append(toIndentedString(info)).append("\n");
+        sb.append("    codExecution: ").append(toIndentedString(codExecution)).append("\n");
         sb.append("}");
         return sb.toString();
     }
