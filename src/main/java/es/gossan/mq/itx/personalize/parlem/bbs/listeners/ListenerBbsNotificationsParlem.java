@@ -110,87 +110,27 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
             Notification notification = Serialization.deserializeNotification(message.getMessage());
 
-            LOGGER.info(notification);
-
             if (notification.getType() == NotificationTypeEnum.ORDER) {
                 OrderSubTypeEnum orderSubTypeEnum = OrderSubTypeEnum.fromValue(notification.getSubTypeCode());
 
                 if (orderSubTypeEnum == OrderSubTypeEnum.LOGISTIC_CANCELLATION_ERROR) {
-
                     OrderLogisticCancellationError orderLogisticCancellationError = Serialization.deserializeNotificationInfo(notification.getInfo(),
                             new TypeReference<OrderLogisticCancellationError>() {
                             });
 
-                    GetItemOrderResponse getItemOrderResponse = getItemOrder(loginResponse.getWsSessionId(),
-                            orderLogisticCancellationError.getOrderId());
-
-                    GetSubscriptionResponse getSubscriptionResponse = getSubscription(loginResponse.getWsSessionId(),
-                            orderLogisticCancellationError.getSubscriptionID());
-
-                    SearchSubscriptionPkgiResponse searchSubscriptionPkgiResponse = searchSubscriptionPkgiResponse(loginResponse.getWsSessionId(),
-                            orderLogisticCancellationError.getSubscriptionID());
-
-                    GetSubscriberResponse getSubscriberResponse = getSubscriber(loginResponse.getWsSessionId(),
-                            getSubscriptionResponse.getSubscription().getIdSubscriber());
-
-                    LOGGER.info(orderLogisticCancellationError);
-                    LOGGER.info(getItemOrderResponse);
-                    LOGGER.info(getSubscriptionResponse);
-                    LOGGER.info(searchSubscriptionPkgiResponse);
-                    LOGGER.info(getSubscriberResponse);
-
                     sincronizarSuscripcionAbonado(loginResponse.getWsSessionId(), orderLogisticCancellationError.getSubscriptionID());
-
                 } else if (orderSubTypeEnum == OrderSubTypeEnum.LOGISTIC_ORDER_CHANGES) {
-
                     OrderLogisticOrderChanges orderLogisticOrderChanges = Serialization.deserializeNotificationInfo(notification.getInfo(),
                             new TypeReference<OrderLogisticOrderChanges>() {
                             });
 
-                    GetItemOrderResponse getItemOrderResponse = getItemOrder(loginResponse.getWsSessionId(), orderLogisticOrderChanges.getOrderId());
-
-                    GetSubscriptionResponse getSubscriptionResponse = getSubscription(loginResponse.getWsSessionId(),
-                            orderLogisticOrderChanges.getSubscriptionID());
-
-                    SearchSubscriptionPkgiResponse searchSubscriptionPkgiResponse = searchSubscriptionPkgiResponse(loginResponse.getWsSessionId(),
-                            orderLogisticOrderChanges.getSubscriptionID());
-
-                    GetSubscriberResponse getSubscriberResponse = getSubscriber(loginResponse.getWsSessionId(),
-                            getSubscriptionResponse.getSubscription().getIdSubscriber());
-
-                    LOGGER.info(orderLogisticOrderChanges);
-                    LOGGER.info(getItemOrderResponse);
-                    LOGGER.info(getSubscriptionResponse);
-                    LOGGER.info(searchSubscriptionPkgiResponse);
-                    LOGGER.info(getSubscriberResponse);
-
                     sincronizarSuscripcionAbonado(loginResponse.getWsSessionId(), orderLogisticOrderChanges.getSubscriptionID());
-
                 } else if (orderSubTypeEnum == OrderSubTypeEnum.STATUS_CHANGE) {
-
                     OrderStatusChange orderStatusChange = Serialization.deserializeNotificationInfo(notification.getInfo(),
                             new TypeReference<OrderStatusChange>() {
                             });
 
-                    GetItemOrderResponse getItemOrderResponse = getItemOrder(loginResponse.getWsSessionId(), orderStatusChange.getOrderId());
-
-                    GetSubscriptionResponse getSubscriptionResponse = getSubscription(loginResponse.getWsSessionId(),
-                            orderStatusChange.getSubscriptionID());
-
-                    SearchSubscriptionPkgiResponse searchSubscriptionPkgiResponse = searchSubscriptionPkgiResponse(loginResponse.getWsSessionId(),
-                            orderStatusChange.getSubscriptionID());
-
-                    GetSubscriberResponse getSubscriberResponse = getSubscriber(loginResponse.getWsSessionId(),
-                            getSubscriptionResponse.getSubscription().getIdSubscriber());
-
-                    LOGGER.info(orderStatusChange);
-                    LOGGER.info(getItemOrderResponse);
-                    LOGGER.info(getSubscriptionResponse);
-                    LOGGER.info(searchSubscriptionPkgiResponse);
-                    LOGGER.info(getSubscriberResponse);
-
                     sincronizarSuscripcionAbonado(loginResponse.getWsSessionId(), orderStatusChange.getSubscriptionID());
-
                 } else {
                     throw new RuleBusinessException(ERROR_SUB_TYPE_CODE_NO_VALIDO);
                 }
@@ -225,19 +165,6 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                     SubscriptionStatus subscriptionStatus = Serialization.deserializeNotificationInfo(notification.getInfo(),
                             new TypeReference<SubscriptionStatus>() {
                             });
-
-                    GetSubscriptionResponse getSubscriptionResponse = getSubscription(loginResponse.getWsSessionId(), subscriptionStatus.getSid());
-
-                    SearchSubscriptionPkgiResponse searchSubscriptionPkgiResponse = searchSubscriptionPkgiResponse(loginResponse.getWsSessionId(),
-                            subscriptionStatus.getSid());
-
-                    GetSubscriberResponse getSubscriberResponse = getSubscriber(loginResponse.getWsSessionId(),
-                            getSubscriptionResponse.getSubscription().getIdSubscriber());
-
-                    LOGGER.info(subscriptionStatus);
-                    LOGGER.info(getSubscriptionResponse);
-                    LOGGER.info(searchSubscriptionPkgiResponse);
-                    LOGGER.info(getSubscriberResponse);
 
                     sincronizarSuscripcionAbonado(loginResponse.getWsSessionId(), subscriptionStatus.getSid());
 
@@ -489,7 +416,7 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
                     if (abonadoHistoricoPaqueteList.isEmpty()) {
                         throw new DataErrorException(
-                                String.format("El abonado no tiene asigando un paquete con servicios provisionables. Abonado: %s, Paquete OMV: %s",
+                                String.format("El abonado no tiene asigando un paquete con servicios provisionables. Abonado: %s y Paquete OMV: %s",
                                         abonado.getTxtTerminal(), itemPackageInstance.getPackageName()));
                     }
 
