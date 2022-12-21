@@ -1,7 +1,11 @@
 package es.gossan.mq.itx.personalize.parlem.bbs.listeners;
 
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Date;
+import java.util.List;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,7 +15,16 @@ import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 
+import es.gossan.common.dto.app.bi.facturacion.CargosBIDTO;
+import es.gossan.common.dto.app.bi.facturacion.ClientesBIDTO;
+import es.gossan.common.dto.app.bi.facturacion.ConceptosBIDTO;
+import es.gossan.common.dto.app.bi.facturacion.PeriodosBIDTO;
+import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
+import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
+import es.gossan.common.dto.app.mk.comercial.ServiciosMKDTO;
+import es.gossan.common.dto.app.pr.ServicioMasmovilExternalClientPRDTO;
 import es.gossan.common.dto.mq.MessageMQDTO;
+import es.gossan.common.utils.UtilsEnum;
 import es.gossan.it.masmovil.externalclient.client.ApiException;
 import es.gossan.it.masmovil.externalclient.client.api.SubscriberEsApi;
 import es.gossan.it.masmovil.externalclient.client.api.SubscriptionBasicWebApi;
@@ -21,13 +34,25 @@ import es.gossan.it.masmovil.externalclient.client.model.GetSubscriberRequest;
 import es.gossan.it.masmovil.externalclient.client.model.GetSubscriberResponse;
 import es.gossan.it.masmovil.externalclient.client.model.GetSubscriptionRequest;
 import es.gossan.it.masmovil.externalclient.client.model.GetSubscriptionResponse;
+import es.gossan.it.masmovil.externalclient.client.model.ItemPackageInstance;
+import es.gossan.it.masmovil.externalclient.client.model.ItemPackageInstanceAdvanced;
 import es.gossan.it.masmovil.externalclient.client.model.LoginResponse;
+import es.gossan.it.masmovil.externalclient.client.model.PackageTypeEnum;
 import es.gossan.it.masmovil.externalclient.client.model.SearchSubscriptionPkgiRequest;
 import es.gossan.it.masmovil.externalclient.client.model.SearchSubscriptionPkgiResponse;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.ActionListener;
 import es.gossan.mq.core.exceptions.RuleBusinessException;
+import es.gossan.mq.it.data.bi.CargosBIService;
+import es.gossan.mq.it.data.bi.ClientesBIService;
+import es.gossan.mq.it.data.bi.PeriodosBIService;
+import es.gossan.mq.it.data.cc.AbonadoServicioCCService;
+import es.gossan.mq.it.data.cc.AbonadosCCService;
+import es.gossan.mq.it.data.exception.DataErrorException;
+import es.gossan.mq.it.data.exception.DataRuleException;
+import es.gossan.mq.it.data.mk.ServiciosMKService;
+import es.gossan.mq.it.data.pr.ServicioMasmovilExternalClientPRService;
 import es.gossan.mq.it.thirdparties.masmovil.external.client.connector.MasmovilExternalClientAuthenticationConnector;
 import es.gossan.mq.itx.personalize.parlem.bbs.databind.Serialization;
 import es.gossan.mq.itx.personalize.parlem.bbs.model.Notification;
@@ -53,6 +78,20 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
     @Autowired
     private MasmovilExternalClientAuthenticationConnector masmovilExternalClientAuthenticationConnector;
+    @Autowired
+    private AbonadosCCService abonadosCCService;
+    @Autowired
+    private AbonadoServicioCCService abonadoServicioCCService;
+    @Autowired
+    private ServicioMasmovilExternalClientPRService servicioMasmovilExternalClientPRService;
+    @Autowired
+    private CargosBIService cargosBIService;
+    @Autowired
+    private ServiciosMKService serviciosMKService;
+    @Autowired
+    private PeriodosBIService periodosBIService;
+    @Autowired
+    private ClientesBIService clientesBIService;
 
     private SubscriptionBasicWebApi subscriptionBasicWebApi;
     private SubscriberEsApi subscriberEsApi;
@@ -96,8 +135,11 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
                     LOGGER.info(orderLogisticCancellationError);
                     LOGGER.info(getItemOrderResponse);
+                    LOGGER.info(getSubscriptionResponse);
                     LOGGER.info(searchSubscriptionPkgiResponse);
                     LOGGER.info(getSubscriberResponse);
+
+                    sincronizarSuscripcionAbonado(loginResponse.getWsSessionId(), orderLogisticCancellationError.getSubscriptionID());
 
                 } else if (orderSubTypeEnum == OrderSubTypeEnum.LOGISTIC_ORDER_CHANGES) {
 
@@ -118,8 +160,11 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
                     LOGGER.info(orderLogisticOrderChanges);
                     LOGGER.info(getItemOrderResponse);
+                    LOGGER.info(getSubscriptionResponse);
                     LOGGER.info(searchSubscriptionPkgiResponse);
                     LOGGER.info(getSubscriberResponse);
+
+                    sincronizarSuscripcionAbonado(loginResponse.getWsSessionId(), orderLogisticOrderChanges.getSubscriptionID());
 
                 } else if (orderSubTypeEnum == OrderSubTypeEnum.STATUS_CHANGE) {
 
@@ -140,8 +185,12 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
                     LOGGER.info(orderStatusChange);
                     LOGGER.info(getItemOrderResponse);
+                    LOGGER.info(getSubscriptionResponse);
                     LOGGER.info(searchSubscriptionPkgiResponse);
                     LOGGER.info(getSubscriberResponse);
+
+                    sincronizarSuscripcionAbonado(loginResponse.getWsSessionId(), orderStatusChange.getSubscriptionID());
+
                 } else {
                     throw new RuleBusinessException(ERROR_SUB_TYPE_CODE_NO_VALIDO);
                 }
@@ -189,6 +238,9 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                     LOGGER.info(getSubscriptionResponse);
                     LOGGER.info(searchSubscriptionPkgiResponse);
                     LOGGER.info(getSubscriberResponse);
+
+                    sincronizarSuscripcionAbonado(loginResponse.getWsSessionId(), subscriptionStatus.getSid());
+
                 } else {
                     throw new RuleBusinessException(ERROR_SUB_TYPE_CODE_NO_VALIDO);
                 }
@@ -249,5 +301,417 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
         getItemOrderRequest.setWsSessionId(wsSessionId);
 
         return subscriptionBasicWebApi.getItemOrder(getItemOrderRequest);
+    }
+
+    private void sincronizarSuscripcionAbonado(String wsSessionId, String subscriptionID) throws ApiException, DataRuleException, DataErrorException {
+
+        GetSubscriptionResponse getSubscriptionResponse = getSubscription(wsSessionId, subscriptionID);
+
+        if (StringUtils.isNoneBlank(getSubscriptionResponse.getSubscription().getMsisdn())) {
+
+            AbonadosCCDTO abonado = configurarAbonado(Long.parseLong(getSubscriptionResponse.getSubscription().getExternalID()));
+
+            SearchSubscriptionPkgiResponse searchSubscriptionPkgiResponse = searchSubscriptionPkgiResponse(wsSessionId, subscriptionID);
+
+            if (searchSubscriptionPkgiResponse != null) {
+
+                List<ServicioMasmovilExternalClientPRDTO> servicioMasmovilExternalClientList = searchServicioMasmovilExternalClient(abonado);
+
+                boolean requiereGuardarAbonado = sincronizarServiciosOpcionalesBorrados(abonado, searchSubscriptionPkgiResponse.getItemList());
+
+                requiereGuardarAbonado = requiereGuardarAbonado
+                        || sincronizarServiciosOpcionales(searchSubscriptionPkgiResponse.getItemList(), abonado, servicioMasmovilExternalClientList);
+
+                if (requiereGuardarAbonado) {
+                    validarSolapeAbonadoServicio(abonado);
+
+                    abonado.setPropagateMQ(false);
+
+                    abonadosCCService.modify(abonado);
+                }
+
+                sincronizarCargoExtra(searchSubscriptionPkgiResponse.getItemList(), abonado, servicioMasmovilExternalClientList);
+            }
+        }
+    }
+
+    private boolean sincronizarServiciosOpcionalesBorrados(AbonadosCCDTO abonado, List<ItemPackageInstanceAdvanced> itemPackageInstanceAdvancedList) {
+        abonado.setServiciosBorrados(new ArrayList<>());
+
+        for (AbonadoServicioCCDTO abonadoServicioLoop : abonado.getServicios()) {
+
+            if (StringUtils.isNoneBlank(abonadoServicioLoop.getExtraData())) {
+                boolean existe = false;
+
+                for (ItemPackageInstanceAdvanced itemPackageInstanceAdvancedLoop : itemPackageInstanceAdvancedList) {
+                    if (itemPackageInstanceAdvancedLoop.getItemPackageInstance().getPackageInstanceID().equals(abonadoServicioLoop.getExtraData())) {
+                        existe = true;
+                        break;
+                    }
+                }
+
+                if (!existe) {
+                    abonado.getServiciosBorrados().add(abonadoServicioLoop);
+                }
+            }
+        }
+
+        for (AbonadoServicioCCDTO abonadoServicioLoop : abonado.getServiciosBorrados()) {
+            abonado.getServicios().remove(abonadoServicioLoop);
+        }
+
+        return !abonado.getServiciosBorrados().isEmpty();
+    }
+
+    private AbonadosCCDTO configurarAbonado(long codAbonado) throws DataRuleException, DataErrorException {
+        AbonadosCCDTO abonado = abonadosCCService.findById(new AbonadosCCDTO(codAbonado));
+
+        abonado.setServicios(new ArrayList<>(abonadoServicioCCService.todos(abonado)));
+
+        return abonado;
+    }
+
+    private List<Long> searchCodPaqueteAbonado(long codAbonado) throws DataRuleException, DataErrorException {
+        List<Long> codPaqueteAbonadoList = new ArrayList<>();
+
+        List<AbonadosCCDTO> abonadoHistorico = abonadosCCService.obtenerHistoricoAbonado(new AbonadosCCDTO(codAbonado));
+
+        if (abonadoHistorico != null) {
+            for (AbonadosCCDTO abonadoLoop : abonadoHistorico) {
+                if (abonadoLoop.getPaquete() != null && abonadoLoop.getPaquete().getId() != null
+                        && !codPaqueteAbonadoList.contains(abonadoLoop.getPaquete().getId())) {
+                    codPaqueteAbonadoList.add(abonadoLoop.getPaquete().getId());
+                }
+            }
+        }
+
+        return codPaqueteAbonadoList;
+    }
+
+    private List<ServicioMasmovilExternalClientPRDTO> searchServicioMasmovilExternalClient(AbonadosCCDTO abonado)
+            throws DataRuleException, DataErrorException {
+
+        List<Long> codPaqueteAbonadoList = searchCodPaqueteAbonado(abonado.getId());
+
+        if (codPaqueteAbonadoList.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        List<ServicioMasmovilExternalClientPRDTO> servicioMasmovilExternalClientList = servicioMasmovilExternalClientPRService.findAll();
+
+        if (servicioMasmovilExternalClientList == null) {
+            return new ArrayList<>();
+        }
+
+        List<ServicioMasmovilExternalClientPRDTO> servicioMasmovilExternalClientListRemove = new ArrayList<>();
+
+        for (ServicioMasmovilExternalClientPRDTO servicioMasmovilExternalClientLoop : servicioMasmovilExternalClientList) {
+            if (!codPaqueteAbonadoList.contains(servicioMasmovilExternalClientLoop.getCodPaquete())) {
+                servicioMasmovilExternalClientListRemove.add(servicioMasmovilExternalClientLoop);
+            }
+        }
+
+        for (ServicioMasmovilExternalClientPRDTO servicioMasmovilExternalClientLoop : servicioMasmovilExternalClientListRemove) {
+            servicioMasmovilExternalClientList.remove(servicioMasmovilExternalClientLoop);
+        }
+
+        if (servicioMasmovilExternalClientList.isEmpty()) {
+            throw new DataErrorException(String.format("No existen servicios provisionables. Abonado: %s", abonado.getTxtTerminal()));
+        }
+
+        return servicioMasmovilExternalClientList;
+    }
+
+    private ConceptosBIDTO packageIDToConcepto(String packageID, List<ServicioMasmovilExternalClientPRDTO> servicioMasmovilExternalClientAllList)
+            throws DataRuleException, DataErrorException {
+        ServicioMasmovilExternalClientPRDTO servicioMasmovilExternalClient = null;
+
+        for (ServicioMasmovilExternalClientPRDTO servicioMasmovilExternalClientLoop : servicioMasmovilExternalClientAllList) {
+            if (servicioMasmovilExternalClientLoop.getPackageId().equals(packageID)) {
+                servicioMasmovilExternalClient = servicioMasmovilExternalClientLoop;
+                break;
+            }
+        }
+
+        if (servicioMasmovilExternalClient != null) {
+            ServiciosMKDTO servicio = serviciosMKService.findById(new ServiciosMKDTO(servicioMasmovilExternalClient.getCodServicio()));
+            return servicio.getConceptoCargo();
+        } else {
+            return null;
+        }
+    }
+
+    private boolean sincronizarServiciosOpcionales(List<ItemPackageInstanceAdvanced> itemPackageInstanceAdvancedList, AbonadosCCDTO abonado,
+            List<ServicioMasmovilExternalClientPRDTO> servicioMasmovilExternalClientAllList) throws DataErrorException, DataRuleException {
+        boolean requiereGuardar = false;
+
+        for (ItemPackageInstanceAdvanced itemPackageInstanceAdvancedLoop : itemPackageInstanceAdvancedList) {
+
+            ItemPackageInstance itemPackageInstance = itemPackageInstanceAdvancedLoop.getItemPackageInstance();
+
+            if (itemPackageInstance.getPackageType() == PackageTypeEnum.SUBSCRIPTION_INITIAL) {
+
+                AbonadoServicioCCDTO abonadoServicio = null;
+
+                // Busco ItemPackageInstance en los servicios del abonado
+                for (AbonadoServicioCCDTO abonadoServicioLoop : abonado.getServicios()) {
+                    if (abonadoServicioLoop.getExtraData().equals(itemPackageInstance.getPackageInstanceID())) {
+                        abonadoServicio = abonadoServicioLoop;
+                        break;
+                    }
+                }
+
+                // Busco el paquete OMV entre los servicios provisionables
+                ServicioMasmovilExternalClientPRDTO servicioMasmovilExternalClient = null;
+
+                for (ServicioMasmovilExternalClientPRDTO servicioMasmovilExternalClientLoop : servicioMasmovilExternalClientAllList) {
+                    if (servicioMasmovilExternalClientLoop.getPackageId().equals(itemPackageInstance.getPackageID())) {
+                        servicioMasmovilExternalClient = servicioMasmovilExternalClientLoop;
+                        break;
+                    }
+                }
+
+                if (servicioMasmovilExternalClient == null) {
+                    if (LOGGER.isInfoEnabled())
+                        LOGGER.info(String.format("No existen servicios provisionables. Abonado: %s y Paquete OMV: %s", abonado.getTxtTerminal(),
+                                itemPackageInstance.getPackageID()));
+                } else {
+                    // Busco entre los paquetes configurados en el abonado el paquete que contiene el servicios a provisionar
+                    List<AbonadosCCDTO> abonadoHistoricoList = abonadosCCService.obtenerHistoricoAbonado(abonado);
+
+                    List<AbonadosCCDTO> abonadoHistoricoPaqueteList = new ArrayList<>();
+
+                    for (AbonadosCCDTO abonadoHistoricoLoop : abonadoHistoricoList) {
+                        if (abonadoHistoricoLoop.getPaquete().getId().equals(servicioMasmovilExternalClient.getCodPaquete())) {
+                            abonadoHistoricoPaqueteList.add(abonadoHistoricoLoop);
+                        }
+                    }
+
+                    if (abonadoHistoricoPaqueteList.isEmpty()) {
+                        throw new DataErrorException(
+                                String.format("El abonado no tiene asigando un paquete con servicios provisionables. Abonado: %s, Paquete OMV: %s",
+                                        abonado.getTxtTerminal(), itemPackageInstance.getPackageName()));
+                    }
+
+                    // Verifico que la fecha de vigencia de itemPackageInstance está dentro de la fecha de vigencia de algún histórico.
+                    boolean solape = false;
+
+                    for (AbonadosCCDTO abonadoHistoricoPaqueteLoop : abonadoHistoricoPaqueteList) {
+                        if (solapeRangoFechas(abonadoHistoricoPaqueteLoop.getFecDesde(), abonadoHistoricoPaqueteLoop.getFecHasta(),
+                                itemPackageInstance.getContractStartDate(), itemPackageInstance.getContractEndDate())) {
+                            solape = true;
+                            break;
+                        }
+                    }
+
+                    if (!solape) {
+                        throw new DataErrorException(String.format(
+                                "La fecha de vigencia del paquete OVM no coincide con la fecha de vigencia del paquete Gossan. Abonado: %s, Paquete OMV: %s",
+                                abonado.getTxtTerminal(), itemPackageInstance.getPackageName()));
+                    }
+
+                    // Si no encuentro el servicio relacionado hay que crearlo
+                    if (abonadoServicio == null) {
+                        abonadoServicio = new AbonadoServicioCCDTO();
+
+                        abonadoServicio.setAbonado(abonado);
+                        abonadoServicio.setServicio(new ServiciosMKDTO(servicioMasmovilExternalClient.getCodServicio()));
+                        abonadoServicio.setDescription(itemPackageInstance.getPackageName());
+                        abonadoServicio.setFecDesde(UtilsEnum.instance.limpiarFecha(itemPackageInstance.getContractStartDate()));
+                        abonadoServicio.setFecHasta(UtilsEnum.instance.limpiarFecha(itemPackageInstance.getContractEndDate()));
+                        abonadoServicio.setImpPrecio(itemPackageInstance.getPrice());
+                        abonadoServicio.setExtraData(itemPackageInstance.getPackageInstanceID());
+
+                        abonado.getServicios().add(abonadoServicio);
+
+                        requiereGuardar = true;
+                    } else {
+
+                        if (!abonadoServicio.getServicio().getId().equals(servicioMasmovilExternalClient.getCodServicio())) {
+                            abonadoServicio.setServicio(new ServiciosMKDTO(servicioMasmovilExternalClient.getCodServicio()));
+                            requiereGuardar = true;
+                        }
+
+                        if (StringUtils.equals(abonadoServicio.getDescription(), itemPackageInstance.getPackageName())) {
+                            abonadoServicio.setDescription(itemPackageInstance.getPackageName());
+                            requiereGuardar = true;
+                        }
+
+                        if (UtilsEnum.instance.compararFechas(abonadoServicio.getFecDesde(),
+                                UtilsEnum.instance.limpiarFecha(itemPackageInstance.getContractStartDate())) != 0) {
+                            abonadoServicio.setFecDesde(UtilsEnum.instance.limpiarFecha(itemPackageInstance.getContractStartDate()));
+                            requiereGuardar = true;
+                        }
+
+                        if (UtilsEnum.instance.compararFechas(abonadoServicio.getFecHasta(),
+                                UtilsEnum.instance.limpiarFecha(itemPackageInstance.getContractEndDate())) != 0) {
+                            abonadoServicio.setFecHasta(UtilsEnum.instance.limpiarFecha(itemPackageInstance.getContractEndDate()));
+                            requiereGuardar = true;
+                        }
+
+                        if (!abonadoServicio.getImpPrecio().equals(itemPackageInstance.getPrice())) {
+                            abonadoServicio.setImpPrecio(itemPackageInstance.getPrice());
+                            requiereGuardar = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        return requiereGuardar;
+    }
+
+    private void sincronizarCargoExtra(List<ItemPackageInstanceAdvanced> itemPackageInstanceAdvancedList, AbonadosCCDTO abonado,
+            List<ServicioMasmovilExternalClientPRDTO> servicioMasmovilExternalClientAllList) throws DataRuleException, DataErrorException {
+
+        for (ItemPackageInstanceAdvanced itemPackageInstanceAdvancedLoop : itemPackageInstanceAdvancedList) {
+
+            ItemPackageInstance itemPackageInstance = itemPackageInstanceAdvancedLoop.getItemPackageInstance();
+
+            if (itemPackageInstance.getPackageType() == PackageTypeEnum.CHANGE_PACKAGE) {
+
+                ClientesBIDTO clienteBi = searchPeriodoCliente(abonado.getCiclo().getId(), itemPackageInstance.getContractStartDate(),
+                        abonado.getCliente().getId());
+
+                if (clienteBi.getIndFacturado() == 1) {
+                    throw new DataErrorException(String.format("Periodo ya facturado. Cliente: %d, Abonado: %s y ItemPackageInstance: %s",
+                            abonado.getCliente().getId(), abonado.getTxtTerminal(), itemPackageInstance.toString()));
+                }
+
+                ConceptosBIDTO concepto = packageIDToConcepto(itemPackageInstance.getPackageID(), servicioMasmovilExternalClientAllList);
+
+                if (concepto == null) {
+                    if (LOGGER.isInfoEnabled())
+                        LOGGER.info(String.format("Concepto no encontrado. ItemPackageInstance: %s", itemPackageInstance.toString()));
+                } else {
+
+                    CargosBIDTO cargo = new CargosBIDTO();
+
+                    cargo.setCodCliente(abonado.getCliente().getId());
+                    cargo.setCodAbonado(abonado.getId());
+                    cargo.setConcepto(concepto);
+                    cargo.setCodModulo(6l);
+                    cargo.setNumUnidades(1d);
+                    cargo.setImpCargo(itemPackageInstance.getPrice());
+                    cargo.setFecCargos(UtilsEnum.instance.limpiarFecha(itemPackageInstance.getContractStartDate()));
+                    cargo.setNumFactinterno(0l);
+                    cargo.setPeriodo(new PeriodosBIDTO(clienteBi.getCodPeriodo()));
+                    cargo.setIndFacturable(1);
+                    cargo.setIndDebe(1);
+
+                    if (!existsCargo(cargo)) {
+                        cargosBIService.create(cargo);
+                    }
+                }
+            }
+        }
+    }
+
+    private boolean existsCargo(CargosBIDTO cargo) throws DataRuleException, DataErrorException {
+        CargosBIDTO cargoFind = new CargosBIDTO();
+
+        cargoFind.setCodCliente(cargo.getCodCliente());
+        cargoFind.setCodAbonado(cargo.getCodAbonado());
+        cargoFind.setConcepto(cargo.getConcepto());
+        cargoFind.setPeriodo(cargo.getPeriodo());
+
+        List<CargosBIDTO> cargoList = cargosBIService.find(cargoFind);
+
+        if (cargoList != null && !cargoList.isEmpty()) {
+            for (CargosBIDTO cargoLoop : cargoList) {
+                if (cargoLoop.getImpCargo().equals(cargo.getImpCargo()) && cargoLoop.getFecCargos().compareTo(cargo.getFecCargos()) == 0) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private ClientesBIDTO searchPeriodoCliente(long codCliclo, Date fecha, long codCliente) throws DataRuleException, DataErrorException {
+        PeriodosBIDTO periodo = null;
+        List<PeriodosBIDTO> periodosList = periodosBIService.findAll();
+
+        if (periodosList != null) {
+            for (PeriodosBIDTO periodosLoop : periodosList) {
+                if (periodosLoop.getCodCiclo() == codCliclo && periodosLoop.getFecDesde().compareTo(fecha) <= 0
+                        && fecha.compareTo(periodosLoop.getFecHasta()) < 0) {
+                    periodo = periodosLoop;
+                    break;
+                }
+            }
+        }
+
+        if (periodo == null) {
+            throw new DataErrorException(String.format("No encontrado un periodo para ciclo: %d y fecha: %tY-m-d", codCliclo, fecha));
+        }
+
+        ClientesBIDTO cliente = new ClientesBIDTO();
+
+        cliente.setCodCliente(codCliente);
+        cliente.setCodPeriodo(periodo.getId());
+
+        List<ClientesBIDTO> clientesBiList = clientesBIService.find(cliente);
+
+        if (clientesBiList == null || clientesBiList.isEmpty()) {
+            throw new DataErrorException(
+                    String.format("No encontrado un periodo para el cliente: %d, ciclo: %d y fecha: %tY-m-d", codCliente, codCliclo, fecha));
+        }
+
+        if (clientesBiList.size() == 1) {
+            return clientesBiList.get(0);
+        } else {
+            throw new DataErrorException(
+                    String.format("Encontrado más del un periodo para el cliente: %d, ciclo: %d, fecha: %tY-m-d", codCliente, codCliclo, fecha));
+        }
+    }
+
+    private boolean solapeRangoFechas(Date fecDesde1, Date fecHasta1, Date fecDesde2, Date fecHasta2) {
+        Calendar calendar = Calendar.getInstance();
+        calendar.set(4000, 0, 1, 0, 0, 0);
+
+        if (fecHasta1 == null) {
+            fecHasta1 = calendar.getTime();
+        }
+
+        if (fecHasta2 == null) {
+            fecHasta2 = calendar.getTime();
+        }
+
+        return !(fecHasta2.compareTo(fecDesde1) <= 0 || fecDesde2.compareTo(fecHasta1) >= 0);
+    }
+
+    private void validarSolapeAbonadoServicio(AbonadosCCDTO abonado) throws DataErrorException {
+        StringBuilder error = new StringBuilder();
+
+        if (abonado.getServicios() != null) {
+            for (int vIndex1 = 0; vIndex1 < abonado.getServicios().size(); vIndex1++) {
+                for (int vIndex2 = vIndex1 + 1; vIndex2 < abonado.getServicios().size(); vIndex2++) {
+                    if (solapeAbonadoServicio(abonado.getServicios().get(vIndex1), abonado.getServicios().get(vIndex2))) {
+                        if (!error.toString().isEmpty()) {
+                            error.append(" ---- ");
+                        }
+                        error.append("El servicio " + abonado.getServicios().get(vIndex1).getTxtConcepto() + " ("
+                                + abonado.getServicios().get(vIndex1).getFecDesde() + "-" + abonado.getServicios().get(vIndex1).getFecHasta() + ")"
+                                + " se solapa con el servicio " + abonado.getServicios().get(vIndex2).getTxtConcepto() + " ("
+                                + abonado.getServicios().get(vIndex2).getFecDesde() + "-" + abonado.getServicios().get(vIndex2).getFecHasta() + ")");
+                    }
+                }
+            }
+        }
+
+        if (!error.toString().isEmpty()) {
+            throw new DataErrorException("No se puede asociar servicios al abonado " + abonado.getTxtTerminal() + " perteneciente al cliente "
+                    + abonado.getCliente().getId() + " ya que hay al menos dos servicios que se solapan: ---- " + error.toString());
+        }
+    }
+
+    private boolean solapeAbonadoServicio(AbonadoServicioCCDTO abonadoServicio1, AbonadoServicioCCDTO abonadoServicio2) {
+        if (abonadoServicio1.getServicio().getId().equals(abonadoServicio2.getServicio().getId())) {
+            return solapeRangoFechas(abonadoServicio1.getFecDesde(), abonadoServicio1.getFecHasta(), abonadoServicio2.getFecDesde(),
+                    abonadoServicio2.getFecHasta());
+        } else {
+            return false;
+        }
     }
 }
