@@ -216,4 +216,15 @@ class AbonadosCCServiceImpl extends AdapterBeGossanRestService<AbonadosCCDTO> im
             throw new DataErrorException(ex);
         }
     }
+
+    @Override
+    public void bajaAbonado(AbonadosCCDTO dto) throws DataRuleException, DataErrorException {
+        try {
+            String urlRequest = new StringBuilder(super.getUrlService()).append("/bajaAbonado").toString();
+
+            restTemplate.postForEntity(urlRequest, new HttpEntity<AbonadosCCDTO>(dto, httpHeaders()), Void.class);
+        } catch (Exception ex) {
+            throw new DataErrorException(ex);
+        }
+    }
 }
