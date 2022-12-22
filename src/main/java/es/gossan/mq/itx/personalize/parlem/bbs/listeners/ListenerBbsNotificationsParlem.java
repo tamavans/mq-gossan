@@ -3,6 +3,8 @@ package es.gossan.mq.itx.personalize.parlem.bbs.listeners;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -269,20 +271,33 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                         getSubscriptionResponse.getSubscription().getSubscriptionID(), getSubscriptionResponse.getSubscription().getMsisdn()));
             }
 
-            AbonadosCCDTO abonado = configurarAbonado(Long.parseLong(getSubscriptionResponse.getSubscription().getExternalID()));
-
             SearchSubscriptionPkgiResponse searchSubscriptionPkgiResponse = searchSubscriptionPkgiResponse(wsSessionId, subscriptionID);
 
             if (searchSubscriptionPkgiResponse != null) {
 
+                AbonadosCCDTO abonado = configurarAbonado(Long.parseLong(getSubscriptionResponse.getSubscription().getExternalID()));
+
+                /*
+                 * La fecha de operación la vamos a utilizar para ordenar los servicios detal manera que, no podruzcan error de solape al modificar
+                 * servicios que tienen más de un codsec
+                 */
+                inicializarFecOperacionServicios(abonado);
+
                 List<ServicioMasmovilExternalClientPRDTO> servicioMasmovilExternalClientList = searchServicioMasmovilExternalClient(abonado);
 
-                boolean requiereGuardarAbonado = sincronizarServiciosOpcionalesBorrados(abonado, searchSubscriptionPkgiResponse.getItemList());
+                boolean requiereGuardarAbonado = sincronizarFechaInstalacion(abonado, searchSubscriptionPkgiResponse.getItemList());
+
+                requiereGuardarAbonado = requiereGuardarAbonado
+                        || sincronizarServiciosOpcionalesBorrados(abonado, searchSubscriptionPkgiResponse.getItemList());
 
                 requiereGuardarAbonado = requiereGuardarAbonado
                         || sincronizarServiciosOpcionales(searchSubscriptionPkgiResponse.getItemList(), abonado, servicioMasmovilExternalClientList);
 
                 if (requiereGuardarAbonado) {
+                    ordenarAbonadoServicios(abonado);
+
+                    limpiarFecOperacionServicios(abonado);
+
                     validarSolapeAbonadoServicio(abonado);
 
                     abonado.setPropagateMQ(false);
@@ -291,6 +306,8 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                 }
 
                 sincronizarCargoExtra(searchSubscriptionPkgiResponse.getItemList(), abonado, servicioMasmovilExternalClientList);
+
+                sincronizarFechaBaja(abonado, searchSubscriptionPkgiResponse.getItemList());
             }
         }
     }
@@ -470,6 +487,20 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                                 abonado.getTxtTerminal(), itemPackageInstance.getPackageName()));
                     }
 
+                    /*
+                     * Establecemos en fecOperacion un valor que nos indicará como hay que ordenadar los servicios para que al guardar los cambios no
+                     * se produzca solape de fechas.
+                     */
+                    Calendar calendar = Calendar.getInstance();
+                    calendar.set(4000, 0, 1, 0, 0, 0);
+
+                    if (abonadoServicio != null) {
+                        calendar.setTimeInMillis(calendar.getTimeInMillis()
+                                + milisegundosEntreDosFechas(UtilsEnum.instance.limpiarFecha(itemPackageInstance.getContractStartDate()),
+                                        UtilsEnum.instance.limpiarFecha(itemPackageInstance.getContractEndDate()))
+                                - milisegundosEntreDosFechas(abonadoServicio.getFecDesde(), abonadoServicio.getFecHasta()));
+                    }
+
                     // Si no encuentro el servicio relacionado hay que crearlo
                     if (abonadoServicio == null) {
                         abonadoServicio = new AbonadoServicioCCDTO();
@@ -481,6 +512,8 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                         abonadoServicio.setFecHasta(UtilsEnum.instance.limpiarFecha(itemPackageInstance.getContractEndDate()));
                         abonadoServicio.setImpPrecio(itemPackageInstance.getPrice());
                         abonadoServicio.setExtraData(itemPackageInstance.getPackageInstanceID());
+
+                        abonadoServicio.setFecOperacion(calendar.getTime());
 
                         abonado.getServicios().add(abonadoServicio);
 
@@ -513,6 +546,8 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                             abonadoServicio.setImpPrecio(itemPackageInstance.getPrice());
                             requiereGuardar = true;
                         }
+
+                        abonadoServicio.setFecOperacion(calendar.getTime());
                     }
                 }
             }
@@ -744,5 +779,111 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }
+    }
+
+    private boolean sincronizarFechaInstalacion(AbonadosCCDTO abonado, List<ItemPackageInstanceAdvanced> itemPackageInstanceAdvancedList) {
+        boolean requiereGuardar = false;
+
+        if (abonado.getFecInstalacion() == null) {
+
+            Date fecInstalacion = null;
+
+            for (ItemPackageInstanceAdvanced itemPackageInstanceAdvancedLoop : itemPackageInstanceAdvancedList) {
+
+                ItemPackageInstance itemPackageInstance = itemPackageInstanceAdvancedLoop.getItemPackageInstance();
+
+                if (itemPackageInstance.getPackageType() == PackageTypeEnum.SUBSCRIPTION_INITIAL
+                        && (fecInstalacion == null || itemPackageInstance.getContractStartDate().compareTo(fecInstalacion) < 0)) {
+                    fecInstalacion = itemPackageInstance.getContractStartDate();
+                }
+            }
+
+            if (fecInstalacion != null) {
+                abonado.setFecInstalacion(fecInstalacion);
+                requiereGuardar = true;
+            }
+        }
+
+        return requiereGuardar;
+    }
+
+    private void sincronizarFechaBaja(AbonadosCCDTO abonado, List<ItemPackageInstanceAdvanced> itemPackageInstanceAdvancedList)
+            throws DataRuleException, DataErrorException {
+        if (abonado.getFecBaja() == null) {
+
+            Date fecBaja = null;
+
+            for (ItemPackageInstanceAdvanced itemPackageInstanceAdvancedLoop : itemPackageInstanceAdvancedList) {
+
+                ItemPackageInstance itemPackageInstance = itemPackageInstanceAdvancedLoop.getItemPackageInstance();
+
+                if (itemPackageInstance.getPackageType() == PackageTypeEnum.SUBSCRIPTION_INITIAL) {
+                    if (itemPackageInstance.getContractEndDate() == null) {
+                        fecBaja = null;
+                        break;
+                    } else {
+                        if (fecBaja == null || itemPackageInstance.getContractEndDate().compareTo(fecBaja) > 0) {
+                            fecBaja = itemPackageInstance.getContractEndDate();
+                        }
+                    }
+                }
+            }
+
+            if (fecBaja != null) {
+                abonado.setFecBaja(fecBaja);
+                abonadosCCService.bajaAbonado(abonado);
+            }
+        }
+    }
+
+    private long milisegundosEntreDosFechas(Date fecDesde, Date fecHasta) {
+        Calendar calendar = Calendar.getInstance();
+        calendar.set(4000, 0, 1, 0, 0, 0);
+
+        if (fecHasta == null) {
+            fecHasta = calendar.getTime();
+        }
+
+        return fecHasta.getTime() - fecDesde.getTime();
+    }
+
+    private void inicializarFecOperacionServicios(AbonadosCCDTO abonado) {
+        if (abonado.getServicios() != null) {
+            for (AbonadoServicioCCDTO abonadoServicioLoop : abonado.getServicios()) {
+                abonadoServicioLoop.setFecOperacion(abonadoServicioLoop.getFecDesde());
+            }
+        }
+    }
+
+    private void limpiarFecOperacionServicios(AbonadosCCDTO abonado) {
+        if (abonado.getServicios() != null) {
+            for (AbonadoServicioCCDTO abonadoServicioLoop : abonado.getServicios()) {
+                abonadoServicioLoop.setFecOperacion(null);
+            }
+        }
+
+        if (abonado.getServiciosBorrados() != null) {
+            for (AbonadoServicioCCDTO abonadoServicioLoop : abonado.getServiciosBorrados()) {
+                abonadoServicioLoop.setFecOperacion(null);
+            }
+        }
+    }
+
+    private void ordenarAbonadoServicios(AbonadosCCDTO abonadoPadre) {
+        Collections.sort(abonadoPadre.getServicios(), new Comparator<AbonadoServicioCCDTO>() {
+
+            @Override
+            public int compare(AbonadoServicioCCDTO o1, AbonadoServicioCCDTO o2) {
+                if (o1 == o2) {
+                    return 0;
+                } else {
+                    if (o1.getServicio().getId().equals(o2.getServicio().getId())) {
+                        return o1.getFecOperacion().compareTo(o2.getFecOperacion());
+                    } else {
+                        return o1.getServicio().getId().compareTo(o2.getServicio().getId());
+                    }
+                }
+            }
+        });
     }
 }
