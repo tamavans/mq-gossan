@@ -19,6 +19,7 @@ import es.gossan.common.dto.mq.ListenerMQDTO;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.common.dto.mq.QueueMQDTO;
 import es.gossan.common.dto.mq.StatusMessageMQ;
+import es.gossan.common.utils.UtilsEnum;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.ActionListener;
@@ -76,25 +77,39 @@ public class ConsumeMQService {
 
             List<MessageMQDTO> messages = messageMQService.find(filtro);
             if (messages != null && !messages.isEmpty()) {
-                ActionListener action = null;
-                ErrorMQDTO errorAccion = null;
-                List<ErrorMQDTO> errores = null;
+                ActionListener action;
+                ErrorMQDTO errorAccion;
+                List<ErrorMQDTO> errores;
+                MessageMQDTO messageForListener;
+                MessageMQDTO messageForRelaunch;
 
                 for (MessageMQDTO message : messages) {
                     errores = new ArrayList<>();
+                    messageForRelaunch = UtilsEnum.instance.clone(message);
+
                     for (ListenerMQDTO listenerName : queue.getListeners()) {
+                        messageForListener = UtilsEnum.instance.clone(message);
                         action = getListenerByName(listenerName.getName());
+
                         if (action != null) {
                             try {
-                                errorAccion = action.doAction(message);
-                                if (errorAccion != null)
+                                errorAccion = action.doAction(messageForListener);
+
+                                if (errorAccion != null) {
                                     errores.add(errorAccion);
+                                }
                             } catch (Exception ex) {
                                 errores.add(ErrorMQBuilder.create.from(this.getClass(), ex));
                             }
                         } else {
                             errores.add(
                                     ErrorMQBuilder.create.from(this.getClass(), String.format("Listener %s no encontrado", listenerName.getName())));
+                        }
+
+                        messageForRelaunch.setRelaunch(messageForRelaunch.getRelaunch() || messageForListener.getRelaunch());
+
+                        if (UtilsEnum.instance.compararFechas(messageForListener.getRelaunchDate(), messageForRelaunch.getRelaunchDate()) > 0) {
+                            messageForRelaunch.setRelaunchDate(messageForListener.getRelaunchDate());
                         }
                     }
 
@@ -108,7 +123,17 @@ public class ConsumeMQService {
                         }
                         message.setStatusDetail(buildStringErrorMsg.toString());
                     }
+
                     messageMQService.modify(message);
+
+                    if (messageForRelaunch.getRelaunch()) {
+                        messageForRelaunch.setId(null);
+                        messageForRelaunch.setDateEx(messageForRelaunch.getRelaunchDate());
+                        messageForRelaunch.setStatus(StatusMessageMQ.NO_READ);
+                        messageForRelaunch.setStatusDetail(null);
+                        messageForRelaunch.setCodEx(messageForRelaunch.getCodEx() + 1);
+                        messageMQService.create(messageForRelaunch);
+                    }
                 }
             }
         }

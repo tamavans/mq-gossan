@@ -25,11 +25,11 @@ public class MessageMQMapper implements BaseMapperInterface<MessageMQDTO> {
     // SQL AREA
 
     // SQL AREA
-    private static final String FIND_BY_ID = " SELECT ID,QUEUE,MESSAGE,STATUS,DATE_IN,DATE_EX FROM MQ_MESSAGES WHERE ID =  ? ";
-    private static final String FIND = " SELECT ID,QUEUE,MESSAGE,STATUS,DATE_IN,DATE_EX FROM MQ_MESSAGES M ";
+    private static final String FIND_BY_ID = " SELECT ID,QUEUE,MESSAGE,STATUS,DATE_IN,DATE_EX,COD_EX FROM MQ_MESSAGES WHERE ID =  ? ";
+    private static final String FIND = " SELECT ID,QUEUE,MESSAGE,STATUS,DATE_IN,DATE_EX,COD_EX FROM MQ_MESSAGES M ";
     private static final String DELETE = " DELETE FROM MQ_MESSAGES WHERE ID = ? ";
     private static final String SEQUENCE = " SELECT MQ_SEQ_MESSAGES.nextVal from dual";
-    private static final String INSERT = " INSERT INTO MQ_MESSAGES (ID,QUEUE,MESSAGE,STATUS,DATE_IN,DATE_EX) " //
+    private static final String INSERT = " INSERT INTO MQ_MESSAGES (ID,QUEUE,MESSAGE,STATUS,DATE_IN,DATE_EX,COD_EX) " //
             + " VALUES ( " // VALUES
             + " ? " // ID
             + " ,? " // QUEUE
@@ -37,6 +37,7 @@ public class MessageMQMapper implements BaseMapperInterface<MessageMQDTO> {
             + " ,? " // STATE
             + " ,? " // DATE_IN
             + " ,? " // DATE_EX
+            + " ,? " // COD_EX
             + " ) ";
 
     private static final String UPDATE = " UPDATE MQ_MESSAGES " + " SET STATUS = ? " //
@@ -54,6 +55,7 @@ public class MessageMQMapper implements BaseMapperInterface<MessageMQDTO> {
             message.setStatus(StatusMessageMQ.statusFromValue(rs.getInt("STATUS")));
             message.setDateIn(rs.getDate("DATE_IN"));
             message.setDateEx(rs.getDate("DATE_EX"));
+            message.setCodEx(rs.getInt("COD_EX"));
             return message;
         }
         return null;
@@ -68,6 +70,7 @@ public class MessageMQMapper implements BaseMapperInterface<MessageMQDTO> {
         message.setStatus(StatusMessageMQ.statusFromValue(rs.getInt("STATUS")));
         message.setDateIn(rs.getDate("DATE_IN"));
         message.setDateEx(rs.getDate("DATE_EX"));
+        message.setCodEx(rs.getInt("COD_EX"));
         return message;
     };
 
@@ -83,7 +86,8 @@ public class MessageMQMapper implements BaseMapperInterface<MessageMQDTO> {
     @Override
     public MessageMQDTO save(MessageMQDTO dto) throws DataAccessException {
         Long id = jdbcTemplate.queryForObject(SEQUENCE, Long.class);
-        jdbcTemplate.update(INSERT, id, dto.getQueue().getId(), dto.getMessage(), dto.getStatus().value(), dto.getDateIn(), dto.getDateEx());
+        jdbcTemplate.update(INSERT, id, dto.getQueue().getId(), dto.getMessage(), dto.getStatus().value(), dto.getDateIn(), dto.getDateEx(),
+                dto.getCodEx());
         dto.setId(id);
         return dto;
     }
