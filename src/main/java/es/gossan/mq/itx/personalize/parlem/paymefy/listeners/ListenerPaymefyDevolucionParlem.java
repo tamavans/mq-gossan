@@ -2,10 +2,13 @@ package es.gossan.mq.itx.personalize.parlem.paymefy.listeners;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -18,9 +21,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
-import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import es.gossan.common.dto.app.bi.facturacion.FacturaConceptoBIDTO;
@@ -31,14 +32,11 @@ import es.gossan.common.dto.app.co.cobros.IntroCarteraCODTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.mail.MailDTO;
-import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
-import es.gossan.common.dto.mq.QueueMQDTO;
 import es.gossan.common.dto.mq.messages.MessageDevolucionDTO;
 import es.gossan.common.utils.UtilsEnum;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
-import es.gossan.mq.app.service.MessageMQService;
 import es.gossan.mq.core.ActionListener;
 import es.gossan.mq.core.exceptions.BusinessException;
 import es.gossan.mq.it.comunication.MailService;
@@ -54,12 +52,16 @@ import es.gossan.mq.it.thirdparties.paymefy.connector.PaymefyConnector;
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 public class ListenerPaymefyDevolucionParlem implements ActionListener {
 
+    private static final Logger LOGGER = LogManager.getLogger(ListenerPaymefyDevolucionParlem.class);
+
+    private static final int MAX_COD_EXECUTION = 10;
+    private static final int MAX_MINUTES_EXECUTION = 60 * 24 * 7; // 7 Días
     private static final String MAIL_PARAM_TITLE = "title";
     private static final String MAIL_PARAM_VALUES = "values";
-    private static final Logger LOGGER = LogManager.getLogger(ListenerPaymefyDevolucionParlem.class);
     private static final String MAIL_VALUE_ERROR = "Error: ";
-    private static final String MAIL_VALUE_MESSAGE_ID = "Mensaje id: ";
+    private static final String MAIL_VALUE_MENSAJE_ID = "Mensaje id: ";
     private static final String MAIL_VALUE_NUM_FACTURA = "Factura: ";
+    private static final String MAIL_VALUE_COD_CLIENTE = "Cliente: ";
 
     @Autowired
     private GSParamService gsParamService;
@@ -73,9 +75,9 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
     @Autowired
     private IntroCarteraCOService introCarteraCOBusiness;
     @Autowired
-    private MessageMQService messageMQService;
+    private MailService mailService;
     @Autowired
-    protected MailService mailService;
+    private ObjectMapper objectMapper;
 
     @Override
     public ErrorMQDTO doAction(MessageMQDTO message) {
@@ -87,12 +89,9 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
             if (!paramCustomerId.isPresent())
                 return ErrorMQBuilder.create.from(this.getClass(), "Falta parámetro " + FinalParamGSEnum.PAYMEFY_CUSTOMER_ID);
 
-            ObjectMapper mapper = new ObjectMapper();
-            mapper.setSerializationInclusion(Include.NON_NULL);
-            mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-
-            MessageDevolucionDTO messageDevolucion = mapper.readValue(message.getMessage().getBytes(), new TypeReference<MessageDevolucionDTO>() {
-            });
+            MessageDevolucionDTO messageDevolucion = objectMapper.readValue(message.getMessage().getBytes(),
+                    new TypeReference<MessageDevolucionDTO>() {
+                    });
 
             introCartera = new IntroCarteraCODTO();
             introCartera.setCodIntroCartera(Long.parseLong(messageDevolucion.getDevolucion().getRefInterna()));
@@ -132,12 +131,27 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
             paymefyConnector.createInvoice(Long.parseLong(paramCustomerId.get().getValor()), invoiceId, messageDevolucion.getDevolucion(),
                     introCartera);
 
-        } catch (Exception ex) {
-            LOGGER.error(ex.getMessage(), ex);
-            error = ErrorMQBuilder.create.from(this.getClass(), ex);
-            if (!relanzarMensaje(message)) {
-                sendMail(message, introCartera, ex.getMessage());
+            if (message.getCodEx() > 1) {
+                enviarMail(message.getCodEx(), message.getId(), introCartera.getFactura().getClienteDTO().getId(),
+                        introCartera.getFactura().getNumFactura(), null);
             }
+        } catch (Exception ex) {
+            if (LOGGER.isErrorEnabled())
+                LOGGER.error(ex.getMessage(), ex);
+
+            error = ErrorMQBuilder.create.from(this.getClass(), ex);
+
+            Long codCliente = null;
+            if (introCartera != null && introCartera.getFactura() != null && introCartera.getFactura().getClienteDTO() != null) {
+                codCliente = introCartera.getFactura().getClienteDTO().getId();
+            }
+
+            String numFactura = null;
+            if (introCartera != null && introCartera.getFactura() != null) {
+                numFactura = introCartera.getFactura().getNumFactura();
+            }
+
+            tratarError(message, codCliente, numFactura, ex.getMessage());
         }
 
         return error;
@@ -215,54 +229,64 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
         }
     }
 
-    private boolean relanzarMensaje(MessageMQDTO message) {
-        try {
-            ObjectMapper mapper = new ObjectMapper();
-            mapper.setSerializationInclusion(Include.NON_NULL);
-            mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-
-            MessageDevolucionDTO messageDevolucion = mapper.readValue(message.getMessage().getBytes(), new TypeReference<MessageDevolucionDTO>() {
-            });
-
-            // Relanzamos el mensaje sólo si el código de ejecución es menos de 4
-            if (messageDevolucion.getCodEjecucion() < 4) {
-                messageDevolucion.setCodEjecucion(messageDevolucion.getCodEjecucion() + 1);
-
-                messageMQService
-                        .create(new MessageMQDTO(mapper.writeValueAsString(messageDevolucion), new QueueMQDTO(ConstantesMQ.Queues.DEVOLUCION)));
-
-                return true;
-            }
-        } catch (Exception ex) {
-            LOGGER.error(ex.getMessage(), ex);
+    private void tratarError(MessageMQDTO message, Long codCliente, String numFactura, String exception) {
+        if (message.getCodEx() == 1 || message.getCodEx() == MAX_COD_EXECUTION) {
+            enviarMail(message.getCodEx(), message.getId(), codCliente, numFactura, exception);
         }
 
-        return false;
+        if (message.getCodEx() < MAX_COD_EXECUTION) {
+            message.setRelaunch(true);
+            message.setRelaunchDate(nextExecution(message.getCodEx()));
+        }
     }
 
-    protected void sendMail(MessageMQDTO message, IntroCarteraCODTO introCartera, String txtError) {
+    private void enviarMail(int codExecution, long messageId, Long codCliente, String numFactura, String exception) {
         try {
             Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION);
             if (email.isPresent() && !StringUtils.isBlank(email.get().getValor())) {
 
-                Map<String, Object> values = new HashMap<>();
+                TreeMap<String, Object> values = new TreeMap<>();
 
-                values.put(MAIL_VALUE_MESSAGE_ID, message.getId());
+                values.put(MAIL_VALUE_MENSAJE_ID, messageId);
 
-                if (introCartera != null && introCartera.getFactura() != null && introCartera.getFactura().getNumFactura() != null) {
-                    values.put(MAIL_VALUE_NUM_FACTURA, introCartera.getFactura().getNumFactura());
+                if (codCliente != null) {
+                    values.put(MAIL_VALUE_COD_CLIENTE, codCliente);
+                } else {
+                    values.put(MAIL_VALUE_COD_CLIENTE, "No disponible");
+                }
+
+                if (StringUtils.isNotBlank(numFactura)) {
+                    values.put(MAIL_VALUE_NUM_FACTURA, numFactura);
                 } else {
                     values.put(MAIL_VALUE_NUM_FACTURA, "No disponible");
                 }
 
-                values.put(MAIL_VALUE_ERROR, txtError);
+                if (StringUtils.isNotBlank(exception)) {
+                    values.put(MAIL_VALUE_ERROR, exception);
+                }
 
                 Map<String, Object> params = new HashMap<>();
                 params.put(MAIL_PARAM_VALUES, values);
-                params.put(MAIL_PARAM_TITLE, "Error de provisión en " + this.getClass().getName());
+
+                if (StringUtils.isNotBlank(exception)) {
+                    if (codExecution == 1) {
+
+                        params.put(MAIL_PARAM_TITLE,
+                                String.format("Error de provisión. El mensaje se seguirá ejecutando durante los próximos %d días.",
+                                        MAX_MINUTES_EXECUTION / 60 / 24));
+
+                    } else if (codExecution == MAX_COD_EXECUTION) {
+
+                        params.put(MAIL_PARAM_TITLE, String.format(
+                                "Error de provisión. Durante los últimos %d días no se ha corregido el problema, se finaliza la ejecución del mensaje.",
+                                MAX_MINUTES_EXECUTION / 60 / 24));
+                    }
+                } else {
+                    params.put(MAIL_PARAM_TITLE, "Provisión ejecutada con éxito.");
+                }
 
                 MailDTO mail = new MailDTO();
-                mail.setSubject("Error de provisión en " + this.getClass().getName());
+                mail.setSubject("Provisión mensaje " + messageId + " en " + this.getClass().getName());
                 mail.setMails(Arrays.asList(UtilsEnum.instance.tokenizer(email.get().getValor())));
                 mail.setTemplate("notificacion_generico.vm");
                 mail.setParamsTemplate(params);
@@ -272,5 +296,14 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }
+    }
+
+    private static Date nextExecution(int codExecution) {
+        float incremento = (float) (MAX_MINUTES_EXECUTION / Math.pow(MAX_COD_EXECUTION, 2));
+
+        Calendar calendar = Calendar.getInstance();
+        calendar.add(Calendar.MINUTE, (int) (Math.pow(codExecution, 2) * incremento));
+
+        return calendar.getTime();
     }
 }
