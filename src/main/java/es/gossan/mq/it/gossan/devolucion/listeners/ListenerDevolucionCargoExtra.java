@@ -12,9 +12,7 @@ import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
-import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import es.gossan.common.dto.app.bi.facturacion.CargosBIDTO;
@@ -23,13 +21,10 @@ import es.gossan.common.dto.app.bi.facturacion.FacturaBIDTO;
 import es.gossan.common.dto.app.bi.facturacion.PeriodosBIDTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
-import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
-import es.gossan.common.dto.mq.QueueMQDTO;
 import es.gossan.common.dto.mq.messages.MessageDevolucionDTO;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
-import es.gossan.mq.app.service.MessageMQService;
 import es.gossan.mq.core.ActionListener;
 import es.gossan.mq.core.exceptions.BusinessException;
 import es.gossan.mq.it.data.bi.CargosBIService;
@@ -48,23 +43,20 @@ public class ListenerDevolucionCargoExtra implements ActionListener {
     @Autowired
     private FacturasBIService facturaBIBusiness;
     @Autowired
-    private MessageMQService messageMQService;
-    @Autowired
     private PeriodosBIService periodosBIService;
     @Autowired
     private CargosBIService cargosBIService;
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @Override
     public ErrorMQDTO doAction(MessageMQDTO message) {
         ErrorMQDTO error = null;
 
         try {
-            ObjectMapper mapper = new ObjectMapper();
-            mapper.setSerializationInclusion(Include.NON_NULL);
-            mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-
-            MessageDevolucionDTO messageDevolucion = mapper.readValue(message.getMessage().getBytes(), new TypeReference<MessageDevolucionDTO>() {
-            });
+            MessageDevolucionDTO messageDevolucion = objectMapper.readValue(message.getMessage().getBytes(),
+                    new TypeReference<MessageDevolucionDTO>() {
+                    });
 
             if (messageDevolucion.getDevolucion().getCartera() != null && messageDevolucion.getDevolucion().getCartera().getId() != null) {
 
@@ -138,32 +130,15 @@ public class ListenerDevolucionCargoExtra implements ActionListener {
                 }
             }
         } catch (Exception ex) {
-            LOGGER.error(ex.getMessage(), ex);
+            if (LOGGER.isErrorEnabled())
+                LOGGER.error(ex.getMessage(), ex);
+
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
-            relanzarMensaje(message);
+
+            // Relanzamos el mensaje sólo si el código de ejecución es menor que 4
+            message.setRelaunch(message.getCodEx() < 4);
         }
 
         return error;
-    }
-
-    private void relanzarMensaje(MessageMQDTO message) {
-        try {
-            ObjectMapper mapper = new ObjectMapper();
-            mapper.setSerializationInclusion(Include.NON_NULL);
-            mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-
-            MessageDevolucionDTO messageDevolucion = mapper.readValue(message.getMessage().getBytes(), new TypeReference<MessageDevolucionDTO>() {
-            });
-
-            // Relanzamos el mensaje sólo si el código de ejecución es menos de 4
-            if (messageDevolucion.getCodEjecucion() < 4) {
-                messageDevolucion.setCodEjecucion(messageDevolucion.getCodEjecucion() + 1);
-
-                messageMQService
-                        .create(new MessageMQDTO(mapper.writeValueAsString(messageDevolucion), new QueueMQDTO(ConstantesMQ.Queues.DEVOLUCION)));
-            }
-        } catch (Exception ex) {
-            LOGGER.error(ex.getMessage(), ex);
-        }
     }
 }

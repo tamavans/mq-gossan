@@ -19,9 +19,7 @@ import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
-import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import es.gossan.common.dto.app.bi.facturacion.PeriodosBIDTO;
@@ -41,15 +39,12 @@ import es.gossan.common.dto.app.sp.incidencias.IncidenciasSPDTO;
 import es.gossan.common.dto.app.sp.incidencias.MensajesSPDTO;
 import es.gossan.common.dto.app.sp.incidencias.TiposSPDTO;
 import es.gossan.common.dto.app.sp.incidencias.TrabajosSPDTO;
-import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
-import es.gossan.common.dto.mq.QueueMQDTO;
 import es.gossan.common.dto.mq.messages.MessageDevolucionDTO;
 import es.gossan.common.utils.Constantes;
 import es.gossan.common.utils.formatters.GosFormatter;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
-import es.gossan.mq.app.service.MessageMQService;
 import es.gossan.mq.core.ActionListener;
 import es.gossan.mq.core.exceptions.BusinessException;
 import es.gossan.mq.it.comunication.SmsService;
@@ -76,8 +71,6 @@ public class ListenerDevolucionNotificacionSMS implements ActionListener {
     @Autowired
     private IntroCarteraCOService introCarteraCOBusiness;
     @Autowired
-    private MessageMQService messageMQService;
-    @Autowired
     private IncidenciasPasosSPService incidenciasPasosSPService;
     @Autowired
     private MensajesSPService mensajesSPService;
@@ -93,20 +86,19 @@ public class ListenerDevolucionNotificacionSMS implements ActionListener {
     private ClientesCCService clientesCCService;
     @Autowired
     private FacturasBIService facturasBIService;
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @Override
     public ErrorMQDTO doAction(MessageMQDTO message) {
         ErrorMQDTO error = null;
 
         try {
-            ObjectMapper mapper = new ObjectMapper();
-            mapper.setSerializationInclusion(Include.NON_NULL);
-            mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+            MessageDevolucionDTO messageDevolucion = objectMapper.readValue(message.getMessage().getBytes(),
+                    new TypeReference<MessageDevolucionDTO>() {
+                    });
 
-            MessageDevolucionDTO messageDevolucion = mapper.readValue(message.getMessage().getBytes(), new TypeReference<MessageDevolucionDTO>() {
-            });
-
-            Optional<ParamGSDTO> param = null;
+            Optional<ParamGSDTO> param;
             Long estado = null;
             Long tipo = null;
             Long trabajo = null;
@@ -220,9 +212,12 @@ public class ListenerDevolucionNotificacionSMS implements ActionListener {
             }
 
         } catch (Exception ex) {
-            LOGGER.error(ex.getMessage(), ex);
+            if (LOGGER.isErrorEnabled())
+                LOGGER.error(ex.getMessage(), ex);
+
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
-            relanzarMensaje(message);
+
+            message.setRelaunch(message.getCodEx() < 4);
         }
 
         return error;
@@ -313,7 +308,7 @@ public class ListenerDevolucionNotificacionSMS implements ActionListener {
     }
 
     private String obtenerTxtSMSGsParam(String txtParam) throws DataErrorException, DataRuleException {
-        Optional<ParamGSDTO> param = null;
+        Optional<ParamGSDTO> param;
         String txtSMS = null;
 
         param = gsParamService.find(txtParam);
@@ -416,26 +411,5 @@ public class ListenerDevolucionNotificacionSMS implements ActionListener {
         }
 
         return txtSMS;
-    }
-
-    private void relanzarMensaje(MessageMQDTO message) {
-        try {
-            ObjectMapper mapper = new ObjectMapper();
-            mapper.setSerializationInclusion(Include.NON_NULL);
-            mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-
-            MessageDevolucionDTO messageDevolucion = mapper.readValue(message.getMessage().getBytes(), new TypeReference<MessageDevolucionDTO>() {
-            });
-
-            // Relanzamos el mensaje sólo si el código de ejecución es menos de 4
-            if (messageDevolucion.getCodEjecucion() < 4) {
-                messageDevolucion.setCodEjecucion(messageDevolucion.getCodEjecucion() + 1);
-
-                messageMQService
-                        .create(new MessageMQDTO(mapper.writeValueAsString(messageDevolucion), new QueueMQDTO(ConstantesMQ.Queues.DEVOLUCION)));
-            }
-        } catch (Exception ex) {
-            LOGGER.error(ex.getMessage(), ex);
-        }
     }
 }
