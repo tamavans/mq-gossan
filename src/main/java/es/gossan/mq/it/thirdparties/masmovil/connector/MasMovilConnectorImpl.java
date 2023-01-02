@@ -204,11 +204,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
             AssetsResponse phoneAssets = activoApi.getAssetList(new BigDecimal(DEFAULT_ROWS_PER_PAGE), new BigDecimal(DEFAULT_ACTUAL_PAGE), msisdn,
                     null, null, null);
             if (phoneAssets != null && phoneAssets.getRows() != null && !phoneAssets.getRows().isEmpty()) {
-                return phoneAssets.getRows().stream()
-                        .filter(row -> row.getStatus() != null && !row.getStatus().equals(OrderListRows.StatusEnum.COMPLETADA.getValue())
-                                && !row.getStatus().equals(OrderListRows.StatusEnum.CANCELADA.getValue())
-                                && !row.getStatus().equals(OrderListRows.StatusEnum.BAJA.getValue()))
-                        .count() > 0;
+                return phoneAssets.getRows().stream().filter(row -> row.getStatus() != null && !row.getStatus().equals("Baja")).count() > 0;
             }
         } catch (ApiException apiEx) {
             if (apiEx.getCode() != HTTP_STATUS_CODE_404)
@@ -223,8 +219,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
             if (ordersResponse != null && ordersResponse.getRows() != null && !ordersResponse.getRows().isEmpty()) {
                 return ordersResponse.getRows().stream()
                         .filter(row -> row.getStatus() != null && !row.getStatus().equals(OrderListRows.StatusEnum.COMPLETADA)
-                                && !row.getStatus().equals(OrderListRows.StatusEnum.CANCELADA)
-                                && !row.getStatus().equals(OrderListRows.StatusEnum.BAJA))
+                                && !row.getStatus().equals(OrderListRows.StatusEnum.CANCELADA))
                         .count() > 0;
             }
         } catch (ApiException apiEx) {
