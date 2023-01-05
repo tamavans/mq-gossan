@@ -131,7 +131,7 @@ public class ConsumeMQService {
                         messageForRelaunch.setDateEx(messageForRelaunch.getRelaunchDate());
                         messageForRelaunch.setStatus(StatusMessageMQ.NO_READ);
                         messageForRelaunch.setStatusDetail(null);
-                        messageForRelaunch.setCodEx(messageForRelaunch.getCodEx() + 1);
+                        messageForRelaunch.setCodEx(errores.isEmpty() ? 1 : messageForRelaunch.getCodEx() + 1);
                         messageMQService.create(messageForRelaunch);
                     }
                 }
