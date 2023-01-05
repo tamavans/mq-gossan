@@ -22,12 +22,10 @@ import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.mail.MailDTO;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
-import es.gossan.common.dto.mq.QueueMQDTO;
 import es.gossan.common.utils.Constantes;
 import es.gossan.common.utils.UtilsEnum;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
-import es.gossan.mq.app.service.MessageMQService;
 import es.gossan.mq.core.ActionListener;
 import es.gossan.mq.core.MessageTransform;
 import es.gossan.mq.it.comunication.MailService;
@@ -47,10 +45,13 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
     private static final String MAIL_VALUE_ERROR = "Error: ";
     private static final String MAIL_VALUE_MENSAJE_ID = "Mensaje id: ";
     private static final String MAIL_VALUE_ABONADO = "Abonado: ";
+    private static final String MAIL_PARAM_TITLE = "title";
+    private static final String MAIL_PARAM_VALUES = "values";
+    private static final int MAX_COD_EXECUTION = 10;
+    private static final int MAX_HOURS_EXECUTION = 24 * 7; // 7 Días
+
     private static final Logger LOGGER = LogManager.getLogger(ListenerAltaLineaPortabilidad.class);
 
-    @Autowired
-    private MessageMQService messageMQService;
     @Autowired
     private AbonadosAtributosCCService abonadosAtributosCCService;
     @Autowired
@@ -125,21 +126,19 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
 
                         persistirAtributoEstadoTelefonia(abonado.getId(), messageAtributoEstadoTelefonia);
 
-                        sendMail(message, abonado, messageAtributoEstadoTelefonia);
+                        sendMail(message.getCodEx(), message.getId(), abonado, messageAtributoEstadoTelefonia, false);
 
                         return error;
                     }
                 }
 
-                relanzarMensaje(error, message);
+                message.setRelaunch(true);
             }
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
 
-            if (!relanzarMensaje(error, message)) {
-                sendMail(message, abonado, ex.getMessage());
-            }
+            tratarError(message, abonado, ex.getMessage());
         }
 
         return error;
@@ -156,49 +155,14 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
         abonadosAtributosCCService.persistir(abonadoAtributo);
     }
 
-    private boolean relanzarMensaje(ErrorMQDTO error, MessageMQDTO message) {
-        try {
-            Map<String, ?> values = MessageTransform.instance.toMap(message);
-            Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
-            String idOrden = (String) values.get(ConstantesMQ.AttributesJSON.ID);
-            String iccid = (String) values.get(ConstantesMQ.AttributesJSON.ICCID);
-            String idCustomer = (String) values.get(ConstantesMQ.AttributesJSON.REFRENCIA);
-            int codEjecucion = values.get(ConstantesMQ.AttributesJSON.COD_EJECUCION) == null ? 0
-                    : ((Number) values.get(ConstantesMQ.AttributesJSON.COD_EJECUCION)).intValue();
-            String phone = (String) values.get(ConstantesMQ.AttributesJSON.PHONE);
-
-            if (error == null)
-                codEjecucion = -1;
-
-            if (codEjecucion < 4) {
-                Map<String, Object> valuesForMessage = new HashMap<>();
-                valuesForMessage.put(ConstantesMQ.AttributesJSON.ID, idOrden);
-                valuesForMessage.put(ConstantesMQ.AttributesJSON.ICCID, iccid);
-                valuesForMessage.put(ConstantesMQ.AttributesJSON.REFRENCIA, idCustomer);
-                valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_ABONADO, codAbonado);
-                valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_EJECUCION, ++codEjecucion);
-                valuesForMessage.put(ConstantesMQ.AttributesJSON.PHONE, phone);
-
-                messageMQService.create(
-                        new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage), new QueueMQDTO(ConstantesMQ.Queues.LINEA_PORTABILIDAD)));
-
-                return true;
-            }
-        } catch (Exception ex) {
-            LOGGER.error(ex.getMessage(), ex);
-        }
-
-        return false;
-    }
-
-    private void sendMail(MessageMQDTO message, AbonadosCCDTO abonado, String txtError) {
+    private void sendMail(int codExecution, long messageId, AbonadosCCDTO abonado, String message, boolean isException) {
         try {
             Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION);
             if (email.isPresent() && !StringUtils.isBlank(email.get().getValor())) {
 
                 Map<String, Object> values = new HashMap<>();
 
-                values.put(MAIL_VALUE_MENSAJE_ID, message.getId());
+                values.put(MAIL_VALUE_MENSAJE_ID, messageId);
 
                 if (abonado != null) {
                     values.put(MAIL_VALUE_ABONADO, abonado.getTxtTerminal());
@@ -206,14 +170,29 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
                     values.put(MAIL_VALUE_ABONADO, "No disponible");
                 }
 
-                values.put(MAIL_VALUE_ERROR, txtError);
+                values.put(MAIL_VALUE_ERROR, message);
 
                 Map<String, Object> params = new HashMap<>();
-                params.put("values", values);
-                params.put("title", "Error de provisión en " + this.getClass().getName());
+                params.put(MAIL_PARAM_VALUES, values);
+
+                if (isException) {
+                    if (codExecution == 1) {
+
+                        params.put(MAIL_PARAM_TITLE, String.format(
+                                "Error de provisión. El mensaje se seguirá ejecutando durante los próximos %d días.", MAX_HOURS_EXECUTION / 24));
+
+                    } else if (codExecution == MAX_COD_EXECUTION) {
+
+                        params.put(MAIL_PARAM_TITLE, String.format(
+                                "Error de provisión. Durante los últimos %d días no se ha corregido el problema, se finaliza la ejecución del mensaje.",
+                                MAX_HOURS_EXECUTION / 24));
+                    }
+                } else {
+                    params.put(MAIL_PARAM_TITLE, "Incidencia de provisión. Se finaliza la ejecución del mensaje.");
+                }
 
                 MailDTO mail = new MailDTO();
-                mail.setSubject("Error de provisión en " + this.getClass().getName());
+                mail.setSubject("Provisión mensaje " + messageId + " en " + this.getClass().getName());
                 mail.setMails(Arrays.asList(UtilsEnum.instance.tokenizer(email.get().getValor())));
                 mail.setTemplate("notificacion_generico.vm");
                 mail.setParamsTemplate(params);
@@ -246,5 +225,15 @@ public class ListenerAltaLineaPortabilidad implements ActionListener {
             cliente.setAtributos(clienteAtributoCCService.find(new ClienteAtributoCCDTO(new ClienteCCDTO(cliente.getId()))));
 
         return cliente;
+    }
+
+    private void tratarError(MessageMQDTO message, AbonadosCCDTO abonado, String exception) {
+        if (message.getCodEx() == 1 || message.getCodEx() == MAX_COD_EXECUTION) {
+            sendMail(message.getCodEx(), message.getId(), abonado, exception, true);
+        }
+
+        if (message.getCodEx() < MAX_COD_EXECUTION) {
+            message.setRelaunch(true);
+        }
     }
 }
