@@ -55,7 +55,7 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
     private static final Logger LOGGER = LogManager.getLogger(ListenerPaymefyDevolucionParlem.class);
 
     private static final int MAX_COD_EXECUTION = 10;
-    private static final int MAX_MINUTES_EXECUTION = 60 * 24 * 7; // 7 Días
+    private static final int MAX_HOURS_EXECUTION = 24 * 7; // 7 Días
     private static final String MAIL_PARAM_TITLE = "title";
     private static final String MAIL_PARAM_VALUES = "values";
     private static final String MAIL_VALUE_ERROR = "Error: ";
@@ -271,15 +271,14 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
                 if (StringUtils.isNotBlank(exception)) {
                     if (codExecution == 1) {
 
-                        params.put(MAIL_PARAM_TITLE,
-                                String.format("Error de provisión. El mensaje se seguirá ejecutando durante los próximos %d días.",
-                                        MAX_MINUTES_EXECUTION / 60 / 24));
+                        params.put(MAIL_PARAM_TITLE, String.format(
+                                "Error de provisión. El mensaje se seguirá ejecutando durante los próximos %d días.", MAX_HOURS_EXECUTION / 24));
 
                     } else if (codExecution == MAX_COD_EXECUTION) {
 
                         params.put(MAIL_PARAM_TITLE, String.format(
                                 "Error de provisión. Durante los últimos %d días no se ha corregido el problema, se finaliza la ejecución del mensaje.",
-                                MAX_MINUTES_EXECUTION / 60 / 24));
+                                MAX_HOURS_EXECUTION / 24));
                     }
                 } else {
                     params.put(MAIL_PARAM_TITLE, "Provisión ejecutada con éxito.");
@@ -299,10 +298,12 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
     }
 
     private static Date nextExecution(int codExecution) {
-        float incremento = (float) (MAX_MINUTES_EXECUTION / Math.pow(MAX_COD_EXECUTION, 2));
+        double incremento = Math.pow(MAX_HOURS_EXECUTION, 1.0 / (MAX_COD_EXECUTION - 1));
 
         Calendar calendar = Calendar.getInstance();
-        calendar.add(Calendar.MINUTE, (int) (Math.pow(codExecution, 2) * incremento));
+
+        calendar.add(Calendar.MILLISECOND,
+                (int) Math.round((Math.pow(incremento, codExecution) - Math.pow(incremento, codExecution - 1.0)) * 3600 * 1000));
 
         return calendar.getTime();
     }

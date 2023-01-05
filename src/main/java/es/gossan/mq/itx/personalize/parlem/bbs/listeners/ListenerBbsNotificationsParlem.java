@@ -85,7 +85,7 @@ import es.gossan.mq.itx.personalize.parlem.bbs.model.SubscriptionSubTypeEnum;
 public class ListenerBbsNotificationsParlem implements ActionListener {
 
     private static final int MAX_COD_EXECUTION = 10;
-    private static final int MAX_MINUTES_EXECUTION = 60 * 24 * 7; // 7 Días
+    private static final int MAX_HOURS_EXECUTION = 24 * 7; // 7 Días
     private static final String ERROR_SUB_TYPE_CODE_NO_VALIDO = "SubTypeCode no válido";
     private static final String MAIL_VALUE_MENSAJE_ID = "Mensaje id: ";
     private static final String MAIL_VALUE_ERROR = "Error: ";
@@ -711,10 +711,12 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
     }
 
     private static Date nextExecution(int codExecution) {
-        float incremento = (float) (MAX_MINUTES_EXECUTION / Math.pow(MAX_COD_EXECUTION, 2));
+        double incremento = Math.pow(MAX_HOURS_EXECUTION, 1.0 / (MAX_COD_EXECUTION - 1));
 
         Calendar calendar = Calendar.getInstance();
-        calendar.add(Calendar.MINUTE, (int) (Math.pow(codExecution, 2) * incremento));
+
+        calendar.add(Calendar.MILLISECOND,
+                (int) Math.round((Math.pow(incremento, codExecution) - Math.pow(incremento, codExecution - 1.0)) * 3600 * 1000));
 
         return calendar.getTime();
     }
@@ -735,12 +737,12 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
                 if (codExecution == 1) {
                     params.put("title", String.format("Error de provisión en %s. Seguiremos ejecutando el mensaje durante los próximos %d días.",
-                            this.getClass().getName(), MAX_MINUTES_EXECUTION / 60 / 24));
+                            this.getClass().getName(), MAX_HOURS_EXECUTION / 24));
                 } else {
                     params.put("title",
                             String.format(
                                     "Error de provisión en %s. Durante los últimos %d días no se ha corregido el problema, se finaliza la ejecución.",
-                                    this.getClass().getName(), MAX_MINUTES_EXECUTION / 60 / 24));
+                                    this.getClass().getName(), MAX_HOURS_EXECUTION / 24));
                 }
 
                 MailDTO mail = new MailDTO();
