@@ -127,10 +127,10 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
                     // Busco el servicio que vamos a crear en los servicios actuales del abonado
                     AbonadoServicioCCDTO abonadoServicioActual = null;
                     for (AbonadoServicioCCDTO iAbonadoServicioActual : listAbonadoServicioActual) {
-                        if (iAbonadoServicioActual.getServicio().getId().equals(item.getServicio().getId())) {
+                        if (iAbonadoServicioActual.getServicio().getId().equals(item.getServicio().getId()) && (abonadoServicioActual == null
+                                || iAbonadoServicioActual.getFecDesde().compareTo(abonadoServicioActual.getFecDesde()) > 0)) {
 
                             abonadoServicioActual = iAbonadoServicioActual;
-                            break;
                         }
                     }
 
@@ -150,6 +150,11 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
                                 fecDesdeServicio = abonadoServicioActual.getFecHasta();
                             }
                         }
+                    }
+
+                    // El servicio se tiene que crear dentro de la fecha de vigencia del abonado
+                    if (crear && abonado.getFecBaja() != null && fecDesdeServicio.compareTo(abonado.getFecBaja()) >= 0) {
+                        crear = false;
                     }
 
                     if (crear && paqueteServicioValido(item, fecDesdeServicio)) {
