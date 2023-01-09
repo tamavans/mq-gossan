@@ -236,7 +236,7 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
 
         if (message.getCodEx() < MAX_COD_EXECUTION) {
             message.setRelaunch(true);
-            message.setRelaunchDate(nextExecution(message.getCodEx()));
+            message.setRelaunchDate(nextExecution(message.getCodEx() + 1));
         }
     }
 
@@ -297,6 +297,13 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
         }
     }
 
+    /**
+     * Devuelve la próxima fecha de ejecución dado el código de ejecución del mensaje
+     * 
+     * @param codExecution
+     *            El valor debe de ser mayor o igual 1
+     * @return
+     */
     private static Date nextExecution(int codExecution) {
         double incremento = Math.pow(MAX_HOURS_EXECUTION, 1.0 / (MAX_COD_EXECUTION - 1));
 

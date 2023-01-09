@@ -710,6 +710,13 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
         }
     }
 
+    /**
+     * Devuelve la próxima fecha de ejecución dado el código de ejecución del mensaje
+     * 
+     * @param codExecution
+     *            El valor debe de ser mayor o igual 1
+     * @return
+     */
     private static Date nextExecution(int codExecution) {
         double incremento = Math.pow(MAX_HOURS_EXECUTION, 1.0 / (MAX_COD_EXECUTION - 1));
 
@@ -770,7 +777,7 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                 MessageMQDTO messageCopia = UtilsEnum.instance.clone(message);
 
                 messageCopia.setId(null);
-                messageCopia.setDateEx(nextExecution(notification.getCodExecution()));
+                messageCopia.setDateEx(nextExecution(notification.getCodExecution() + 1));
 
                 notification.setCodExecution(notification.getCodExecution() + 1);
 
