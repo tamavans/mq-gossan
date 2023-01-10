@@ -273,8 +273,15 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
                 if (inlineResponse.isPresent()) {
                     if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.COMPLETADA)) {
                         filter.setPhone(inlineResponse.get().getOrderDetail().getPhone());
+
                         Calendar ventana = Calendar.getInstance();
-                        ventana.setTime(sdf.parse(inlineResponse.get().getOrderDetail().getFechaPortabilidad().substring(0, 10)));
+
+                        if (inlineResponse.get().getOrderDetail().getFechaPortabilidad() != null) {
+                            ventana.setTime(sdf.parse(inlineResponse.get().getOrderDetail().getFechaPortabilidad().substring(0, 10)));
+                        } else {
+                            ventana.setTime(sdf.parse(inlineResponse.get().getOrderDetail().getLastModifiedDate().substring(0, 10)));
+                        }
+
                         filter.setDate(LocalDate.of(ventana.get(Calendar.YEAR), ventana.get(Calendar.MONTH) + 1, ventana.get(Calendar.DAY_OF_MONTH)));
                         filter.setStatus(LineInfo.Status.ACTIVE);
                     } else if (inlineResponse.get().getOrderDetail().getStatus().equals(OrderListRows.StatusEnum.CANCELADA)
