@@ -49,6 +49,7 @@ import es.gossan.it.masmovil.externalclient.client.model.LoginResponse;
 import es.gossan.it.masmovil.externalclient.client.model.PackageTypeEnum;
 import es.gossan.it.masmovil.externalclient.client.model.SearchSubscriptionPkgiRequest;
 import es.gossan.it.masmovil.externalclient.client.model.SearchSubscriptionPkgiResponse;
+import es.gossan.it.masmovil.externalclient.client.model.Subscription;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.app.service.MessageMQService;
@@ -285,7 +286,7 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
                 List<ServicioMasmovilExternalClientPRDTO> servicioMasmovilExternalClientList = searchServicioMasmovilExternalClient(abonado);
 
-                boolean requiereGuardarAbonado = sincronizarFechaInstalacion(abonado, searchSubscriptionPkgiResponse.getItemList());
+                boolean requiereGuardarAbonado = sincronizarFechaInstalacion(abonado, getSubscriptionResponse.getSubscription());
 
                 requiereGuardarAbonado = requiereGuardarAbonado
                         || sincronizarServiciosOpcionalesBorrados(abonado, searchSubscriptionPkgiResponse.getItemList());
@@ -790,27 +791,12 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
         }
     }
 
-    private boolean sincronizarFechaInstalacion(AbonadosCCDTO abonado, List<ItemPackageInstanceAdvanced> itemPackageInstanceAdvancedList) {
+    private boolean sincronizarFechaInstalacion(AbonadosCCDTO abonado, Subscription subscription) {
         boolean requiereGuardar = false;
 
-        if (abonado.getFecInstalacion() == null) {
-
-            Date fecInstalacion = null;
-
-            for (ItemPackageInstanceAdvanced itemPackageInstanceAdvancedLoop : itemPackageInstanceAdvancedList) {
-
-                ItemPackageInstance itemPackageInstance = itemPackageInstanceAdvancedLoop.getItemPackageInstance();
-
-                if (itemPackageInstance.getPackageType() == PackageTypeEnum.SUBSCRIPTION_INITIAL
-                        && (fecInstalacion == null || itemPackageInstance.getContractStartDate().compareTo(fecInstalacion) < 0)) {
-                    fecInstalacion = itemPackageInstance.getContractStartDate();
-                }
-            }
-
-            if (fecInstalacion != null) {
-                abonado.setFecInstalacion(fecInstalacion);
-                requiereGuardar = true;
-            }
+        if (abonado.getFecInstalacion() == null && subscription.getFirstActivationDate() != null) {
+            abonado.setFecInstalacion(subscription.getFirstActivationDate());
+            requiereGuardar = true;
         }
 
         return requiereGuardar;
