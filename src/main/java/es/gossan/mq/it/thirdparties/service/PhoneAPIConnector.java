@@ -46,7 +46,7 @@ public abstract class PhoneAPIConnector {
 
     public abstract boolean hasContractableServices(List<AbonadoServicioCCDTO> serviciosContratados) throws DataErrorException;
 
-    public abstract Optional<String> createNewLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException;
+    public abstract Optional<String> createNewLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException, RelaunchMessageException;
 
     public abstract Optional<String> createPortLine(ClienteCCDTO cliente, AbonadosCCDTO abonado)
             throws DataErrorException, RelaunchMessageException, DataRuleException;

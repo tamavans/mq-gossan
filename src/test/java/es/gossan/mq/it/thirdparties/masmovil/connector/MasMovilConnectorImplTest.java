@@ -113,7 +113,7 @@ class MasMovilConnectorImplTest {
     }
 
     @Test
-    void shouldCreateNewLine() throws DataRuleException, DataErrorException, ApiException {
+    void shouldCreateNewLine() throws DataRuleException, DataErrorException, ApiException, RelaunchMessageException {
         // given
         final String iccid = "908976422";
         final String masmovilRefCustomer = "98373KGLER";

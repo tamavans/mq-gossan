@@ -28,6 +28,7 @@ import es.gossan.common.dto.app.it.telefonia.masmovil.MasMovilConstantes;
 import es.gossan.common.dto.app.pr.MasMovilTarifTypeEnum;
 import es.gossan.common.dto.app.pr.ServicioMasMovilPRDTO;
 import es.gossan.common.utils.Constantes;
+import es.gossan.common.utils.UtilsEnum;
 import es.gossan.it.masmovil.client.ApiClient;
 import es.gossan.it.masmovil.client.ApiException;
 import es.gossan.it.masmovil.client.api.ActivoApi;
@@ -56,11 +57,13 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
     private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
     private static final int HTTP_STATUS_CODE_404 = 404;
+    private static final int HTTP_STATUS_CODE_400 = 400;
     private static final int CONNECTION_TIMEOUT = 60_000 * 15;
     public static final Long DEFAULT_ROWS_PER_PAGE = 100l;
     public static final Long DEFAULT_ACTUAL_PAGE = 1l;
     private static final String ERROR_NO_SE_HA_PODIDO_OBTENER_EL_IDENTIFICADOR_DEL_CLIENTE_EN_MASMOVIL = "No se ha podido obtener el identificador del cliente en MÁSMÓVIL";
-    private static final int CONTROL_PORTABILIDAD_ORDEN_UNICA_RELANZAR_MENSAJE = 30;
+    private static final int CONTROL_PORTABILIDAD_ORDEN_UNICA_RELANZAR_MENSAJE_MINUTOS = 30;
+    private static final int CREATE_LINE_RELANZAR_MENSAJE_MINUTOS = 10;
 
     static final DateTimeFormatter DATE_FORMAT = new DateTimeFormatterBuilder()
             // date/time
@@ -337,7 +340,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
     }
 
     @Override
-    public Optional<String> createNewLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException {
+    public Optional<String> createNewLine(ClienteCCDTO cliente, AbonadosCCDTO abonado) throws DataErrorException, RelaunchMessageException {
         Optional<String> customerId = getCustomerId(cliente);
 
         if (!customerId.isPresent()) {
@@ -420,7 +423,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
         }
     }
 
-    private Optional<String> createLine(String idClienteMasMovil, NewLineRequest newLine) throws DataErrorException {
+    private Optional<String> createLine(String idClienteMasMovil, NewLineRequest newLine) throws DataErrorException, RelaunchMessageException {
         try {
             cuentaApi.getApiClient().setApiKey(authenticationService.login());
             cuentaApi.addOrderItem(newLine, idClienteMasMovil);
@@ -443,7 +446,14 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
                 return Optional.of(orderId);
             }
         } catch (ApiException apiEx) {
-            throw new DataErrorException(extractMessageAPIError(apiEx), apiEx);
+            if (apiEx.getCode() == HTTP_STATUS_CODE_400 && UtilsEnum.instance.stringContainsAll(apiEx.getResponseBody(), true, "fallo",
+                    "comunicación", "servidor", "vuelve", "intentarlo")) { // Mensaje original "Fallo de comunicación con el servidor. Vuelve a
+                                                                           // intentarlo más tarde."
+                throw new RelaunchMessageException(String.format("Fallo de comunicación interno de MásMóvil. Se reintentará en %d minutos",
+                        CREATE_LINE_RELANZAR_MENSAJE_MINUTOS), CREATE_LINE_RELANZAR_MENSAJE_MINUTOS);
+            } else {
+                throw new DataErrorException(extractMessageAPIError(apiEx), apiEx);
+            }
         }
     }
 
@@ -507,11 +517,11 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
                                 orderApi.cancelOI(inlineResponse.get().getOrderDetail().getId(), "Decision operador", "Equivocacion");
 
                                 throw new RelaunchMessageException("Solicitada cancelación orden: " + inlineResponse.get().getOrderDetail().getId(),
-                                        CONTROL_PORTABILIDAD_ORDEN_UNICA_RELANZAR_MENSAJE);
+                                        CONTROL_PORTABILIDAD_ORDEN_UNICA_RELANZAR_MENSAJE_MINUTOS);
                             } else if (inlineResponse.get().getOrderDetail().getStatus().equals(StatusEnum.ESPERANDO_PARA_CANCELAR)
                                     || inlineResponse.get().getOrderDetail().getStatus().equals(StatusEnum.CANCELANDO)) {
                                 throw new RelaunchMessageException("Esperando cancelación orden: " + inlineResponse.get().getOrderDetail().getId(),
-                                        CONTROL_PORTABILIDAD_ORDEN_UNICA_RELANZAR_MENSAJE);
+                                        CONTROL_PORTABILIDAD_ORDEN_UNICA_RELANZAR_MENSAJE_MINUTOS);
                             } else if (inlineResponse.get().getOrderDetail().getStatus().equals(StatusEnum.PENDIENTE)
                                     || inlineResponse.get().getOrderDetail().getStatus().equals(StatusEnum.ESPERANDO_PARA_ENVIAR)
                                     || inlineResponse.get().getOrderDetail().getStatus().equals(StatusEnum.ENVIADA)) {
