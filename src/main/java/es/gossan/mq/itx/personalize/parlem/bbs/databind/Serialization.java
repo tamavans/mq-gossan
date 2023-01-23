@@ -25,7 +25,6 @@ public class Serialization {
     private static final int INDEX_TYPE = 3;
     private static final int INDEX_SUB_TYPE_CODE = 4;
     private static final int INDEX_INFO = 5;
-    private static final int INDEX_CODE_EXECUTION = 5;
 
     private static ObjectMapper objectMapper;
 
@@ -50,7 +49,7 @@ public class Serialization {
         }
 
         // Transformo el notificationInfo en un JSON
-        notificationInfo = "{\"" + notificationInfo.replace("=", "\":\"").replace(",", "\",\"") + "\"}";
+        notificationInfo = "{\"" + notificationInfo.replace(":", "_").replace("=", "\":\"").replace(",", "\",\"") + "\"}";
         return objectMapper.readValue(notificationInfo, typeReference);
     }
 
@@ -71,12 +70,6 @@ public class Serialization {
         notificationObject.setSubTypeCode(Integer.parseInt(split[INDEX_SUB_TYPE_CODE]));
         notificationObject.setInfo(split[INDEX_INFO]);
 
-        try {
-            notificationObject.setCodExecution(Integer.parseInt(split[INDEX_CODE_EXECUTION]));
-        } catch (Exception e) {
-            notificationObject.setCodExecution(1);
-        }
-
         return notificationObject;
     }
 
@@ -93,7 +86,6 @@ public class Serialization {
         notificationSB.append(NOTIFICATION_CHART_SPLIT).append(notification.getType().getValue());
         notificationSB.append(NOTIFICATION_CHART_SPLIT).append(String.format("%03d", notification.getSubTypeCode()));
         notificationSB.append(NOTIFICATION_CHART_SPLIT).append(notification.getInfo());
-        notificationSB.append(NOTIFICATION_CHART_SPLIT).append(notification.getCodExecution());
 
         return notificationSB.toString();
     }

@@ -766,25 +766,15 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
         }
     }
 
-    private void tratarError(MessageMQDTO message, Exception e) {
+    private void tratarError(MessageMQDTO message, Exception exception) {
         try {
-            Notification notification = Serialization.deserializeNotification(message.getMessage());
-
-            if (notification.getCodExecution() == 1 || notification.getCodExecution() == MAX_COD_EXECUTION) {
-                enviarMail(notification.getCodExecution(), message.getId(), e);
+            if (message.getCodEx() == 1 || message.getCodEx() == MAX_COD_EXECUTION) {
+                enviarMail(message.getCodEx(), message.getId(), exception);
             }
 
-            if (notification.getCodExecution() < MAX_COD_EXECUTION) {
-                MessageMQDTO messageCopia = UtilsEnum.instance.clone(message);
-
-                messageCopia.setId(null);
-                messageCopia.setDateEx(nextExecution(notification.getCodExecution() + 1));
-
-                notification.setCodExecution(notification.getCodExecution() + 1);
-
-                messageCopia.setMessage(Serialization.serializeNotification(notification));
-
-                messageMQService.create(messageCopia);
+            if (message.getCodEx() < MAX_COD_EXECUTION) {
+                message.setRelaunch(true);
+                message.setRelaunchDate(nextExecution(message.getCodEx() + 1));
             }
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
