@@ -433,7 +433,7 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
                 // Busco ItemPackageInstance en los servicios del abonado
                 for (AbonadoServicioCCDTO abonadoServicioLoop : abonado.getServicios()) {
-                    if (abonadoServicioLoop.getExtraData().equals(itemPackageInstance.getPackageInstanceID())) {
+                    if (StringUtils.equals(abonadoServicioLoop.getExtraData(), itemPackageInstance.getPackageInstanceID())) {
                         abonadoServicio = abonadoServicioLoop;
                         break;
                     }
@@ -639,7 +639,8 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
         }
 
         if (periodo == null) {
-            throw new DataErrorException(String.format("No encontrado un periodo para ciclo: %d y fecha: %tY-m-d", codCliclo, fecha));
+            throw new DataErrorException(
+                    String.format("No encontrado un periodo para ciclo: %d y fecha: %tY-%tm-%td", codCliclo, fecha, fecha, fecha));
         }
 
         ClientesBIDTO cliente = new ClientesBIDTO();
@@ -650,15 +651,15 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
         List<ClientesBIDTO> clientesBiList = clientesBIService.find(cliente);
 
         if (clientesBiList == null || clientesBiList.isEmpty()) {
-            throw new DataErrorException(
-                    String.format("No encontrado un periodo para el cliente: %d, ciclo: %d y fecha: %tY-m-d", codCliente, codCliclo, fecha));
+            throw new DataErrorException(String.format("No encontrado un periodo para el cliente: %d, ciclo: %d y fecha: %tY-%tm-%td", codCliente,
+                    codCliclo, fecha, fecha, fecha));
         }
 
         if (clientesBiList.size() == 1) {
             return clientesBiList.get(0);
         } else {
-            throw new DataErrorException(
-                    String.format("Encontrado más del un periodo para el cliente: %d, ciclo: %d, fecha: %tY-m-d", codCliente, codCliclo, fecha));
+            throw new DataErrorException(String.format("Encontrado más del un periodo para el cliente: %d, ciclo: %d, fecha: %tY-%tm-%td", codCliente,
+                    codCliclo, fecha, fecha, fecha));
         }
     }
 
