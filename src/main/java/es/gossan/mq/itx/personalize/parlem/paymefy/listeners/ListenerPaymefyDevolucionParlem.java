@@ -242,7 +242,7 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
 
     private void enviarMail(int codExecution, long messageId, Long codCliente, String numFactura, String exception) {
         try {
-            Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION);
+            Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION + "_PAYMEFY_DEVOLUCION_PARLEM");
             if (email.isPresent() && !StringUtils.isBlank(email.get().getValor())) {
 
                 TreeMap<String, Object> values = new TreeMap<>();
