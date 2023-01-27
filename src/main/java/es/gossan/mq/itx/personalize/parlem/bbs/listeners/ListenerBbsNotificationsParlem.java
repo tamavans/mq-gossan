@@ -54,7 +54,6 @@ import es.gossan.it.masmovil.externalclient.client.model.SearchSubscriptionPkgiR
 import es.gossan.it.masmovil.externalclient.client.model.Subscription;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
-import es.gossan.mq.app.service.MessageMQService;
 import es.gossan.mq.core.ActionListener;
 import es.gossan.mq.core.exceptions.RuleBusinessException;
 import es.gossan.mq.it.comunication.MailService;
@@ -88,6 +87,7 @@ import es.gossan.mq.itx.personalize.parlem.bbs.model.SubscriptionSubTypeEnum;
 public class ListenerBbsNotificationsParlem implements ActionListener {
 
     private static final String PARAM_MQ_LISTENER_BBS_NOTIFICATIONS_PARLEM_MOTIVO_OPER_BAJA = "MQ_LISTENER_BBS_NOTIFICATIONS_PARLEM_MOTIVO_OPER_BAJA";
+    private static final int COD_EXECUTION_SEND_EMAIL_ERROR = 1;
     private static final int MAX_COD_EXECUTION = 10;
     private static final int MAX_HOURS_EXECUTION = 24 * 7; // 7 Días
     private static final String ERROR_SUB_TYPE_CODE_NO_VALIDO = "SubTypeCode no válido";
@@ -116,8 +116,6 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
     protected GSParamService gsParamService;
     @Autowired
     protected MailService mailService;
-    @Autowired
-    private MessageMQService messageMQService;
 
     private SubscriptionBasicWebApi subscriptionBasicWebApi;
     private SubscriberEsApi subscriberEsApi;
@@ -722,7 +720,7 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
      *            El valor debe de ser mayor o igual 1
      * @return
      */
-    private static Date nextExecution(int codExecution) {
+    private Date nextExecution(int codExecution) {
         double incremento = Math.pow(MAX_HOURS_EXECUTION, 1.0 / (MAX_COD_EXECUTION - 1));
 
         Calendar calendar = Calendar.getInstance();
@@ -735,7 +733,12 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
     private void enviarMail(int codExecution, long messageId, Exception e) {
         try {
-            Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION);
+            Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION + "_BBS_NOTIFICATIONS_PARLEM");
+
+            if (!email.isPresent() || StringUtils.isBlank(email.get().getValor())) {
+                email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION);
+            }
+
             if (email.isPresent() && !StringUtils.isBlank(email.get().getValor())) {
 
                 Map<String, Object> values = new HashMap<>();
@@ -747,18 +750,16 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                 Map<String, Object> params = new HashMap<>();
                 params.put("values", values);
 
-                if (codExecution == 1) {
-                    params.put("title", String.format("Error de provisión en %s. Seguiremos ejecutando el mensaje durante los próximos %d días.",
-                            this.getClass().getName(), MAX_HOURS_EXECUTION / 24));
+                if (codExecution == COD_EXECUTION_SEND_EMAIL_ERROR) {
+                    params.put("title",
+                            "Error de provisión. Corrija el problema, el sistema seguirá ejecutando el mensaje durante los próximos días.");
                 } else {
                     params.put("title",
-                            String.format(
-                                    "Error de provisión en %s. Durante los últimos %d días no se ha corregido el problema, se finaliza la ejecución.",
-                                    this.getClass().getName(), MAX_HOURS_EXECUTION / 24));
+                            "Error de provisión. Durante los últimos días se ha intentado provisionar pero no ha sido posible, se finaliza la ejecución.");
                 }
 
                 MailDTO mail = new MailDTO();
-                mail.setSubject("Error de provisión en " + this.getClass().getName());
+                mail.setSubject("Provisión mensaje " + messageId + " en " + this.getClass().getName());
                 mail.setMails(Arrays.asList(UtilsEnum.instance.tokenizer(email.get().getValor())));
                 mail.setTemplate("notificacion_generico.vm");
                 mail.setParamsTemplate(params);
@@ -772,7 +773,7 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
     private void tratarError(MessageMQDTO message, Exception exception) {
         try {
-            if (message.getCodEx() == 1 || message.getCodEx() == MAX_COD_EXECUTION) {
+            if (message.getCodEx() == COD_EXECUTION_SEND_EMAIL_ERROR || message.getCodEx() == MAX_COD_EXECUTION) {
                 enviarMail(message.getCodEx(), message.getId(), exception);
             }
 

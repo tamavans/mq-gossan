@@ -54,6 +54,7 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
 
     private static final Logger LOGGER = LogManager.getLogger(ListenerPaymefyDevolucionParlem.class);
 
+    private static final int COD_EXECUTION_SEND_EMAIL_ERROR = 1;
     private static final int MAX_COD_EXECUTION = 10;
     private static final int MAX_HOURS_EXECUTION = 24 * 7; // 7 Días
     private static final String MAIL_PARAM_TITLE = "title";
@@ -131,7 +132,7 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
             paymefyConnector.createInvoice(Long.parseLong(paramCustomerId.get().getValor()), invoiceId, messageDevolucion.getDevolucion(),
                     introCartera);
 
-            if (message.getCodEx() > 1) {
+            if (message.getCodEx() > COD_EXECUTION_SEND_EMAIL_ERROR) {
                 enviarMail(message.getCodEx(), message.getId(), introCartera.getFactura().getClienteDTO().getId(),
                         introCartera.getFactura().getNumFactura(), null);
             }
@@ -230,7 +231,7 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
     }
 
     private void tratarError(MessageMQDTO message, Long codCliente, String numFactura, String exception) {
-        if (message.getCodEx() == 1 || message.getCodEx() == MAX_COD_EXECUTION) {
+        if (message.getCodEx() == COD_EXECUTION_SEND_EMAIL_ERROR || message.getCodEx() == MAX_COD_EXECUTION) {
             enviarMail(message.getCodEx(), message.getId(), codCliente, numFactura, exception);
         }
 
@@ -243,6 +244,11 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
     private void enviarMail(int codExecution, long messageId, Long codCliente, String numFactura, String exception) {
         try {
             Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION + "_PAYMEFY_DEVOLUCION_PARLEM");
+
+            if (!email.isPresent() || StringUtils.isBlank(email.get().getValor())) {
+                email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION);
+            }
+
             if (email.isPresent() && !StringUtils.isBlank(email.get().getValor())) {
 
                 TreeMap<String, Object> values = new TreeMap<>();
@@ -269,16 +275,13 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
                 params.put(MAIL_PARAM_VALUES, values);
 
                 if (StringUtils.isNotBlank(exception)) {
-                    if (codExecution == 1) {
-
-                        params.put(MAIL_PARAM_TITLE, String.format(
-                                "Error de provisión. El mensaje se seguirá ejecutando durante los próximos %d días.", MAX_HOURS_EXECUTION / 24));
-
+                    if (codExecution == COD_EXECUTION_SEND_EMAIL_ERROR) {
+                        params.put(MAIL_PARAM_TITLE,
+                                "Error de provisión. Corrija el problema, el sistema seguirá ejecutando el mensaje durante los próximos días.");
                     } else if (codExecution == MAX_COD_EXECUTION) {
 
-                        params.put(MAIL_PARAM_TITLE, String.format(
-                                "Error de provisión. Durante los últimos %d días no se ha corregido el problema, se finaliza la ejecución del mensaje.",
-                                MAX_HOURS_EXECUTION / 24));
+                        params.put(MAIL_PARAM_TITLE,
+                                "Error de provisión. Durante los últimos días se ha intentado provisionar pero no ha sido posible, se finaliza la ejecución.");
                     }
                 } else {
                     params.put(MAIL_PARAM_TITLE, "Provisión ejecutada con éxito.");
@@ -304,7 +307,7 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
      *            El valor debe de ser mayor o igual 1
      * @return
      */
-    private static Date nextExecution(int codExecution) {
+    private Date nextExecution(int codExecution) {
         double incremento = Math.pow(MAX_HOURS_EXECUTION, 1.0 / (MAX_COD_EXECUTION - 1));
 
         Calendar calendar = Calendar.getInstance();
