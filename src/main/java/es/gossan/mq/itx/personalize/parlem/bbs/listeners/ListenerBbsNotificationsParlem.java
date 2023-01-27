@@ -25,8 +25,10 @@ import es.gossan.common.dto.app.bi.facturacion.CargosBIDTO;
 import es.gossan.common.dto.app.bi.facturacion.ClientesBIDTO;
 import es.gossan.common.dto.app.bi.facturacion.ConceptosBIDTO;
 import es.gossan.common.dto.app.bi.facturacion.PeriodosBIDTO;
+import es.gossan.common.dto.app.cc.abonados.AbonadoObsCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
+import es.gossan.common.dto.app.ge.MotivosOperGEDTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.app.mk.comercial.ServiciosMKDTO;
@@ -85,6 +87,7 @@ import es.gossan.mq.itx.personalize.parlem.bbs.model.SubscriptionSubTypeEnum;
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 public class ListenerBbsNotificationsParlem implements ActionListener {
 
+    private static final String PARAM_MQ_LISTENER_BBS_NOTIFICATIONS_PARLEM_MOTIVO_OPER_BAJA = "MQ_LISTENER_BBS_NOTIFICATIONS_PARLEM_MOTIVO_OPER_BAJA";
     private static final int MAX_COD_EXECUTION = 10;
     private static final int MAX_HOURS_EXECUTION = 24 * 7; // 7 Días
     private static final String ERROR_SUB_TYPE_CODE_NO_VALIDO = "SubTypeCode no válido";
@@ -306,7 +309,7 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                     abonadosCCService.modify(abonado);
                 }
 
-                sincronizarCargoExtra(searchSubscriptionPkgiResponse.getItemList(), abonado, servicioMasmovilExternalClientList);
+                sincronizarCargoExtra(abonado, searchSubscriptionPkgiResponse.getItemList(), servicioMasmovilExternalClientList);
 
                 sincronizarFechaBaja(abonado, searchSubscriptionPkgiResponse.getItemList());
             }
@@ -557,7 +560,7 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
         return requiereGuardar;
     }
 
-    private void sincronizarCargoExtra(List<ItemPackageInstanceAdvanced> itemPackageInstanceAdvancedList, AbonadosCCDTO abonado,
+    private void sincronizarCargoExtra(AbonadosCCDTO abonado, List<ItemPackageInstanceAdvanced> itemPackageInstanceAdvancedList,
             List<ServicioMasmovilExternalClientPRDTO> servicioMasmovilExternalClientAllList) throws DataRuleException, DataErrorException {
 
         for (ItemPackageInstanceAdvanced itemPackageInstanceAdvancedLoop : itemPackageInstanceAdvancedList) {
@@ -796,6 +799,14 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
     private void sincronizarFechaBaja(AbonadosCCDTO abonado, List<ItemPackageInstanceAdvanced> itemPackageInstanceAdvancedList)
             throws DataRuleException, DataErrorException {
         if (abonado.getFecBaja() == null) {
+            MotivosOperGEDTO motivosOperBaja;
+
+            Optional<ParamGSDTO> param = gsParamService.find(PARAM_MQ_LISTENER_BBS_NOTIFICATIONS_PARLEM_MOTIVO_OPER_BAJA);
+            if (param.isPresent() && StringUtils.isNumeric(param.get().getValor())) {
+                motivosOperBaja = new MotivosOperGEDTO(Long.parseLong(param.get().getValor()));
+            } else {
+                throw new DataErrorException(String.format("Falta parámetro %s", PARAM_MQ_LISTENER_BBS_NOTIFICATIONS_PARLEM_MOTIVO_OPER_BAJA));
+            }
 
             Date fecBaja = null;
 
@@ -817,6 +828,8 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
             if (fecBaja != null) {
                 abonado.setFecBaja(fecBaja);
+                abonado.setAbonadoObs(new AbonadoObsCCDTO());
+                abonado.getAbonadoObs().setMotivo(motivosOperBaja);
                 abonadosCCService.bajaAbonado(abonado);
             }
         }
