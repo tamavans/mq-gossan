@@ -1,7 +1,7 @@
 package es.gossan.mq.itx.personalize.parlem.bbs.model;
 
 public enum NotificationTypeEnum {
-    PORTABILITY("Portability"),
+    PORTA("Porta"),
 
     TOPUP("Topup"),
 

@@ -159,7 +159,7 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                 } else {
                     throw new RuleBusinessException(ERROR_SUB_TYPE_CODE_NO_VALIDO);
                 }
-            } else if (notification.getType() == NotificationTypeEnum.PORTABILITY) {
+            } else if (notification.getType() == NotificationTypeEnum.PORTA) {
                 PortabilitySubTypeEnum portabilitySubTypeEnum = PortabilitySubTypeEnum.fromValue(notification.getSubTypeCode());
 
                 if (portabilitySubTypeEnum == PortabilitySubTypeEnum.CANCELLED) {
