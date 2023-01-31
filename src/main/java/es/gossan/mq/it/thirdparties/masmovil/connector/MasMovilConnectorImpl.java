@@ -449,8 +449,7 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
             if (apiEx.getCode() == HTTP_STATUS_CODE_400 && UtilsEnum.instance.stringContainsAll(apiEx.getResponseBody(), true, "fallo",
                     "comunicación", "servidor", "vuelve", "intentarlo")) { // Mensaje original "Fallo de comunicación con el servidor. Vuelve a
                                                                            // intentarlo más tarde."
-                throw new RelaunchMessageException(String.format("Fallo de comunicación interno de MásMóvil. Se reintentará en %d minutos",
-                        CREATE_LINE_RELANZAR_MENSAJE_MINUTOS), CREATE_LINE_RELANZAR_MENSAJE_MINUTOS);
+                throw new RelaunchMessageException("Fallo de comunicación interno de MásMóvil.", CREATE_LINE_RELANZAR_MENSAJE_MINUTOS);
             } else {
                 throw new DataErrorException(extractMessageAPIError(apiEx), apiEx);
             }

@@ -123,11 +123,7 @@ public class ListenerAltaAbonado implements ActionListener {
                 }
             }
         } catch (RelaunchMessageException e) {
-            if (!tratarRelaunchMessageException(e, message)) {
-                sendMail(message, abonado, e.getMessage() + " - Número de reintento excedidos");
-                LOGGER.error(e.getMessage(), e);
-                error = ErrorMQBuilder.create.from(this.getClass(), e.getMessage() + " - Número de reintento excedidos");
-            }
+            error = tratarRelaunchMessageException(message, abonado, e);
         } catch (Exception e) {
             LOGGER.error(e.getMessage(), e);
             error = ErrorMQBuilder.create.from(this.getClass(), e);
@@ -280,35 +276,34 @@ public class ListenerAltaAbonado implements ActionListener {
         abonadosAtributosCCService.persistir(abonadoAtributo);
     }
 
-    private boolean tratarRelaunchMessageException(RelaunchMessageException e, MessageMQDTO message) {
+    private ErrorMQDTO tratarRelaunchMessageException(MessageMQDTO message, AbonadosCCDTO abonado, RelaunchMessageException e) {
+        ErrorMQDTO error = null;
         try {
-            Map<String, ?> values = MessageTransform.instance.toMap(message);
-            Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
-            int codEjecucion = values.get(ConstantesMQ.AttributesJSON.COD_EJECUCION) == null ? 0
-                    : ((Number) values.get(ConstantesMQ.AttributesJSON.COD_EJECUCION)).intValue();
+            String atributoEstadoTelefoniaValue;
 
-            if (codEjecucion < TRATAR_RELAUNCH_MESSAGE_EXCEPTION_NUMERO_REINTENTOS) {
-                Map<String, Object> valuesForMessage = new HashMap<>();
-                valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_ABONADO, codAbonado);
-                valuesForMessage.put(ConstantesMQ.AttributesJSON.COD_EJECUCION, ++codEjecucion);
-
+            if (message.getCodEx() < TRATAR_RELAUNCH_MESSAGE_EXCEPTION_NUMERO_REINTENTOS) {
                 Calendar calendar = Calendar.getInstance();
                 calendar.add(Calendar.MINUTE, e.getMinutes());
 
-                MessageMQDTO messageMQDTO = new MessageMQDTO(MessageTransform.instance.toJson(valuesForMessage), message.getQueue());
+                message.setRelaunch(true);
+                message.setRelaunchDate(calendar.getTime());
 
-                messageMQDTO.setDateEx(calendar.getTime());
+                atributoEstadoTelefoniaValue = String.format("%s Se reintenta en %d minutos.", e.getMessage(), e.getMinutes());
+            } else {
+                atributoEstadoTelefoniaValue = String.format("%s Número de reintento excedidos.", e.getMessage());
 
-                messageMQService.create(messageMQDTO);
+                sendMail(message, abonado, atributoEstadoTelefoniaValue);
 
-                persistirAtributoEstadoTelefonia(codAbonado, e.getMessage());
+                LOGGER.error(e.getMessage(), e);
+
+                error = ErrorMQBuilder.create.from(this.getClass(), atributoEstadoTelefoniaValue);
             }
 
-            return true;
+            persistirAtributoEstadoTelefonia(abonado.getId(), atributoEstadoTelefoniaValue);
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }
 
-        return false;
+        return error;
     }
 }
