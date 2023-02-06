@@ -87,6 +87,7 @@ import es.gossan.mq.itx.personalize.parlem.bbs.model.SubscriptionSubTypeEnum;
 public class ListenerBbsNotificationsParlem implements ActionListener {
 
     private static final String PARAM_MQ_LISTENER_BBS_NOTIFICATIONS_PARLEM_MOTIVO_OPER_BAJA = "MQ_LISTENER_BBS_NOTIFICATIONS_PARLEM_MOTIVO_OPER_BAJA";
+    private static final String PARAM_MQ_LISTENER_BBS_NOTIFICATIONS_PARLEM_MOTIVO_OPER_REHABILITACION = "MQ_LISTENER_BBS_NOTIFICATIONS_PARLEM_MOTIVO_OPER_REHABILITACION";
     private static final int COD_EXECUTION_SEND_EMAIL_ERROR = 1;
     private static final int MAX_COD_EXECUTION = 10;
     private static final int MAX_HOURS_EXECUTION = 24 * 7; // 7 Días
@@ -279,8 +280,10 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
                 AbonadosCCDTO abonado = configurarAbonado(Long.parseLong(getSubscriptionResponse.getSubscription().getExternalID()));
 
+                abonado = sincronizarAnularBajaRehabilitacion(abonado, getSubscriptionResponse.getSubscription());
+
                 /*
-                 * La fecha de operación la vamos a utilizar para ordenar los servicios detal manera que, no podruzcan error de solape al modificar
+                 * La fecha de operación la vamos a utilizar para ordenar los servicios de tal manera que, no podruzcan error de solape al modificar
                  * servicios que tienen más de un codsec
                  */
                 inicializarFecOperacionServicios(abonado);
@@ -818,7 +821,6 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                 if (itemPackageInstance.getPackageType() == PackageTypeEnum.SUBSCRIPTION_INITIAL) {
                     if (itemPackageInstance.getContractEndDate() == null) {
                         fecBaja = null;
-                        break;
                     } else {
                         if (fecBaja == null || itemPackageInstance.getContractEndDate().compareTo(fecBaja) > 0) {
                             fecBaja = itemPackageInstance.getContractEndDate();
@@ -828,12 +830,44 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
             }
 
             if (fecBaja != null) {
-                abonado.setFecBaja(fecBaja);
+                abonado.setFecBaja(UtilsEnum.instance.addDaysToDate(fecBaja, 1));
                 abonado.setAbonadoObs(new AbonadoObsCCDTO());
                 abonado.getAbonadoObs().setMotivo(motivosOperBaja);
                 abonadosCCService.bajaAbonado(abonado);
             }
         }
+    }
+
+    private AbonadosCCDTO sincronizarAnularBajaRehabilitacion(AbonadosCCDTO abonado, Subscription subscription)
+            throws DataRuleException, DataErrorException {
+        if (abonado.getFecInstalacion() != null && abonado.getFecBaja() != null && subscription.getFirstActivationDate() != null) {
+
+            int comparacion = UtilsEnum.instance.limpiarFecha(subscription.getFirstActivationDate())
+                    .compareTo(UtilsEnum.instance.addDaysToDate(abonado.getFecBaja(), -1));
+
+            if (comparacion == 0) {
+                abonadosCCService.anularBajaAbonado(abonado);
+                return configurarAbonado(abonado.getId());
+            } else if (comparacion > 0) {
+                MotivosOperGEDTO motivosOperRehabilitacion;
+
+                Optional<ParamGSDTO> param = gsParamService.find(PARAM_MQ_LISTENER_BBS_NOTIFICATIONS_PARLEM_MOTIVO_OPER_REHABILITACION);
+                if (param.isPresent() && StringUtils.isNumeric(param.get().getValor())) {
+                    motivosOperRehabilitacion = new MotivosOperGEDTO(Long.parseLong(param.get().getValor()));
+                } else {
+                    throw new DataErrorException(
+                            String.format("Falta parámetro %s", PARAM_MQ_LISTENER_BBS_NOTIFICATIONS_PARLEM_MOTIVO_OPER_REHABILITACION));
+                }
+
+                abonado.setFechaOperacion(subscription.getFirstActivationDate());
+                abonado.setAbonadoObs(new AbonadoObsCCDTO());
+                abonado.getAbonadoObs().setMotivo(motivosOperRehabilitacion);
+                abonadosCCService.rehabilitarAbonado(abonado);
+                return configurarAbonado(abonado.getId());
+            }
+        }
+
+        return abonado;
     }
 
     private long milisegundosEntreDosFechas(Date fecDesde, Date fecHasta) {

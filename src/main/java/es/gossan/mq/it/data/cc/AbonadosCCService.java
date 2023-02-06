@@ -27,4 +27,8 @@ public interface AbonadosCCService extends BeGossanBasicService<AbonadosCCDTO> {
     List<AbonadosCCDTO> obtenerHistoricoAbonado(AbonadosCCDTO dto) throws DataRuleException, DataErrorException;
 
     void bajaAbonado(AbonadosCCDTO dto) throws DataRuleException, DataErrorException;
+
+    void anularBajaAbonado(AbonadosCCDTO dto) throws DataRuleException, DataErrorException;
+
+    void rehabilitarAbonado(AbonadosCCDTO dto) throws DataRuleException, DataErrorException;
 }
