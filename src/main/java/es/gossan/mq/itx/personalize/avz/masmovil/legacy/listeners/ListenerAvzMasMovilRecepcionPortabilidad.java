@@ -20,7 +20,7 @@ public class ListenerAvzMasMovilRecepcionPortabilidad extends ListenerMasMovilAl
 
             @Qualifier("masMovilLegacyConnector") PhoneAPIConnector servicePhoneConnector,
 
-            @Qualifier("masMovilAvzPostCreateLineAbonadoActionImpl") PostCreateLineAbonadoAction postCreateLineAbonadoAction) {
+            @Qualifier("avzPostCreateLineAbonadoActionImpl") PostCreateLineAbonadoAction postCreateLineAbonadoAction) {
         super(servicePhoneConnector, postCreateLineAbonadoAction);
     }
 

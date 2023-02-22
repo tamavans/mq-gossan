@@ -3,7 +3,6 @@ package es.gossan.mq.itx.personalize.avz.listeners;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,10 +25,7 @@ import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.app.mk.comercial.PaqueteServicioMKDTO;
 import es.gossan.common.dto.app.mk.comercial.PaquetesMKDTO;
-import es.gossan.common.dto.app.mk.comercial.ServiciosMKDTO;
 import es.gossan.common.dto.app.pr.ProvisionEnum;
-import es.gossan.common.dto.app.pr.ServicioMasMovilPRDTO;
-import es.gossan.common.dto.app.pr.ServicioPTVMovilPRDTO;
 import es.gossan.common.dto.mail.MailDTO;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
@@ -51,9 +47,8 @@ import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.data.mk.PaqueteServiciosMKService;
 import es.gossan.mq.it.data.system.GSParamService;
-import es.gossan.mq.it.thirdparties.masmovil.actions.ServiciosContratablesMasMovil;
-import es.gossan.mq.it.thirdparties.ptv.movil.actions.ServiciosContratablesPTV;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
+import es.gossan.mq.itx.personalize.avz.AvzAbonadoBusiness;
 import es.gossan.mq.itx.personalize.avz.AvzSincronizarAbonadoPadre;
 
 @Component("listenerAvzMovilEditarAbonado")
@@ -78,10 +73,6 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
     @Autowired
     protected GSParamService gsParamService;
     @Autowired
-    private ServiciosContratablesPTV serviciosContratablesPTV;
-    @Autowired
-    private ServiciosContratablesMasMovil serviciosContratablesMasMovil;
-    @Autowired
     private AvzSincronizarAbonadoPadre avzSincronizarAbonadoPadre;
     @Autowired
     private PhoneAPIConnector masmovilConnector;
@@ -91,6 +82,8 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
     private ClientesCCService clientesCCService;
     @Autowired
     private ClienteAtributoCCService clienteAtributoCCService;
+    @Autowired
+    private AvzAbonadoBusiness avzAbonadoBusiness;
 
     public ErrorMQDTO doAction(MessageMQDTO message) {
         ErrorMQDTO error = null;
@@ -113,7 +106,13 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
                             abonadoOld = abonadosCCService.findById(new AbonadosCCDTO(codAbonado, abonadoNew.getCodSec()));
                             abonadoOld.setFecHasta(message.getDateIn());
                         } else {
-                            abonadoOld = abonadosCCService.findById(new AbonadosCCDTO(codAbonado, abonadoNew.getCodSec() - 1));
+                            long codSec = abonadoNew.getCodSec();
+
+                            do {
+                                codSec -= 1;
+
+                                abonadoOld = abonadosCCService.findById(new AbonadosCCDTO(codAbonado, codSec));
+                            } while (codSec > 0 && abonadoOld.getFecDesde().compareTo(abonadoOld.getFecHasta()) >= 0);
                         }
 
                         if (abonadoOld.getPaquete().getId() != 99 && abonadoNew.getPaquete().getId() != 99) {
@@ -123,7 +122,7 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
                         } else if (abonadoOld.getPaquete().getId() != 99 && abonadoNew.getPaquete().getId() == 99) {
                             beforeXAfter99(abonadoOld, abonadoNew);
                         } else {
-                            // before99After99(abonadoNew);
+                            // En este caso no hacemos nada
                         }
 
                         if (StringUtils.isNoneBlank(abonadoNew.getTxtAlias())) {
@@ -160,23 +159,23 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
                         } else if (abonado.getCodProvision() == ProvisionEnum.PTV_MOVIL.getValue()) {
                             activa = pTVRestMovilConnector.existsLine(abonado.getCliente(), abonado.getTxtTerminal());
                         } else {
-                            throw new DataRuleException(
-                                    " El abonado " + abonado.getTxtTerminal() + " tiene asignado un valor del parámetro Provisión no válido.");
+                            throw new DataRuleException(String.format(" El abonado %s tiene asignado un valor del parámetro Provisión no válido.",
+                                    abonado.getTxtTerminal()));
                         }
                     } else {
                         return false;
                     }
                 } else {
-                    throw new DataRuleException(" El abonado " + abonado.getTxtTerminal() + " no tiene asignado el parámetro Provisión.");
+                    throw new DataRuleException(String.format(" El abonado %s no tiene asignado el parámetro Provisión.", abonado.getTxtTerminal()));
                 }
             }
         } else {
-            throw new DataRuleException(" El abonado " + abonado.getTxtTerminal() + " no tiene asignado el atributo Provisionable.");
+            throw new DataRuleException(String.format(" El abonado %s no tiene asignado el atributo Provisionable.", abonado.getTxtTerminal()));
         }
 
         if (!activa)
-            throw new DataRuleException(
-                    " El abonado " + abonado.getTxtTerminal() + " no está activo en el proveedor de servicios, no se permite la modificación.");
+            throw new DataRuleException(String.format(" El abonado %s no está activo en el proveedor de servicios, no se permite la modificación.",
+                    abonado.getTxtTerminal()));
 
         return true;
     }
@@ -212,7 +211,9 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
             }
         }
 
-        addServices(abonadoNew, null);
+        if (avzAbonadoBusiness.addServices(abonadoNew, null)) {
+            abonadosCCService.modify(abonadoNew);
+        }
     }
 
     private void before99AfterX(AbonadosCCDTO abonadoOld, AbonadosCCDTO abonadoNew) throws DataErrorException, DataRuleException {
@@ -242,7 +243,9 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
                 abonadosCCService.modify(abonadoNew);
         }
 
-        addServices(abonadoNew, null);
+        if (avzAbonadoBusiness.addServices(abonadoNew, null)) {
+            abonadosCCService.modify(abonadoNew);
+        }
     }
 
     private void beforeXAfter99(AbonadosCCDTO abonadoOld, AbonadosCCDTO abonadoNew) throws DataErrorException, DataRuleException {
@@ -290,24 +293,6 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
         }
 
         return listIdServiciosPaquete;
-    }
-
-    private AbonadoServicioCCDTO createOptionalService(AbonadosCCDTO abonado, Date fecDesde, PaqueteServicioMKDTO item, String txtConcepto) {
-        AbonadoServicioCCDTO abonadoServicio;
-        abonadoServicio = new AbonadoServicioCCDTO();
-        abonadoServicio.setAbonado(abonado);
-        abonadoServicio.setServicio(new ServiciosMKDTO(item.getServicio().getId(), item.getServicio().getName()));
-        abonadoServicio.setFecHasta(null);
-        abonadoServicio.setFecDesde(UtilsEnum.instance.limpiarFecha(fecDesde));
-        abonadoServicio.setIndFacturable(item.getIndFacturable());
-        abonadoServicio.setNumCiclosFact(item.getNumCiclosFact());
-        abonadoServicio.setNumCiclosAplicar(item.getNumCiclosAplicar());
-        abonadoServicio.setImpPrecio(item.getImpPrecio());
-        abonadoServicio.setTxtConcepto(txtConcepto);
-
-        logger(abonadoServicio, true);
-
-        return abonadoServicio;
     }
 
     // Esta función recibe una lista de abonadoServicios y devuelve la misma lista sólo cón los codSec más altos por cada servicio.
@@ -399,108 +384,6 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }
-    }
-
-    private void addServices(AbonadosCCDTO abonado, Date fecFacturacion) throws DataRuleException, DataErrorException {
-
-        if (abonado.getPaquete().getId() == 99)
-            throw new DataRuleException(
-                    " El abonado " + abonado.getTxtTerminal() + " no puede tener asociado el paquete " + abonado.getPaquete().getName());
-
-        PaqueteServicioMKDTO filtroServicios = new PaqueteServicioMKDTO();
-        filtroServicios.setPaquete(abonado.getPaquete());
-        List<PaqueteServicioMKDTO> paqueteServicios = paqueteServiciosMKService.find(filtroServicios);
-        boolean modify = false;
-
-        if (paqueteServicios != null && !paqueteServicios.isEmpty()) {
-
-            // Busco los servicios opcionales que tienen el abonado actualmente para no copiar los servicios que ya exista
-            AbonadoServicioCCDTO abonadoServicio = new AbonadoServicioCCDTO();
-            abonadoServicio.setAbonado(abonado);
-            List<AbonadoServicioCCDTO> listAbonadoServicioActual = lastCodSecAbonandoServicio(abonadoServicioCCService.find(abonadoServicio));
-
-            if (abonado.getServicios() == null)
-                abonado.setServicios(new ArrayList<>());
-
-            for (PaqueteServicioMKDTO item : paqueteServicios) {
-                if (item.getbIndOpcional().equals(Boolean.TRUE) && hasServicioContratable(item.getServicio().getId(), abonado.getCodProvision())) {
-
-                    // Busco el servicio que vamos a crear en los servicios actuales del abonado
-                    AbonadoServicioCCDTO abonadoServicioActual = null;
-                    for (AbonadoServicioCCDTO iAbonadoServicioActual : listAbonadoServicioActual) {
-                        if (iAbonadoServicioActual.getServicio().getId().equals(item.getServicio().getId())) {
-
-                            abonadoServicioActual = iAbonadoServicioActual;
-                            break;
-                        }
-                    }
-
-                    // Verificio si podemos crear el servicio
-                    // 1- Si no he encontrado el sericio en el padre creo sin problemas
-                    // 2- Si lo he encontrado en el padre verifico si puedo por crear por fecha
-                    // 2.1- Si la fecha hasta del padre es indefinida no creo ya que el servicio esta activo
-                    // 2.2- Si la fecha hasta del padre está definida ajusto la fecha desde del servicio para que no se solapen
-                    Date fecDesdeServicio = (fecFacturacion == null) ? abonado.getFecDesde() : fecFacturacion;
-                    boolean crear = true;
-
-                    if (abonadoServicioActual != null) {
-                        if (abonadoServicioActual.getFecHasta() == null) {
-                            crear = false;
-                        } else {
-                            if (fecDesdeServicio.compareTo(abonadoServicioActual.getFecHasta()) < 0) {
-                                fecDesdeServicio = abonadoServicioActual.getFecHasta();
-                            }
-                        }
-                    }
-
-                    if (crear && paqueteServicioValido(item, fecDesdeServicio)) {
-                        modify = true;
-                        abonado.getServicios().add(createOptionalService(abonado, fecDesdeServicio, item,
-                                item.getServicio().getName() + " " + abonado.getTxtTerminal()));
-                    }
-                }
-            }
-        }
-
-        if (modify)
-            abonadosCCService.modify(abonado);
-    }
-
-    private boolean paqueteServicioValido(PaqueteServicioMKDTO item, Date fecha) {
-        if (fecha.compareTo(item.getFecDesde()) < 0)
-            return true;
-
-        if (item.getFecHasta() == null) {
-            return fecha.compareTo(item.getFecDesde()) >= 0;
-        } else {
-            return fecha.compareTo(item.getFecDesde()) >= 0 && fecha.compareTo(item.getFecHasta()) < 0;
-        }
-    }
-
-    private boolean hasServicioContratablePTV(long codServicio) throws DataRuleException, DataErrorException {
-
-        Map<Long, List<ServicioPTVMovilPRDTO>> serviciosContratables = serviciosContratablesPTV.serviciosDisponibles();
-
-        return serviciosContratables != null && !serviciosContratables.isEmpty() && serviciosContratables.containsKey(codServicio);
-    }
-
-    private boolean hasServicioContratableMasmovil(long codServicio) throws DataRuleException, DataErrorException {
-
-        Map<Long, List<ServicioMasMovilPRDTO>> serviciosContratables = serviciosContratablesMasMovil.serviciosDisponibles();
-
-        return serviciosContratables != null && !serviciosContratables.isEmpty() && serviciosContratables.containsKey(codServicio);
-    }
-
-    private boolean hasServicioContratable(long codServicio, Integer codProvision) throws DataRuleException, DataErrorException {
-        if (codProvision != null) {
-            if (codProvision == ProvisionEnum.MASMOVIL.getValue()) {
-                return hasServicioContratableMasmovil(codServicio);
-            } else if (codProvision == ProvisionEnum.PTV_MOVIL.getValue()) {
-                return hasServicioContratablePTV(codServicio);
-            }
-        }
-
-        return false;
     }
 
     private AbonadosCCDTO configureAbonado(Long codAbonado) throws DataRuleException, DataErrorException {

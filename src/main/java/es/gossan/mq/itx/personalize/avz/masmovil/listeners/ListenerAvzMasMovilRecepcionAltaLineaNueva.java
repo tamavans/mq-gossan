@@ -19,7 +19,7 @@ public class ListenerAvzMasMovilRecepcionAltaLineaNueva extends ListenerMasMovil
 
             @Qualifier("masmovilConnector") PhoneAPIConnector servicePhoneConnector,
 
-            @Qualifier("masMovilAvzPostCreateLineAbonadoActionImpl") PostCreateLineAbonadoAction postCreateLineAbonadoAction) {
+            @Qualifier("avzPostCreateLineAbonadoActionImpl") PostCreateLineAbonadoAction postCreateLineAbonadoAction) {
         super(servicePhoneConnector, postCreateLineAbonadoAction);
     }
 

@@ -46,7 +46,7 @@ public class ListenerAvzPTVMovilAltaAbonado extends ListenerPTVMovilAltaAbonadoC
 
     @Autowired
     @Lazy
-    @Qualifier("pTVAvzPostCreateLineAbonadoActionImpl")
+    @Qualifier("avzPostCreateLineAbonadoActionImpl")
     private PostCreateLineAbonadoAction postCreateLineAbonadoAction;
 
     private static final String ATTRIBUTE_JSON_CONFIGURE = "configure"; // Vendrá definida una fecha como yyyy-mm-dd y ejecutará configure

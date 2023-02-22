@@ -19,7 +19,7 @@ public class ListenerAvzPTVMovilAltaLineaNueva extends ListenerPTVMovilAltaLinea
 
             @Qualifier("pTVRestMovilConnector") PhoneAPIConnector servicePhoneConnector,
 
-            @Qualifier("pTVAvzPostCreateLineAbonadoActionImpl") PostCreateLineAbonadoAction postCreateLineAbonadoAction) {
+            @Qualifier("avzPostCreateLineAbonadoActionImpl") PostCreateLineAbonadoAction postCreateLineAbonadoAction) {
         super(servicePhoneConnector, postCreateLineAbonadoAction);
     }
 }

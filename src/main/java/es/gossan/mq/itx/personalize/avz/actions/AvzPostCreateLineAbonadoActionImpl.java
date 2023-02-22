@@ -1,46 +1,41 @@
 package es.gossan.mq.itx.personalize.avz.actions;
 
-import java.util.ArrayList;
 import java.util.Date;
-import java.util.List;
 import java.util.Optional;
 
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.config.BeanDefinition;
+import org.springframework.context.annotation.Scope;
+import org.springframework.stereotype.Component;
 
-import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
-import es.gossan.common.dto.app.mk.comercial.PaqueteServicioMKDTO;
-import es.gossan.common.dto.app.mk.comercial.ServiciosMKDTO;
 import es.gossan.common.utils.UtilsEnum;
-import es.gossan.mq.it.data.cc.AbonadoServicioCCService;
 import es.gossan.mq.it.data.cc.AbonadosCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
-import es.gossan.mq.it.data.mk.PaqueteServiciosMKService;
 import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.actions.PostCreateLineAbonadoAction;
+import es.gossan.mq.itx.personalize.avz.AvzAbonadoBusiness;
 import es.gossan.mq.itx.personalize.avz.AvzSincronizarAbonadoPadre;
 import es.gossan.mq.itx.personalize.avz.salesforce.connector.AvzSalesForcePhoneSyncConnector;
 
-public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLineAbonadoAction {
+@Component("avzPostCreateLineAbonadoActionImpl")
+@Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
+public class AvzPostCreateLineAbonadoActionImpl implements PostCreateLineAbonadoAction {
 
     @Autowired
     private AbonadosCCService abonadosCCService;
     @Autowired
-    private PaqueteServiciosMKService paqueteServiciosMKService;
-    @Autowired
     private AvzSalesForcePhoneSyncConnector avzSalesForcePhoneSyncConnector;
-    @Autowired
-    private AbonadoServicioCCService abonadoServicioCCService;
     @Autowired
     private GSParamService gsParamService;
     @Autowired
     private AvzSincronizarAbonadoPadre avzSincronizarAbonadoPadre;
-
-    protected abstract boolean hasServicioContratable(long codServicio) throws DataRuleException, DataErrorException;
+    @Autowired
+    private AvzAbonadoBusiness avzAbonadoBusiness;
 
     @Override
     public void configure(AbonadosCCDTO abonado) throws DataRuleException, DataErrorException {
@@ -48,14 +43,20 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
 
         boolean isNewLine = !UtilsEnum.instance.esTelefono(entity.getTxtTerminal());
 
-        setUpEntity(entity, abonado);
+        boolean modify = setUpEntity(entity, abonado);
 
         if (StringUtils.isNoneBlank(entity.getTxtAlias())) {
-            abonadosCCService.modify(entity);
+            if (modify) {
+                abonadosCCService.modify(entity);
+            }
+
             avzSincronizarAbonadoPadre.sincronizar(Long.parseLong(entity.getTxtAlias()));
         } else {
-            addServices(entity, abonado.getFechaOperacion());
-            abonadosCCService.modify(entity);
+            modify = modify || avzAbonadoBusiness.addServices(entity, abonado.getFechaOperacion());
+
+            if (modify) {
+                abonadosCCService.modify(abonado);
+            }
         }
 
         Optional<ParamGSDTO> sincronizarSalesforce = gsParamService.find(FinalParamGSEnum.MQ_AVANZA_POST_CREATE_LINE_ABONADO_SINCRONIZAR_SALESFORCE);
@@ -82,138 +83,29 @@ public abstract class AvzPostCreateLineAbonadoActionImpl implements PostCreateLi
         // }
     }
 
-    private AbonadoServicioCCDTO createOptionalService(AbonadosCCDTO abonado, Date fecFacturacion, PaqueteServicioMKDTO item, String txtConcepto) {
-        AbonadoServicioCCDTO abonadoServicio = new AbonadoServicioCCDTO();
-        abonadoServicio.setAbonado(abonado);
-        abonadoServicio.setServicio(new ServiciosMKDTO(item.getServicio().getId(), item.getServicio().getName()));
-        abonadoServicio.setFecHasta(item.getFecHasta());
+    private boolean setUpEntity(AbonadosCCDTO entity, AbonadosCCDTO abonado) {
+        boolean modify = false;
 
-        if (UtilsEnum.instance.limpiarFecha(fecFacturacion).compareTo(item.getFecDesde()) < 0)
-            abonadoServicio.setFecDesde(item.getFecDesde());
-        else
-            abonadoServicio.setFecDesde(UtilsEnum.instance.limpiarFecha(fecFacturacion));
-
-        abonadoServicio.setIndFacturable(item.getIndFacturable());
-        abonadoServicio.setNumCiclosFact(item.getNumCiclosFact());
-        abonadoServicio.setNumCiclosAplicar(item.getNumCiclosAplicar());
-        abonadoServicio.setImpPrecio(item.getImpPrecio());
-        abonadoServicio.setTxtConcepto(txtConcepto);
-        return abonadoServicio;
-    }
-
-    private void addServices(AbonadosCCDTO abonado, Date fecFacturacion) throws DataRuleException, DataErrorException {
-
-        if (abonado.getPaquete().getId() == 99)
-            throw new DataRuleException(
-                    " El abonado " + abonado.getTxtTerminal() + " no puede tener asociado el paquete " + abonado.getPaquete().getName());
-
-        PaqueteServicioMKDTO filtroServicios = new PaqueteServicioMKDTO();
-        filtroServicios.setPaquete(abonado.getPaquete());
-        List<PaqueteServicioMKDTO> paqueteServicios = paqueteServiciosMKService.find(filtroServicios);
-
-        if (paqueteServicios != null && !paqueteServicios.isEmpty()) {
-
-            // Busco los servicios opcionales que tienen el abonado actualmente para no copiar los servicios que ya exista
-            AbonadoServicioCCDTO abonadoServicio = new AbonadoServicioCCDTO();
-            abonadoServicio.setAbonado(abonado);
-            List<AbonadoServicioCCDTO> listAbonadoServicioActual = lastCodSecAbonandoServicio(abonadoServicioCCService.find(abonadoServicio));
-
-            if (abonado.getServicios() == null)
-                abonado.setServicios(new ArrayList<>());
-
-            for (PaqueteServicioMKDTO item : paqueteServicios) {
-                if (hasServicioContratable(item.getServicio().getId())) {
-
-                    // Busco el servicio que vamos a crear en los servicios actuales del abonado
-                    AbonadoServicioCCDTO abonadoServicioActual = null;
-                    for (AbonadoServicioCCDTO iAbonadoServicioActual : listAbonadoServicioActual) {
-                        if (iAbonadoServicioActual.getServicio().getId().equals(item.getServicio().getId()) && (abonadoServicioActual == null
-                                || iAbonadoServicioActual.getFecDesde().compareTo(abonadoServicioActual.getFecDesde()) > 0)) {
-
-                            abonadoServicioActual = iAbonadoServicioActual;
-                        }
-                    }
-
-                    // Verificio si podemos crear el servicio
-                    // 1- Si no he encontrado el sericio en el padre creo sin problemas
-                    // 2- Si lo he encontrado en el padre verifico si puedo por crear por fecha
-                    // 2.1- Si la fecha hasta del padre es indefinida no creo ya que el servicio esta activo
-                    // 2.2- Si la fecha hasta del padre está definida ajusto la fecha desde del servicio para que no se solapen
-                    Date fecDesdeServicio = (fecFacturacion == null) ? abonado.getFecDesde() : fecFacturacion;
-                    boolean crear = true;
-
-                    if (abonadoServicioActual != null) {
-                        if (abonadoServicioActual.getFecHasta() == null) {
-                            crear = false;
-                        } else {
-                            if (fecDesdeServicio.compareTo(abonadoServicioActual.getFecHasta()) < 0) {
-                                fecDesdeServicio = abonadoServicioActual.getFecHasta();
-                            }
-                        }
-                    }
-
-                    // El servicio se tiene que crear dentro de la fecha de vigencia del abonado
-                    if (crear && abonado.getFecBaja() != null && fecDesdeServicio.compareTo(abonado.getFecBaja()) >= 0) {
-                        crear = false;
-                    }
-
-                    if (crear && paqueteServicioValido(item, fecDesdeServicio)) {
-                        abonado.getServicios().add(createOptionalService(abonado, fecDesdeServicio, item,
-                                item.getServicio().getName() + " " + abonado.getTxtTerminal()));
-                    }
-                }
-            }
-        }
-    }
-
-    private List<AbonadoServicioCCDTO> lastCodSecAbonandoServicio(List<AbonadoServicioCCDTO> abonadoServicio) {
-        List<AbonadoServicioCCDTO> list = new ArrayList<>();
-
-        for (AbonadoServicioCCDTO iAbonadoServicioIn : abonadoServicio) {
-
-            for (AbonadoServicioCCDTO iAbonadoServicioOut : list) {
-
-                if (iAbonadoServicioIn.getServicio().getId().equals(iAbonadoServicioOut.getServicio().getId())) {
-
-                    if (iAbonadoServicioIn.getId() > iAbonadoServicioOut.getId()) {
-                        list.remove(iAbonadoServicioOut);
-                    }
-                    break;
-                }
-            }
-
-            list.add(iAbonadoServicioIn);
-        }
-
-        return list;
-    }
-
-    private void setUpEntity(AbonadosCCDTO entity, AbonadosCCDTO abonado) {
-        boolean isNewLine = !UtilsEnum.instance.esTelefono(entity.getTxtTerminal());
-
-        if (entity.getFecInstalacion() == null && entity.getFecBaja() == null)
+        if (entity.getFecInstalacion() == null && entity.getFecBaja() == null) {
+            modify = true;
             entity.setFecInstalacion((abonado.getFechaOperacion() == null) ? new Date() : abonado.getFechaOperacion());
+        }
 
-        if (isNewLine && !StringUtils.isBlank(abonado.getTxtTerminal())) {
+        if (!UtilsEnum.instance.esTelefono(entity.getTxtTerminal()) && !StringUtils.isBlank(abonado.getTxtTerminal())) {
+            modify = true;
             entity.setTxtTerminal(abonado.getTxtTerminal());
         }
 
-        if (!StringUtils.isBlank(abonado.getTxtAlias())) {
+        if (!StringUtils.isBlank(abonado.getTxtAlias()) && !StringUtils.equalsAnyIgnoreCase(entity.getTxtAlias(), abonado.getTxtAlias())) {
+            modify = true;
             entity.setTxtAlias(abonado.getTxtAlias());
         }
 
-        entity.setFechaOperacion(new Date());
-        entity.setHistorico(Boolean.FALSE);
-    }
-
-    private boolean paqueteServicioValido(PaqueteServicioMKDTO item, Date fecha) {
-        if (fecha.compareTo(item.getFecDesde()) < 0)
-            return true;
-
-        if (item.getFecHasta() == null) {
-            return fecha.compareTo(item.getFecDesde()) >= 0;
-        } else {
-            return fecha.compareTo(item.getFecDesde()) >= 0 && fecha.compareTo(item.getFecHasta()) < 0;
+        if (modify) {
+            entity.setFechaOperacion(new Date());
+            entity.setHistorico(Boolean.FALSE);
         }
+
+        return modify;
     }
 }

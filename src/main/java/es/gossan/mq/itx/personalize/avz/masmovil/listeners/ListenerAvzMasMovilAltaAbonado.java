@@ -47,7 +47,7 @@ public class ListenerAvzMasMovilAltaAbonado extends ListenerMasMovilAltaAbonadoC
 
     @Autowired
     @Lazy
-    @Qualifier("masMovilAvzPostCreateLineAbonadoActionImpl")
+    @Qualifier("avzPostCreateLineAbonadoActionImpl")
     private PostCreateLineAbonadoAction postCreateLineAbonadoAction;
 
     private static final String ATTRIBUTE_JSON_CONFIGURE = "configure"; // Vendrá definida una fecha como yyyy-mm-dd y ejecutará configure
