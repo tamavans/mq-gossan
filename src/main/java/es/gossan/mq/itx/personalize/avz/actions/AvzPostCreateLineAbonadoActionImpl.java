@@ -55,7 +55,7 @@ public class AvzPostCreateLineAbonadoActionImpl implements PostCreateLineAbonado
             modify = modify || avzAbonadoBusiness.addServices(entity, abonado.getFechaOperacion());
 
             if (modify) {
-                abonadosCCService.modify(abonado);
+                abonadosCCService.modify(entity);
             }
         }
 
