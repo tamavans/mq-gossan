@@ -859,9 +859,9 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                             String.format("Falta parámetro %s", PARAM_MQ_LISTENER_BBS_NOTIFICATIONS_PARLEM_MOTIVO_OPER_REHABILITACION));
                 }
 
-                abonado.setFechaOperacion(subscription.getFirstActivationDate());
                 abonado.setAbonadoObs(new AbonadoObsCCDTO());
                 abonado.getAbonadoObs().setMotivo(motivosOperRehabilitacion);
+                abonado.getAbonadoObs().setFecOperacion(subscription.getFirstActivationDate());
                 abonadosCCService.rehabilitarAbonado(abonado);
                 return configurarAbonado(abonado.getId());
             }
