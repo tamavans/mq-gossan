@@ -2,10 +2,10 @@ package es.gossan.mq.it.thirdparties.golix.connector;
 
 import org.apache.commons.lang3.StringUtils;
 
-import es.gossan.it.golix.client.ApiClient;
-import es.gossan.it.golix.client.ApiException;
 import es.gossan.it.golix.client.api.ControllerRestLoginApi;
 import es.gossan.it.golix.client.model.AuthenticationRequest;
+import es.gossan.it.rest.client.ApiClient;
+import es.gossan.it.rest.client.ApiException;
 import es.gossan.mq.it.data.exception.DataErrorException;
 
 public class GolixAuthenticationConnectorImpl implements GolixAuthenticationConnector {
