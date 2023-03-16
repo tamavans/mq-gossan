@@ -2,9 +2,9 @@ package es.gossan.mq.it.thirdparties.golix.connector;
 
 import org.apache.commons.lang3.StringUtils;
 
+import es.gossan.it.golix.client.Configuration;
 import es.gossan.it.golix.client.api.ControllerRestLoginApi;
 import es.gossan.it.golix.client.model.AuthenticationRequest;
-import es.gossan.it.rest.client.ApiClient;
 import es.gossan.it.rest.client.ApiException;
 import es.gossan.mq.it.data.exception.DataErrorException;
 
@@ -27,8 +27,8 @@ public class GolixAuthenticationConnectorImpl implements GolixAuthenticationConn
         this.usr = usr;
         this.pwd = pwd;
         this.perfil = perfil;
-        controllerRestLoginApi = new ControllerRestLoginApi(new ApiClient().setBasePath(url).setDebugging(false).setConnectTimeout(60_000 * 15)
-                .setReadTimeout(60_000 * 15).setVerifyingSsl(false));
+        controllerRestLoginApi = new ControllerRestLoginApi(Configuration.getDefaultApiClient().setBasePath(url).setDebugging(false)
+                .setConnectTimeout(60_000 * 15).setReadTimeout(60_000 * 15).setVerifyingSsl(false));
     }
 
     @Override
