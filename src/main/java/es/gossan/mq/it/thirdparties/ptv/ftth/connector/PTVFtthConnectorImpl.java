@@ -13,7 +13,7 @@ import es.gossan.common.dto.app.cc.abonados.AbonadoServicioCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.pr.ServicioPTVFtthPRDTO;
 import es.gossan.common.utils.Constantes;
-import es.gossan.it.telecom.ptv.ftth.client.ApiException;
+import es.gossan.it.rest.client.ApiException;
 import es.gossan.it.telecom.ptv.ftth.client.api.CoberturaApi;
 import es.gossan.it.telecom.ptv.ftth.client.api.SubscripcionesApi;
 import es.gossan.it.telecom.ptv.ftth.client.model.NormalizedAddress;
