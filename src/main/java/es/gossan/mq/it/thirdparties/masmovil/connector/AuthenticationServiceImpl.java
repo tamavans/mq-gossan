@@ -6,11 +6,11 @@ import org.slf4j.LoggerFactory;
 import com.squareup.okhttp.logging.HttpLoggingInterceptor;
 import com.squareup.okhttp.logging.HttpLoggingInterceptor.Level;
 
+import es.gossan.it.masmovil.client.Configuration;
 import es.gossan.it.masmovil.client.api.AuthenticationApi;
 import es.gossan.it.masmovil.client.model.AuthenSIdResponse;
 import es.gossan.it.masmovil.client.model.LoginRequest;
 import es.gossan.it.rest.client.ApiException;
-import es.gossan.it.rest.client.Configuration;
 import es.gossan.mq.it.data.exception.DataErrorException;
 
 public class AuthenticationServiceImpl implements AuthenticationService {
