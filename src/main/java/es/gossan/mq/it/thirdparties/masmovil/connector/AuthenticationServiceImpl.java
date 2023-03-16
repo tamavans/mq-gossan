@@ -6,11 +6,11 @@ import org.slf4j.LoggerFactory;
 import com.squareup.okhttp.logging.HttpLoggingInterceptor;
 import com.squareup.okhttp.logging.HttpLoggingInterceptor.Level;
 
-import es.gossan.it.masmovil.client.ApiClient;
-import es.gossan.it.masmovil.client.ApiException;
 import es.gossan.it.masmovil.client.api.AuthenticationApi;
 import es.gossan.it.masmovil.client.model.AuthenSIdResponse;
 import es.gossan.it.masmovil.client.model.LoginRequest;
+import es.gossan.it.rest.client.ApiException;
+import es.gossan.it.rest.client.Configuration;
 import es.gossan.mq.it.data.exception.DataErrorException;
 
 public class AuthenticationServiceImpl implements AuthenticationService {
@@ -63,8 +63,9 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
             authentication = null;
 
-            AuthenticationApi authenticationApi = new AuthenticationApi((new ApiClient()).setLoggingInterceptor(httpLoggingInterceptor)
-                    .setBasePath(url).setDebugging(true).setConnectTimeout(CONNECTION_TIMEOUT).setReadTimeout(CONNECTION_TIMEOUT));
+            AuthenticationApi authenticationApi = new AuthenticationApi(
+                    Configuration.getDefaultApiClient().setLoggingInterceptor(httpLoggingInterceptor).setBasePath(url).setDebugging(true)
+                            .setConnectTimeout(CONNECTION_TIMEOUT).setReadTimeout(CONNECTION_TIMEOUT));
 
             authentication = authenticationApi.loginAPI((new LoginRequest()).username(usr).password(pwd), domain);
 

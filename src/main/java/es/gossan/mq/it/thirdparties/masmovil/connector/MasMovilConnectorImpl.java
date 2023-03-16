@@ -29,8 +29,6 @@ import es.gossan.common.dto.app.pr.MasMovilTarifTypeEnum;
 import es.gossan.common.dto.app.pr.ServicioMasMovilPRDTO;
 import es.gossan.common.utils.Constantes;
 import es.gossan.common.utils.UtilsEnum;
-import es.gossan.it.masmovil.client.ApiClient;
-import es.gossan.it.masmovil.client.ApiException;
 import es.gossan.it.masmovil.client.api.ActivoApi;
 import es.gossan.it.masmovil.client.api.CuentaApi;
 import es.gossan.it.masmovil.client.api.OrdenApi;
@@ -45,6 +43,8 @@ import es.gossan.it.masmovil.client.model.NewLineRequestProductInfoPromotions;
 import es.gossan.it.masmovil.client.model.OrderListRows;
 import es.gossan.it.masmovil.client.model.OrderListRows.StatusEnum;
 import es.gossan.it.masmovil.client.model.OrdersResponse;
+import es.gossan.it.rest.client.ApiException;
+import es.gossan.it.rest.client.Configuration;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.data.exception.RelaunchMessageException;
@@ -110,21 +110,21 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
         httpLoggingInterceptor.setLevel(Level.BODY);
 
         if (cuentaApi == null) {
-            this.cuentaApi = new CuentaApi(new ApiClient().setLoggingInterceptor(httpLoggingInterceptor).setDebugging(debug)
+            this.cuentaApi = new CuentaApi(Configuration.getDefaultApiClient().setLoggingInterceptor(httpLoggingInterceptor).setDebugging(debug)
                     .setConnectTimeout(CONNECTION_TIMEOUT).setReadTimeout(CONNECTION_TIMEOUT));
             this.cuentaApi.getApiClient().setBasePath(urlService);
         } else
             this.cuentaApi = cuentaApi;
 
         if (activoApi == null) {
-            this.activoApi = new ActivoApi(new ApiClient().setLoggingInterceptor(httpLoggingInterceptor).setDebugging(debug)
+            this.activoApi = new ActivoApi(Configuration.getDefaultApiClient().setLoggingInterceptor(httpLoggingInterceptor).setDebugging(debug)
                     .setConnectTimeout(CONNECTION_TIMEOUT).setReadTimeout(CONNECTION_TIMEOUT));
             this.activoApi.getApiClient().setBasePath(urlService);
         } else
             this.activoApi = activoApi;
 
         if (orderApi == null) {
-            this.orderApi = new OrdenApi(new ApiClient().setLoggingInterceptor(httpLoggingInterceptor).setDebugging(debug)
+            this.orderApi = new OrdenApi(Configuration.getDefaultApiClient().setLoggingInterceptor(httpLoggingInterceptor).setDebugging(debug)
                     .setConnectTimeout(CONNECTION_TIMEOUT).setReadTimeout(CONNECTION_TIMEOUT));
             this.orderApi.getApiClient().setBasePath(urlService);
         } else
