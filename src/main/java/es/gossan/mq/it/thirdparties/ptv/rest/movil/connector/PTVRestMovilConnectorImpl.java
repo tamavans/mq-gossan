@@ -27,7 +27,7 @@ import es.gossan.common.dto.core.StreamDTO;
 import es.gossan.common.utils.Constantes;
 import es.gossan.common.utils.MimeTypes;
 import es.gossan.common.utils.UtilsEnum;
-import es.gossan.it.telecom.ptv.rest.movil.client.ApiException;
+import es.gossan.it.rest.client.ApiException;
 import es.gossan.it.telecom.ptv.rest.movil.client.api.ClienteApi;
 import es.gossan.it.telecom.ptv.rest.movil.client.api.ContratosApi;
 import es.gossan.it.telecom.ptv.rest.movil.client.api.LineasMovilesApi;

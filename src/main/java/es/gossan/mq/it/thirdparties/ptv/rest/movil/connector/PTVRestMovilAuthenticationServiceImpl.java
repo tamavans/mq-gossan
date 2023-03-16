@@ -1,6 +1,6 @@
 package es.gossan.mq.it.thirdparties.ptv.rest.movil.connector;
 
-import es.gossan.it.telecom.ptv.rest.movil.client.ApiException;
+import es.gossan.it.rest.client.ApiException;
 import es.gossan.it.telecom.ptv.rest.movil.client.api.ClienteApi;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.ClienteGetClienteResponse;
 import es.gossan.it.telecom.ptv.rest.movil.client.model.ClienteGetclienteBody;
