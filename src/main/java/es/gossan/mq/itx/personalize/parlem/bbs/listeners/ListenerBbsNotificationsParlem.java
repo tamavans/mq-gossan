@@ -269,16 +269,11 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
         if (StringUtils.isNoneBlank(getSubscriptionResponse.getSubscription().getMsisdn())) {
 
-            if (StringUtils.isBlank(getSubscriptionResponse.getSubscription().getExternalID())) {
-                throw new DataErrorException(String.format("La suscripción %s asociada a la línea %s no tiene asignado el identificador externo.",
-                        getSubscriptionResponse.getSubscription().getSubscriptionID(), getSubscriptionResponse.getSubscription().getMsisdn()));
-            }
-
             SearchSubscriptionPkgiResponse searchSubscriptionPkgiResponse = searchSubscriptionPkgiResponse(wsSessionId, subscriptionID);
 
             if (searchSubscriptionPkgiResponse != null) {
 
-                AbonadosCCDTO abonado = configurarAbonado(Long.parseLong(getSubscriptionResponse.getSubscription().getExternalID()));
+                AbonadosCCDTO abonado = configurarAbonado(getCodAbonadoFromExternalID(getSubscriptionResponse));
 
                 abonado = sincronizarAnularBajaRehabilitacion(abonado, getSubscriptionResponse.getSubscription());
 
@@ -919,5 +914,24 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                 }
             }
         });
+    }
+
+    private long getCodAbonadoFromExternalID(GetSubscriptionResponse getSubscriptionResponse) throws DataErrorException {
+        if (StringUtils.isBlank(getSubscriptionResponse.getSubscription().getExternalID())) {
+            throw new DataErrorException(String.format("La suscripción %s asociada a la línea %s no tiene asignado el identificador externo.",
+                    getSubscriptionResponse.getSubscription().getSubscriptionID(), getSubscriptionResponse.getSubscription().getMsisdn()));
+        }
+
+        // Según Parlem, la cadena de texto estará delimitada por un espacio en blanco, antes del espacio en blanco estará la marca y después el
+        // código del abonado.
+        String[] splitExternalID = getSubscriptionResponse.getSubscription().getExternalID().split(" ");
+
+        if (splitExternalID.length == 1 || !StringUtils.isNumeric(splitExternalID[1])) {
+            throw new DataErrorException(String.format("La suscripción %s asociada a la línea %s tiene un valor de ExternlaID no válido \"%s.\"",
+                    getSubscriptionResponse.getSubscription().getSubscriptionID(), getSubscriptionResponse.getSubscription().getMsisdn(),
+                    getSubscriptionResponse.getSubscription().getExternalID()));
+        }
+
+        return Long.parseLong(splitExternalID[1]);
     }
 }
