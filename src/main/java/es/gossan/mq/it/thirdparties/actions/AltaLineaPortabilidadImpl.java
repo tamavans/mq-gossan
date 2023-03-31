@@ -3,26 +3,20 @@ package es.gossan.mq.it.thirdparties.actions;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
-import es.gossan.common.utils.Constantes;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.data.exception.RelaunchMessageException;
-import es.gossan.mq.it.data.ge.PaisGEService;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
 
 @Component("altaLineaPortabilidad")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 public class AltaLineaPortabilidadImpl implements AltaLineaPortabilidad {
-
-    @Autowired
-    private PaisGEService paisGEService;
 
     @Override
     public Optional<String> crear(PhoneAPIConnector servicePhoneConnector, ClienteCCDTO cliente, AbonadosCCDTO abonado)
@@ -30,21 +24,10 @@ public class AltaLineaPortabilidadImpl implements AltaLineaPortabilidad {
 
         validarPortabilidad(abonado.getAttributeMap());
 
-        setNationality(cliente);
-
         return servicePhoneConnector.createPortLine(cliente, abonado);
     }
 
     protected void validarPortabilidad(Map<Long, String> attributes) throws DataRuleException {
         // Por defecto no establecemos ninguna validación
-    }
-
-    private void setNationality(ClienteCCDTO cliente) throws DataErrorException {
-        try {
-            if (cliente.getNacionalidad() != null && !cliente.getNacionalidad().getId().equals(Constantes.Direcciones.PAIS_ESP))
-                cliente.setNacionalidad(paisGEService.findById(cliente.getNacionalidad()));
-        } catch (DataRuleException dre) {
-            throw new DataErrorException(dre);
-        }
     }
 }

@@ -31,7 +31,6 @@ import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.cc.clientes.DireccionClienteCCDTO;
 import es.gossan.common.dto.app.cc.clientes.TipoIdentificacionEnum;
 import es.gossan.common.dto.app.ge.direccion.DireccionCCDTO;
-import es.gossan.common.dto.app.ge.direccion.PaisGEDTO;
 import es.gossan.common.dto.app.ge.direccion.TipoDireccionEnum;
 import es.gossan.common.dto.app.it.telefonia.masmovil.MasMovilConstantes;
 import es.gossan.common.dto.app.it.telefonia.movil.BonoDTO;
@@ -44,7 +43,6 @@ import es.gossan.common.utils.formatters.GosFormatter;
 import es.gossan.mq.it.connector.TokenGosServiceConnector;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
-import es.gossan.mq.it.data.ge.PaisGEService;
 import es.gossan.mq.it.thirdparties.masmovil.actions.ServiciosContratablesMasMovil;
 import es.gossan.mq.it.thirdparties.model.LineInfo;
 import es.gossan.mq.it.thirdparties.service.PhoneAPIConnector;
@@ -61,8 +59,6 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
     private ServiciosContratablesMasMovil serviciosContratablesMasMovil;
     @Autowired
     private RestTemplate restTemplate;
-    @Autowired
-    private PaisGEService paisGEService;
 
     private SimpleDateFormat gossanDateFormat = new SimpleDateFormat(GosFormatter.Date.DATE_FORMAT);
     private SimpleDateFormat masmovilDateFormat = new SimpleDateFormat(MasMovilConstantes.Formatos.FECHA_PORTABILIDAD);
@@ -292,8 +288,7 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
                         filter.setPhone(lineaEnPortabilidad.getTelefono());
                         Calendar ventana = Calendar.getInstance();
                         ventana.setTime(sdf.parse(lineaEnPortabilidad.getFechaVentanaCambio()));
-                        filter.setDate(
-                                LocalDate.of(ventana.get(Calendar.YEAR), ventana.get(Calendar.MONTH) + 1, ventana.get(Calendar.DAY_OF_MONTH)));
+                        filter.setDate(LocalDate.of(ventana.get(Calendar.YEAR), ventana.get(Calendar.MONTH) + 1, ventana.get(Calendar.DAY_OF_MONTH)));
                         filter.setStatus(LineInfo.Status.ACTIVE);
                     } else if (MasMovilConstantes.Estados.Fase.E.name().equals(lineaEnPortabilidad.getIdEstado())) {
                         filter.setStatus(LineInfo.Status.REJECTED);
@@ -556,8 +551,7 @@ class MasMovilConnectorImpl extends PhoneAPIConnector {
             }
 
             if (abonado.getCliente().getNacionalidad() != null && abonado.getCliente().getId() != null && !esNacional) {
-                PaisGEDTO pais = paisGEService.findById(abonado.getCliente().getNacionalidad());
-                linea.getTitular().setNationality(pais.getCodIso());
+                linea.getTitular().setNationality(abonado.getCliente().getNacionalidad().getCodIso());
             } else {
                 linea.getTitular().setNationality("ESP");
             }

@@ -16,6 +16,8 @@ import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
+import es.gossan.common.dto.app.cc.clientes.TipoIdentificacionEnum;
+import es.gossan.common.dto.app.ge.direccion.PaisGEDTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.mail.MailDTO;
@@ -260,7 +262,21 @@ public class ListenerAltaAbonado implements ActionListener {
         if (cliente.getAtributos() == null)
             cliente.setAtributos(clienteAtributoCCService.find(new ClienteAtributoCCDTO(new ClienteCCDTO(cliente.getId()))));
 
-        cliente.setNacionalidad(paisGEService.findById(cliente.getNacionalidad()));
+        if (cliente.getNacionalidad() != null) {
+            cliente.setNacionalidad(paisGEService.findById(cliente.getNacionalidad()));
+        } else {
+            if (TipoIdentificacionEnum.inverse(cliente.getTipoIdentificador().getId()).equals(TipoIdentificacionEnum.NIF)
+                    || TipoIdentificacionEnum.inverse(cliente.getTipoIdentificador().getId()).equals(TipoIdentificacionEnum.CIF)
+                    || TipoIdentificacionEnum.inverse(cliente.getTipoIdentificador().getId()).equals(TipoIdentificacionEnum.DNI)) {
+                cliente.setNacionalidad(paisGEService.findById(new PaisGEDTO(Constantes.Direcciones.PAIS_ESP)));
+            } else {
+                throw new DataRuleException(String.format("El cliente %d no tiene informada la nacionalidad.", cliente.getId()));
+            }
+        }
+
+        if (StringUtils.isBlank(cliente.getNacionalidad().getCodIso())) {
+            throw new DataRuleException(String.format("El país %s no tiene informado el código ISO.", cliente.getNacionalidad().getName()));
+        }
 
         return cliente;
     }
