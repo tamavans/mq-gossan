@@ -52,7 +52,7 @@ public class AvzPostCreateLineAbonadoActionImpl implements PostCreateLineAbonado
 
             avzSincronizarAbonadoPadre.sincronizar(Long.parseLong(entity.getTxtAlias()));
         } else {
-            modify = modify || avzAbonadoBusiness.addServices(entity, abonado.getFechaOperacion());
+            modify = avzAbonadoBusiness.addServices(entity, abonado.getFechaOperacion()) || modify;
 
             if (modify) {
                 abonadosCCService.modify(entity);
