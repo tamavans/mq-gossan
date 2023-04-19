@@ -127,9 +127,7 @@ public class ListenerAltaAbonado implements ActionListener {
         } catch (RelaunchMessageException e) {
             error = tratarRelaunchMessageException(message, abonado, e);
         } catch (Exception e) {
-            LOGGER.error(e.getMessage(), e);
-            error = ErrorMQBuilder.create.from(this.getClass(), e);
-            sendMail(message, abonado, e.getMessage());
+            error = tratarException(message, abonado, e);
         }
 
         return error;
@@ -311,11 +309,28 @@ public class ListenerAltaAbonado implements ActionListener {
                 sendMail(message, abonado, atributoEstadoTelefoniaValue);
 
                 LOGGER.error(e.getMessage(), e);
-
-                error = ErrorMQBuilder.create.from(this.getClass(), atributoEstadoTelefoniaValue);
             }
 
+            error = ErrorMQBuilder.create.from(this.getClass(), atributoEstadoTelefoniaValue);
+
             persistirAtributoEstadoTelefonia(abonado.getId(), atributoEstadoTelefoniaValue);
+        } catch (Exception ex) {
+            LOGGER.error(ex.getMessage(), ex);
+        }
+
+        return error;
+    }
+
+    private ErrorMQDTO tratarException(MessageMQDTO message, AbonadosCCDTO abonado, Exception e) {
+        ErrorMQDTO error = null;
+        try {
+            sendMail(message, abonado, e.getMessage());
+
+            LOGGER.error(e.getMessage(), e);
+
+            error = ErrorMQBuilder.create.from(this.getClass(), e);
+
+            persistirAtributoEstadoTelefonia(abonado.getId(), String.format("Error: %s", e.getMessage()));
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }
