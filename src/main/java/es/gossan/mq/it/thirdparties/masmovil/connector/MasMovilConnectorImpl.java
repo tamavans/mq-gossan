@@ -222,7 +222,8 @@ public class MasMovilConnectorImpl extends PhoneAPIConnector {
             if (ordersResponse != null && ordersResponse.getRows() != null && !ordersResponse.getRows().isEmpty()) {
                 return ordersResponse.getRows().stream()
                         .filter(row -> row.getStatus() != null && !row.getStatus().equals(OrderListRows.StatusEnum.COMPLETADA)
-                                && !row.getStatus().equals(OrderListRows.StatusEnum.CANCELADA))
+                                && !row.getStatus().equals(OrderListRows.StatusEnum.CANCELADA)
+                                && !row.getStatus().equals(OrderListRows.StatusEnum.ERROR))
                         .count() > 0;
             }
         } catch (ApiException apiEx) {
