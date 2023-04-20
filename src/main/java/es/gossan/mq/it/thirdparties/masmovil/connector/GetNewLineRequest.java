@@ -43,8 +43,10 @@ public enum GetNewLineRequest {
 
         newLine.setDonorOperator(attributes.get(Constantes.Atributos.Telefonia.MOVIL_OPERADOR_DONANTE));
 
-        if (StringUtils.isNumeric(newLine.getDonorOperator())) {
-            newLine.setDonorOperator(String.valueOf(Integer.parseInt(newLine.getDonorOperator())));
+        // El día 20/04/2023 José Atonio López García a través de Avanza notificó que, los códigos de operador donante se tendrán que incluir con 3
+        // dígitos.
+        if (StringUtils.isNoneBlank(newLine.getDonorOperator())) {
+            newLine.setDonorOperator(StringUtils.right("000" + attributes.get(Constantes.Atributos.Telefonia.MOVIL_OPERADOR_DONANTE), 3));
         }
 
         try {
