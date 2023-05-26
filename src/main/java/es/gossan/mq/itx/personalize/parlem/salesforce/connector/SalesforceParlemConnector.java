@@ -34,11 +34,24 @@ import es.gossan.mq.it.thirdparties.salesforce.connector.SalesforceAuthenticatio
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 public class SalesforceParlemConnector {
 
+    private static final String TRADE_SONNET = "Sonnet";
+    private static final String TRADE_TECNOSO = "Tecnoso";
+    private static final String TRADE_LEMON = "Lemon";
+    private static final String TRADE_PARLEM = "Parlem";
+    private static final String TRADE_APROOP = "Aproop";
+    private static final String TRADE_WICAT = "WiCat";
+    private static final String TRADE_XARTIC = "Xartic";
+    private static final String TRADE_ENERGIA = "Energia";
+
     private static final int SERIE_RESIDENCIAL_ID = 1;
     private static final int SERIE_EMPRESA_PARLEM_ID = 2;
     private static final int SERIE_EMPRESA_LEMON_ID = 3;
-    private static final int SERIE_EMPRESA_TECNOSO_ID = 4;
-    private static final int SERIE_EMPRESA_SONNET_ID = 5;
+    private static final int SERIE_TECNOSO_ID = 4;
+    private static final int SERIE_SONNET_ID = 5;
+    private static final int SERIE_APROOP_ID = 6;
+    private static final int SERIE_WICAT_ID = 7;
+    private static final int SERIE_XARTIC_ID = 8;
+    private static final int SERIE_ENERGIA_ID = 9;
 
     private CarteraCOService carteraCOService;
     private AbonadosCCService abonadosCCService;
@@ -93,21 +106,30 @@ public class SalesforceParlemConnector {
             throw new DataErrorException("Serie no establecida");
         }
 
-        if (cliente.getNumSerie().getId() == SERIE_RESIDENCIAL_ID) {
-            customer.setTrademark("Parlem");
-            customer.setTradecompany("Parlem");
-        } else if (cliente.getNumSerie().getId() == SERIE_EMPRESA_PARLEM_ID) {
-            customer.setTrademark("Parlem");
-            customer.setTradecompany("Parlem");
+        if (cliente.getNumSerie().getId() == SERIE_RESIDENCIAL_ID || cliente.getNumSerie().getId() == SERIE_EMPRESA_PARLEM_ID) {
+            customer.setTrademark(TRADE_PARLEM);
+            customer.setTradecompany(TRADE_PARLEM);
         } else if (cliente.getNumSerie().getId() == SERIE_EMPRESA_LEMON_ID) {
-            customer.setTrademark("Lemon");
-            customer.setTradecompany("Lemon");
-        } else if (cliente.getNumSerie().getId() == SERIE_EMPRESA_TECNOSO_ID) {
-            customer.setTrademark("Parlem");
-            customer.setTradecompany("Tecnoso");
-        } else if (cliente.getNumSerie().getId() == SERIE_EMPRESA_SONNET_ID) {
-            customer.setTrademark("Parlem");
-            customer.setTradecompany("Sonnet");
+            customer.setTrademark(TRADE_LEMON);
+            customer.setTradecompany(TRADE_LEMON);
+        } else if (cliente.getNumSerie().getId() == SERIE_TECNOSO_ID) {
+            customer.setTrademark(TRADE_PARLEM);
+            customer.setTradecompany(TRADE_TECNOSO);
+        } else if (cliente.getNumSerie().getId() == SERIE_SONNET_ID) {
+            customer.setTrademark(TRADE_PARLEM);
+            customer.setTradecompany(TRADE_SONNET);
+        } else if (cliente.getNumSerie().getId() == SERIE_APROOP_ID) {
+            customer.setTrademark(TRADE_APROOP);
+            customer.setTradecompany(TRADE_APROOP);
+        } else if (cliente.getNumSerie().getId() == SERIE_WICAT_ID) {
+            customer.setTrademark(TRADE_WICAT);
+            customer.setTradecompany(TRADE_PARLEM);
+        } else if (cliente.getNumSerie().getId() == SERIE_XARTIC_ID) {
+            customer.setTrademark(TRADE_XARTIC);
+            customer.setTradecompany(TRADE_PARLEM);
+        } else if (cliente.getNumSerie().getId() == SERIE_ENERGIA_ID) {
+            customer.setTrademark(TRADE_ENERGIA);
+            customer.setTradecompany(TRADE_PARLEM);
         } else {
             throw new DataErrorException("Serie no válida");
         }
