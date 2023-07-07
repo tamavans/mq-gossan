@@ -507,7 +507,7 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
                         abonadoServicio.setAbonado(abonado);
                         abonadoServicio.setServicio(new ServiciosMKDTO(servicioMasmovilExternalClient.getCodServicio()));
-                        abonadoServicio.setDescription(itemPackageInstance.getPackageName());
+                        abonadoServicio.setTxtConcepto(itemPackageInstance.getPackageName());
                         abonadoServicio.setFecDesde(UtilsEnum.instance.limpiarFecha(itemPackageInstance.getContractStartDate()));
                         abonadoServicio.setFecHasta(UtilsEnum.instance.limpiarFecha(itemPackageInstance.getContractEndDate()));
                         abonadoServicio.setImpPrecio(itemPackageInstance.getPrice());
@@ -525,8 +525,8 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                             requiereGuardar = true;
                         }
 
-                        if (StringUtils.equals(abonadoServicio.getDescription(), itemPackageInstance.getPackageName())) {
-                            abonadoServicio.setDescription(itemPackageInstance.getPackageName());
+                        if (StringUtils.equals(abonadoServicio.getTxtConcepto(), itemPackageInstance.getPackageName())) {
+                            abonadoServicio.setTxtConcepto(itemPackageInstance.getPackageName());
                             requiereGuardar = true;
                         }
 
@@ -687,10 +687,18 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
                         if (!error.toString().isEmpty()) {
                             error.append(" ---- ");
                         }
-                        error.append("El servicio " + abonado.getServicios().get(vIndex1).getTxtConcepto() + " ("
-                                + abonado.getServicios().get(vIndex1).getFecDesde() + "-" + abonado.getServicios().get(vIndex1).getFecHasta() + ")"
-                                + " se solapa con el servicio " + abonado.getServicios().get(vIndex2).getTxtConcepto() + " ("
-                                + abonado.getServicios().get(vIndex2).getFecDesde() + "-" + abonado.getServicios().get(vIndex2).getFecHasta() + ")");
+
+                        error.append(String.format("El servicio %s (%d) [%s-%s] se solapa con el servicio %s (%d) [%s-%s]",
+                                abonado.getServicios().get(vIndex1).getTxtConcepto() != null ? abonado.getServicios().get(vIndex1).getTxtConcepto()
+                                        : abonado.getServicios().get(vIndex1).getServicio().getName(), //
+                                abonado.getServicios().get(vIndex1).getServicio().getId(), //
+                                abonado.getServicios().get(vIndex1).getFecDesde(), //
+                                abonado.getServicios().get(vIndex1).getFecHasta(), //
+                                abonado.getServicios().get(vIndex2).getTxtConcepto() != null ? abonado.getServicios().get(vIndex2).getTxtConcepto()
+                                        : abonado.getServicios().get(vIndex2).getServicio().getName(), //
+                                abonado.getServicios().get(vIndex2).getServicio().getId(), //
+                                abonado.getServicios().get(vIndex2).getFecDesde(), //
+                                abonado.getServicios().get(vIndex2).getFecHasta()));
                     }
                 }
             }
