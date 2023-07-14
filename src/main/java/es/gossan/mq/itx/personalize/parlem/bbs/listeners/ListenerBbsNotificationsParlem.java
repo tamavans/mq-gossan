@@ -565,20 +565,20 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
             if (itemPackageInstance.getPackageType() == PackageTypeEnum.CHANGE_PACKAGE) {
 
-                ClientesBIDTO clienteBi = searchPeriodoCliente(abonado.getCiclo().getId(), itemPackageInstance.getContractStartDate(),
-                        abonado.getCliente().getId());
-
-                if (clienteBi.getIndFacturado() == 1) {
-                    throw new DataErrorException(String.format("Periodo ya facturado. Cliente: %d, Abonado: %s y ItemPackageInstance: %s",
-                            abonado.getCliente().getId(), abonado.getTxtTerminal(), itemPackageInstance.toString()));
-                }
-
                 ConceptosBIDTO concepto = packageIDToConcepto(itemPackageInstance.getPackageID(), servicioMasmovilExternalClientAllList);
 
                 if (concepto == null) {
                     if (LOGGER.isInfoEnabled())
                         LOGGER.info(String.format("Concepto no encontrado. ItemPackageInstance: %s", itemPackageInstance.toString()));
                 } else {
+                    ClientesBIDTO clienteBi = searchPeriodoCliente(abonado.getCiclo().getId(), itemPackageInstance.getContractStartDate(),
+                            abonado.getCliente().getId());
+
+                    if (clienteBi.getIndFacturado() == 1) {
+                        throw new DataErrorException(String.format(
+                                "Periodo ya facturado. Periodo: %d, Cliente: %d, Abonado: %s y ItemPackageInstance: %s", abonado.getCiclo().getId(),
+                                abonado.getCliente().getId(), abonado.getTxtTerminal(), itemPackageInstance.toString()));
+                    }
 
                     CargosBIDTO cargo = new CargosBIDTO();
 
