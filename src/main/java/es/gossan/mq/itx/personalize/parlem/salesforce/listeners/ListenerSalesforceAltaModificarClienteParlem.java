@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
+import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
@@ -28,7 +29,9 @@ import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.ActionListener;
 import es.gossan.mq.core.MessageTransform;
 import es.gossan.mq.it.comunication.MailService;
+import es.gossan.mq.it.data.cc.AbonadosCCService;
 import es.gossan.mq.it.data.cc.ClientesCCService;
+import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.itx.personalize.parlem.salesforce.connector.SalesforceParlemConnector;
 
@@ -53,6 +56,8 @@ public class ListenerSalesforceAltaModificarClienteParlem implements ActionListe
     protected GSParamService gsParamService;
     @Autowired
     protected MailService mailService;
+    @Autowired
+    private AbonadosCCService abonadosCCService;
 
     @Override
     public ErrorMQDTO doAction(MessageMQDTO message) {
@@ -60,9 +65,28 @@ public class ListenerSalesforceAltaModificarClienteParlem implements ActionListe
 
         Map<String, ?> values = MessageTransform.instance.toMap(message);
         try {
-            Long codCliente = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_CLIENTE)).longValue();
+            ClienteCCDTO cliente = new ClienteCCDTO();
 
-            ClienteCCDTO cliente = clientesCCService.findById(new ClienteCCDTO(codCliente));
+            Object object = values.get(ConstantesMQ.AttributesJSON.COD_CLIENTE);
+
+            if (object == null) {
+                AbonadosCCDTO abonado = new AbonadosCCDTO();
+
+                object = values.get(ConstantesMQ.AttributesJSON.COD_ABONADO);
+
+                if (object == null) {
+                    throw new DataErrorException("Mensaje sin código de cliente y sin código de abonado");
+                } else {
+                    abonado.setId(((Number) object).longValue());
+                    abonado = abonadosCCService.findById(abonado);
+
+                    cliente = abonado.getCliente();
+                }
+            } else {
+                cliente.setId(((Number) object).longValue());
+            }
+
+            cliente = clientesCCService.findById(cliente);
 
             salesforceParlemConnector.createUpdateCustomerParlem(cliente);
         } catch (Exception ex) {
