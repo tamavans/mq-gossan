@@ -1,15 +1,21 @@
 package es.gossan.mq.it.thirdparties.paymefy.connector;
 
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import es.gossan.it.paymefy.client.ApiClient;
-import es.gossan.it.paymefy.client.ApiException;
+import com.squareup.okhttp.logging.HttpLoggingInterceptor;
+import com.squareup.okhttp.logging.HttpLoggingInterceptor.Level;
+
 import es.gossan.it.paymefy.client.api.UsersApi;
 import es.gossan.it.paymefy.client.model.AutenticacionRequestDTO;
 import es.gossan.it.paymefy.client.model.TokenDTO;
+import es.gossan.it.rest.client.ApiException;
 import es.gossan.mq.it.data.exception.DataErrorException;
 
 public class AuthenticationServiceImpl implements AuthenticationService {
+
+    private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
     private long maxTimeSession = -1;
 
@@ -24,7 +30,20 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     public AuthenticationServiceImpl(String url, String usr, String pwd) {
         this.usr = usr;
         this.pwd = pwd;
-        tokenApi = new UsersApi(new ApiClient().setBasePath(url).setDebugging(true).setConnectTimeout(60_000 * 15).setReadTimeout(60_000 * 15));
+
+        HttpLoggingInterceptor httpLoggingInterceptor = new HttpLoggingInterceptor(new HttpLoggingInterceptor.Logger() {
+
+            @Override
+            public void log(String message) {
+                if (logger.isDebugEnabled())
+                    logger.debug(message);
+            }
+        });
+        httpLoggingInterceptor.setLevel(Level.BODY);
+
+        tokenApi = new UsersApi();
+        tokenApi.getApiClient().setBasePath(url);
+        tokenApi.getApiClient().setLoggingInterceptor(httpLoggingInterceptor);
     }
 
     public String login() throws DataErrorException {

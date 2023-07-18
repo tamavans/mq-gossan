@@ -4,6 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.squareup.okhttp.logging.HttpLoggingInterceptor;
+import com.squareup.okhttp.logging.HttpLoggingInterceptor.Level;
 
 import es.gossan.common.dto.app.bi.facturacion.FacturaBIDTO;
 import es.gossan.common.dto.app.bi.facturacion.FacturaConceptoBIDTO;
@@ -14,8 +19,6 @@ import es.gossan.common.dto.app.co.cobros.CollectionsCODTO;
 import es.gossan.common.dto.app.co.cobros.DevolucionDTO;
 import es.gossan.common.dto.app.co.cobros.IntroCarteraCODTO;
 import es.gossan.common.utils.formatters.GosFormatter;
-import es.gossan.it.paymefy.client.ApiClient;
-import es.gossan.it.paymefy.client.ApiException;
 import es.gossan.it.paymefy.client.api.InvoicesApi;
 import es.gossan.it.paymefy.client.model.InvoiceConceptDTO;
 import es.gossan.it.paymefy.client.model.InvoiceDTO;
@@ -23,9 +26,12 @@ import es.gossan.it.paymefy.client.model.InvoiceRequestDTO;
 import es.gossan.it.paymefy.client.model.InvoiceUpdateRequestDTO;
 import es.gossan.it.paymefy.client.model.PayerDTO;
 import es.gossan.it.paymefy.client.model.PaymefyConstantes;
+import es.gossan.it.rest.client.ApiException;
 import es.gossan.mq.it.data.exception.DataErrorException;
 
 public class PaymefyConnector {
+
+    private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
     private AuthenticationService authenticationService;
     private InvoicesApi invoicesApi = null;
@@ -35,13 +41,25 @@ public class PaymefyConnector {
     }
 
     public PaymefyConnector(String url, AuthenticationService authenticationService, InvoicesApi invoicesApi) {
+
+        HttpLoggingInterceptor httpLoggingInterceptor = new HttpLoggingInterceptor(new HttpLoggingInterceptor.Logger() {
+
+            @Override
+            public void log(String message) {
+                if (logger.isDebugEnabled())
+                    logger.debug(message);
+            }
+        });
+        httpLoggingInterceptor.setLevel(Level.BODY);
+
         this.authenticationService = authenticationService;
 
         if (invoicesApi != null) {
             this.invoicesApi = invoicesApi;
         } else {
-            this.invoicesApi = new InvoicesApi(
-                    new ApiClient().setBasePath(url).setDebugging(true).setConnectTimeout(60_000 * 15).setReadTimeout(60_000 * 15));
+            this.invoicesApi = new InvoicesApi();
+            this.invoicesApi.getApiClient().setBasePath(url);
+            this.invoicesApi.getApiClient().setLoggingInterceptor(httpLoggingInterceptor);
         }
     }
 
