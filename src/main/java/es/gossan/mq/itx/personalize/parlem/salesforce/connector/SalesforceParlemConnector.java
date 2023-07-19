@@ -125,8 +125,8 @@ public class SalesforceParlemConnector {
             customer.setTrademark(TRADE_WICAT);
             customer.setTradecompany(TRADE_PARLEM);
         } else if (cliente.getNumSerie().getId() == SERIE_XARTIC_ID) {
-            customer.setTrademark(TRADE_XARTIC);
-            customer.setTradecompany(TRADE_PARLEM);
+            customer.setTrademark(TRADE_PARLEM);
+            customer.setTradecompany(TRADE_XARTIC);
         } else if (cliente.getNumSerie().getId() == SERIE_ENERGIA_ID) {
             customer.setTrademark(TRADE_ENERGIA);
             customer.setTradecompany(TRADE_PARLEM);
