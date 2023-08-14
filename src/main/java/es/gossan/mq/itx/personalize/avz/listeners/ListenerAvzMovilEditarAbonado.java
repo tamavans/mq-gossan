@@ -287,7 +287,7 @@ public class ListenerAvzMovilEditarAbonado implements ActionListener {
         listServiciosPaquete = paqueteServiciosMKService.find(paqueteServicio);
 
         for (PaqueteServicioMKDTO iPaqueteServicio : listServiciosPaquete) {
-            if (iPaqueteServicio.getbIndOpcional().equals(Boolean.TRUE)) {
+            if (iPaqueteServicio.getbIndOpcional()) {
                 listIdServiciosPaquete.add(iPaqueteServicio.getServicio().getId());
             }
         }

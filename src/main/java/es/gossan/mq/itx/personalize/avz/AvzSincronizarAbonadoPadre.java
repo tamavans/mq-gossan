@@ -514,7 +514,7 @@ public class AvzSincronizarAbonadoPadre {
         listServiciosPaquete = paqueteServiciosMKService.find(paqueteServicio);
 
         for (PaqueteServicioMKDTO paqueteServicioLoop : listServiciosPaquete) {
-            if (paqueteServicioLoop.getbIndOpcional().equals(Boolean.TRUE)) {
+            if (paqueteServicioLoop.getbIndOpcional()) {
                 mapServiciosPaquete.put(paqueteServicioLoop.getServicio().getId(), paqueteServicioLoop);
             }
         }
@@ -536,8 +536,7 @@ public class AvzSincronizarAbonadoPadre {
             listServiciosPaquete = paqueteServiciosMKService.find(paqueteServicio);
 
             for (PaqueteServicioMKDTO paqueteServicioLoop : listServiciosPaquete) {
-                if (paqueteServicioLoop.getbIndOpcional().equals(Boolean.TRUE)
-                        && !mapServiciosPaquete.containsKey(paqueteServicioLoop.getServicio().getId())) {
+                if (paqueteServicioLoop.getbIndOpcional() && !mapServiciosPaquete.containsKey(paqueteServicioLoop.getServicio().getId())) {
                     mapServiciosPaquete.put(paqueteServicioLoop.getServicio().getId(), paqueteServicioLoop);
                 }
             }

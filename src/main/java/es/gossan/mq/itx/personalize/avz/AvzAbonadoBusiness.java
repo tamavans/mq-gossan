@@ -66,7 +66,7 @@ public class AvzAbonadoBusiness {
                 abonado.setServicios(new ArrayList<>());
 
             for (PaqueteServicioMKDTO item : paqueteServicios) {
-                if (item.getbIndOpcional().equals(Boolean.TRUE) && hasServicioContratable(item.getServicio().getId(), abonado.getCodProvision())) {
+                if (item.getbIndOpcional() && hasServicioContratable(item.getServicio().getId(), abonado.getCodProvision())) {
 
                     // Busco el servicio que vamos a crear en los servicios actuales del abonado
                     AbonadoServicioCCDTO abonadoServicioActual = null;
