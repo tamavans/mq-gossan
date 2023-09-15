@@ -62,14 +62,14 @@ public enum GetZapiCustomer {
     }
 
     private boolean isValidTxtIndFiscal(String txtIndFiscal) {
-        boolean valid = ValidateCIFNIF.instance.validarNIF(txtIndFiscal);
+        boolean valid = ValidateCIFNIF.instance.validateNIF(txtIndFiscal);
 
         if (!valid) {
             valid = ValidateCIFNIF.instance.validateCIF(txtIndFiscal);
         }
 
         if (!valid) {
-            valid = ValidateCIFNIF.instance.validarNIE(txtIndFiscal);
+            valid = ValidateCIFNIF.instance.validateNIE(txtIndFiscal);
         }
 
         return valid;
