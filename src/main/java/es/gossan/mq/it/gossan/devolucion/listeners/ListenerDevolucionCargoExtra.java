@@ -37,6 +37,7 @@ import es.gossan.mq.it.data.system.GSParamService;
 public class ListenerDevolucionCargoExtra implements ActionListener {
 
     private static final Logger LOGGER = LogManager.getLogger(ListenerDevolucionCargoExtra.class);
+    private static final String NUM_FACTURA = "#NUM_FACTURA#";
 
     @Autowired
     private GSParamService gsParamService;
@@ -70,26 +71,32 @@ public class ListenerDevolucionCargoExtra implements ActionListener {
                     Long codConcepto = null;
                     Double importe = null;
                     boolean recuperarPeridoFactura = false;
+                    String descConcepto = null;
 
-                    Optional<ParamGSDTO> param = gsParamService.find(FinalParamGSEnum.IMPPORTE_CARGO_GESTION_DEV_N19);
+                    Optional<ParamGSDTO> param = gsParamService.find(FinalParamGSEnum.DEVOLUCION_CARGO_EXTRA_IMPORTE);
                     if (param.isPresent())
                         importe = Double.parseDouble(StringUtils.replace(param.get().getValor(), ",", "."));
 
-                    param = gsParamService.find(FinalParamGSEnum.COD_CONCEPTO_DEV_N19);
+                    param = gsParamService.find(FinalParamGSEnum.DEVOLUCION_CARGO_EXTRA_COD_CONCEPTO);
                     if (param.isPresent())
                         codConcepto = Long.parseLong(StringUtils.trim(param.get().getValor()));
 
-                    param = gsParamService.find(FinalParamGSEnum.GESTION_DEV_PERIODO_FACTURA);
+                    param = gsParamService.find(FinalParamGSEnum.DEVOLUCION_CARGO_EXTRA_RECUPERAR_PERIODO_FACTURA);
                     recuperarPeridoFactura = param.isPresent();
 
+                    param = gsParamService.find(FinalParamGSEnum.DEVOLUCION_CARGO_EXTRA_DESC_CONCEPTO);
+                    if (param.isPresent()) {
+                        descConcepto = StringUtils.trim(param.get().getValor());
+                    }
+
+                    // Si no se ha configurado el importe, la funcionaliad no está activa.
                     if (importe == null) {
-                        throw new BusinessException(new StringBuilder("Error al aplicar el cargo Extra: no existe el parámetro ")
-                                .append(FinalParamGSEnum.IMPPORTE_CARGO_GESTION_DEV_N19.getKey()).toString(), null);
+                        return error;
                     }
 
                     if (codConcepto == null) {
                         throw new BusinessException(new StringBuilder("Error al aplicar el cargo Extra: no existe el parámetro ")
-                                .append(FinalParamGSEnum.COD_CONCEPTO_DEV_N19.getKey()).toString(), null);
+                                .append(FinalParamGSEnum.DEVOLUCION_CARGO_EXTRA_COD_CONCEPTO.getKey()).toString(), null);
                     }
 
                     PeriodosBIDTO periodo = null;
@@ -126,6 +133,12 @@ public class ListenerDevolucionCargoExtra implements ActionListener {
                     cargos.setNumFactinterno(0l); // Si facturado numero interno de la factura, sino pues un 0
                     cargos.setIndFacturable(1);
                     cargos.setCodIntroCartera(Long.parseLong(messageDevolucion.getDevolucion().getRefInterna()));
+
+                    if (StringUtils.isNotBlank(descConcepto)) {
+                        cargos.setTxtConcepto(StringUtils.replaceOnce(descConcepto, NUM_FACTURA,
+                                messageDevolucion.getDevolucion().getCartera().getFactura().getNumFactura()));
+                    }
+
                     cargosBIService.create(cargos);
                 }
             }
