@@ -39,7 +39,7 @@ public class SalesforceParlemConnector {
     private static final String TRADE_LEMON = "Lemon";
     private static final String TRADE_PARLEM = "Parlem";
     private static final String TRADE_APROOP = "Aproop";
-    private static final String TRADE_WICAT = "WiCat";
+    private static final String TRADE_WICAT = "Wicat";
     private static final String TRADE_XARTIC = "Xartic";
     private static final String TRADE_ENERGIA = "Energia";
 
@@ -123,7 +123,7 @@ public class SalesforceParlemConnector {
             customer.setTradecompany(TRADE_APROOP);
         } else if (cliente.getNumSerie().getId() == SERIE_WICAT_ID) {
             customer.setTrademark(TRADE_WICAT);
-            customer.setTradecompany(TRADE_PARLEM);
+            customer.setTradecompany(TRADE_WICAT);
         } else if (cliente.getNumSerie().getId() == SERIE_XARTIC_ID) {
             customer.setTrademark(TRADE_PARLEM);
             customer.setTradecompany(TRADE_XARTIC);
