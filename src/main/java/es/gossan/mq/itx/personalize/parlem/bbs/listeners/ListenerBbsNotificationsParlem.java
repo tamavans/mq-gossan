@@ -277,37 +277,40 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
                 abonado = sincronizarAnularBajaRehabilitacion(abonado, getSubscriptionResponse.getSubscription());
 
-                /*
-                 * La fecha de operación la vamos a utilizar para ordenar los servicios de tal manera que, no podruzcan error de solape al modificar
-                 * servicios que tienen más de un codsec
-                 */
-                inicializarFecOperacionServicios(abonado);
+                // Si llegado este punto el abonado está en baja no hacemos nada.
+                if (abonado.getFecBaja() == null) {
+                    /*
+                     * La fecha de operación la vamos a utilizar para ordenar los servicios de tal manera que, no podruzcan error de solape al
+                     * modificar servicios que tienen más de un codsec
+                     */
+                    inicializarFecOperacionServicios(abonado);
 
-                List<ServicioMasmovilExternalClientPRDTO> servicioMasmovilExternalClientList = searchServicioMasmovilExternalClient(abonado);
+                    List<ServicioMasmovilExternalClientPRDTO> servicioMasmovilExternalClientList = searchServicioMasmovilExternalClient(abonado);
 
-                boolean requiereGuardarAbonado = sincronizarFechaInstalacion(abonado, getSubscriptionResponse.getSubscription());
+                    boolean requiereGuardarAbonado = sincronizarFechaInstalacion(abonado, getSubscriptionResponse.getSubscription());
 
-                requiereGuardarAbonado = requiereGuardarAbonado
-                        || sincronizarServiciosOpcionalesBorrados(abonado, searchSubscriptionPkgiResponse.getItemList());
+                    requiereGuardarAbonado = requiereGuardarAbonado
+                            || sincronizarServiciosOpcionalesBorrados(abonado, searchSubscriptionPkgiResponse.getItemList());
 
-                requiereGuardarAbonado = requiereGuardarAbonado
-                        || sincronizarServiciosOpcionales(searchSubscriptionPkgiResponse.getItemList(), abonado, servicioMasmovilExternalClientList);
+                    requiereGuardarAbonado = requiereGuardarAbonado || sincronizarServiciosOpcionales(searchSubscriptionPkgiResponse.getItemList(),
+                            abonado, servicioMasmovilExternalClientList);
 
-                if (requiereGuardarAbonado) {
-                    ordenarAbonadoServicios(abonado);
+                    if (requiereGuardarAbonado) {
+                        ordenarAbonadoServicios(abonado);
 
-                    limpiarFecOperacionServicios(abonado);
+                        limpiarFecOperacionServicios(abonado);
 
-                    validarSolapeAbonadoServicio(abonado);
+                        validarSolapeAbonadoServicio(abonado);
 
-                    abonado.setPropagateMQ(false);
+                        abonado.setPropagateMQ(false);
 
-                    abonadosCCService.modify(abonado);
+                        abonadosCCService.modify(abonado);
+                    }
+
+                    sincronizarCargoExtra(abonado, searchSubscriptionPkgiResponse.getItemList(), servicioMasmovilExternalClientList);
+
+                    sincronizarFechaBaja(abonado, searchSubscriptionPkgiResponse.getItemList());
                 }
-
-                sincronizarCargoExtra(abonado, searchSubscriptionPkgiResponse.getItemList(), servicioMasmovilExternalClientList);
-
-                sincronizarFechaBaja(abonado, searchSubscriptionPkgiResponse.getItemList());
             }
         }
     }
