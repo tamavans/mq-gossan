@@ -70,7 +70,8 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
     }
 
     @Override
-    public void createInvoice(long invoiceId, DevolucionDTO devolucion, IntroCarteraCODTO introCartera) throws DataErrorException {
+    public void createInvoice(long invoiceId, String collectorAlias, DevolucionDTO devolucion, IntroCarteraCODTO introCartera)
+            throws DataErrorException {
         try {
             OperationDTO operation = new OperationDTO();
 
@@ -93,17 +94,17 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
                             : introCartera.getImpHaber()));
             operation.setCustomers(customers(introCartera));
 
-            operationsApi.upsertBlock(apiKey, getAlias(), Long.toString(invoiceId), operation);
+            operationsApi.upsertBlock(apiKey, collectorAlias, Long.toString(invoiceId), operation);
         } catch (ApiException e) {
             throw new DataErrorException(e.getResponseBody(), e);
         }
     }
 
     @Override
-    public void updateInvoice(CollectionsCODTO collections, CarteraCODTO cartera) throws DataErrorException {
+    public void updateInvoice(String collectorAlias, CollectionsCODTO collections, CarteraCODTO cartera) throws DataErrorException {
         try {
             // Intento obtener la factura, si no existe se producidra un 404 y en ese caso no tenemos que actualizar
-            operationsApi.get(apiKey, getAlias(), cartera.getId().toString());
+            operationsApi.get(apiKey, collectorAlias, cartera.getId().toString());
         } catch (ApiException e) {
             if (e.getCode() == HTTP_STATUS_CODE_404) {
                 return;
@@ -134,7 +135,7 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
 
             payment.setPaymentDate(collections.getFecCargo());
 
-            operationsApi.addPayment(apiKey, getAlias(), cartera.getId().toString(), payment);
+            operationsApi.addPayment(apiKey, collectorAlias, cartera.getId().toString(), payment);
         } catch (ApiException e) {
             throw new DataErrorException(e.getResponseBody(), e);
         }

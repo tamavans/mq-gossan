@@ -7,11 +7,8 @@ import es.gossan.common.dto.app.co.cobros.IntroCarteraCODTO;
 import es.gossan.mq.it.data.exception.DataErrorException;
 
 public interface PaymefyConnector {
-    public void createInvoice(long invoiceId, DevolucionDTO devolucion, IntroCarteraCODTO introCartera) throws DataErrorException;
+    public void createInvoice(long invoiceId, String collectorAlias, DevolucionDTO devolucion, IntroCarteraCODTO introCartera)
+            throws DataErrorException;
 
-    public void updateInvoice(CollectionsCODTO collections, CarteraCODTO cartera) throws DataErrorException;
-
-    public default String getAlias() throws DataErrorException {
-        return "undefined";
-    }
+    public void updateInvoice(String collectorAlias, CollectionsCODTO collections, CarteraCODTO cartera) throws DataErrorException;
 }

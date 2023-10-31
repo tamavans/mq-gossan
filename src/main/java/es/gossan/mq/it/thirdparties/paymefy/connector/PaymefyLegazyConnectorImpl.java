@@ -70,7 +70,8 @@ public class PaymefyLegazyConnectorImpl implements PaymefyConnector {
     }
 
     @Override
-    public void createInvoice(long invoiceId, DevolucionDTO devolucion, IntroCarteraCODTO introCartera) throws DataErrorException {
+    public void createInvoice(long invoiceId, String collectorAlias, DevolucionDTO devolucion, IntroCarteraCODTO introCartera)
+            throws DataErrorException {
         try {
             InvoiceDTO invoice = new InvoiceDTO();
             InvoiceRequestDTO invoiceRequest = new InvoiceRequestDTO();
@@ -196,7 +197,7 @@ public class PaymefyLegazyConnectorImpl implements PaymefyConnector {
     }
 
     @Override
-    public void updateInvoice(CollectionsCODTO collections, CarteraCODTO cartera) throws DataErrorException {
+    public void updateInvoice(String collectorAlias, CollectionsCODTO collections, CarteraCODTO cartera) throws DataErrorException {
         try {
             Double deuda;
             InvoiceUpdateRequestDTO invoiceUpdateRequest;
