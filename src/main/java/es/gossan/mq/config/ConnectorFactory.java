@@ -333,7 +333,7 @@ public class ConnectorFactory {
     }
 
     /**
-     * @deprecated Cuando Parlem deje de usar la versión legacy se puede eliminar
+     * @deprecated Cuando Parlem deje de usar la versión legacy de Paymefy se puede eliminar
      */
     @Deprecated
     private PaymefyConnector createPaymefyConnector(GSParamService gsParamService) {
@@ -372,7 +372,7 @@ public class ConnectorFactory {
     }
 
     /**
-     * @deprecated Cuando Parlem deje de usar la versión legacy se puede eliminar
+     * @deprecated Cuando Parlem deje de usar la versión legacy de Paymefy se puede eliminar
      */
     @Deprecated
     private PaymefyConnector createPaymefyLegazyConnector(GSParamService gsParamService) {

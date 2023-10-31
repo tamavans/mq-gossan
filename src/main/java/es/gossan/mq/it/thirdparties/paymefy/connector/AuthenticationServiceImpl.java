@@ -14,7 +14,7 @@ import es.gossan.it.rest.client.ApiException;
 import es.gossan.mq.it.data.exception.DataErrorException;
 
 /**
- * @deprecated Cuando Parlem deje de usar la versión legacy se puede eliminar
+ * @deprecated Cuando Parlem deje de usar la versión legacy de Paymefy se puede eliminar
  */
 @Deprecated
 public class AuthenticationServiceImpl implements AuthenticationService {
