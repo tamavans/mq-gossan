@@ -86,10 +86,6 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
         IntroCarteraCODTO introCartera = null;
 
         try {
-            Optional<ParamGSDTO> paramCustomerId = gsParamService.find(FinalParamGSEnum.PAYMEFY_CUSTOMER_ID);
-            if (!paramCustomerId.isPresent())
-                return ErrorMQBuilder.create.from(this.getClass(), "Falta parámetro " + FinalParamGSEnum.PAYMEFY_CUSTOMER_ID);
-
             MessageDevolucionDTO messageDevolucion = objectMapper.readValue(message.getMessage().getBytes(),
                     new TypeReference<MessageDevolucionDTO>() {
                     });
@@ -129,8 +125,7 @@ public class ListenerPaymefyDevolucionParlem implements ActionListener {
             else
                 invoiceId = messageDevolucion.getDevolucion().getCartera().getId();
 
-            paymefyConnector.createInvoice(Long.parseLong(paramCustomerId.get().getValor()), invoiceId, messageDevolucion.getDevolucion(),
-                    introCartera);
+            paymefyConnector.createInvoice(invoiceId, messageDevolucion.getDevolucion(), introCartera);
 
             if (message.getCodEx() > COD_EXECUTION_SEND_EMAIL_ERROR) {
                 enviarMail(message.getCodEx(), message.getId(), introCartera.getFactura().getClienteDTO().getId(),

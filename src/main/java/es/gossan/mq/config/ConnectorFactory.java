@@ -1,6 +1,6 @@
 package es.gossan.mq.config;
 
-import java.util.HashMap;
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -46,6 +46,8 @@ import es.gossan.mq.it.thirdparties.masmovil.external.client.connector.MasmovilE
 import es.gossan.mq.it.thirdparties.opencable.actions.ServiciosContratablesOpencable;
 import es.gossan.mq.it.thirdparties.opencable.connector.OpencableConnectorImpl;
 import es.gossan.mq.it.thirdparties.paymefy.connector.PaymefyConnector;
+import es.gossan.mq.it.thirdparties.paymefy.connector.PaymefyConnectorImpl;
+import es.gossan.mq.it.thirdparties.paymefy.connector.PaymefyLegazyConnectorImpl;
 import es.gossan.mq.it.thirdparties.ptv.fijo.actions.ServiciosContratablesPTVFijo;
 import es.gossan.mq.it.thirdparties.ptv.fijo.connector.PTVFijoAuthenticationService;
 import es.gossan.mq.it.thirdparties.ptv.fijo.connector.PTVFijoAuthenticationServiceImpl;
@@ -68,25 +70,27 @@ import es.gossan.mq.it.thirdparties.service.TVAPIService;
 @Configuration
 public class ConnectorFactory {
 
+    private static final String FALTA_PARAMETRO = "Falta parámetro ";
+
     private static final int MAX_TIME_ALIVE = 1000 * 60 * 30; // 30 minutos
 
     private static final String BEAN_FELIX_CONNECTOR_NAME = "felixConnector";
     private static final String BEAN_MASMOVIL_CONNECTOR_NAME = "masmovilConnector";
     private static final String BEAN_MASMOVIL_EXTERNAL_CLIENT_AUTHENTICATION_CONNECTOR_NAME = "masmovilExternalClientAuthenticationConnector";
 
-    private static Logger LOGGER = LogManager.getLogger(ConnectorFactory.class);
+    private static final Logger LOGGER = LogManager.getLogger(ConnectorFactory.class);
 
-    private Map<ConnectionProfile, TVAPIService> zapiConnectorCache = new HashMap<>();
-    private Map<ConnectionProfile, SignatureAPIService> lleidaNetConnectorCache = new HashMap<>();
-    private Map<ConnectionProfile, PhoneAPIConnector> finetworkConnectorCache = new HashMap<>();
-    private Map<ConnectionProfile, PhoneAPIConnector> opencableConnectorCache = new HashMap<>();
-    private Map<ConnectionProfile, PaymefyConnector> paymefyConnectorCache = new HashMap<>();
-    private Map<ConnectionProfile, SalesforceAuthenticationConnector> salesforceAuthenticationConnectorCache = new HashMap<>();
-    private Map<ConnectionProfile, GolixAuthenticationConnector> golixAuthenticationConnectorCache = new HashMap<>();
-    private Map<ConnectionProfile, PhoneAPIConnector> pTVFijoConnectorCache = new HashMap<>();
-    private Map<ConnectionProfile, FtthAPIConnector> pTVFtthConnectorCache = new HashMap<>();
-    private Map<ConnectionProfile, FtthAPIConnector> golixConnectorCache = new HashMap<>();
-    private Map<ConnectionProfile, PhoneAPIConnector> pTVRestMovilConnectorCache = new HashMap<>();
+    private Map<ConnectionProfile, TVAPIService> zapiConnectorCache = new EnumMap<>(ConnectionProfile.class);
+    private Map<ConnectionProfile, SignatureAPIService> lleidaNetConnectorCache = new EnumMap<>(ConnectionProfile.class);
+    private Map<ConnectionProfile, PhoneAPIConnector> finetworkConnectorCache = new EnumMap<>(ConnectionProfile.class);
+    private Map<ConnectionProfile, PhoneAPIConnector> opencableConnectorCache = new EnumMap<>(ConnectionProfile.class);
+    private Map<ConnectionProfile, PaymefyConnector> paymefyConnectorCache = new EnumMap<>(ConnectionProfile.class);
+    private Map<ConnectionProfile, SalesforceAuthenticationConnector> salesforceAuthenticationConnectorCache = new EnumMap<>(ConnectionProfile.class);
+    private Map<ConnectionProfile, GolixAuthenticationConnector> golixAuthenticationConnectorCache = new EnumMap<>(ConnectionProfile.class);
+    private Map<ConnectionProfile, PhoneAPIConnector> pTVFijoConnectorCache = new EnumMap<>(ConnectionProfile.class);
+    private Map<ConnectionProfile, FtthAPIConnector> pTVFtthConnectorCache = new EnumMap<>(ConnectionProfile.class);
+    private Map<ConnectionProfile, FtthAPIConnector> golixConnectorCache = new EnumMap<>(ConnectionProfile.class);
+    private Map<ConnectionProfile, PhoneAPIConnector> pTVRestMovilConnectorCache = new EnumMap<>(ConnectionProfile.class);
 
     @Bean(name = BEAN_MASMOVIL_CONNECTOR_NAME)
     @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
@@ -115,15 +119,15 @@ public class ConnectorFactory {
 
             Optional<ParamGSDTO> usr = gsParamService.find(FinalParamGSEnum.MASMOVIL_USR);
             if (!usr.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.MASMOVIL_USR);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.MASMOVIL_USR);
 
             Optional<ParamGSDTO> pwd = gsParamService.find(FinalParamGSEnum.MASMOVIL_PWD);
             if (!pwd.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.MASMOVIL_PWD);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.MASMOVIL_PWD);
 
             Optional<ParamGSDTO> dom = gsParamService.find(FinalParamGSEnum.MASMOVIL_DOMAIN);
             if (!dom.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.MASMOVIL_DOMAIN);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.MASMOVIL_DOMAIN);
 
             AuthenticationService authenticationService = new AuthenticationServiceImpl(url.get().getValor(), usr.get().getValor(),
                     pwd.get().getValor(), dom.get().getValor());
@@ -160,15 +164,15 @@ public class ConnectorFactory {
 
             Optional<ParamGSDTO> usr = gsParamService.find(FinalParamGSEnum.ZAPI_USR);
             if (!usr.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.ZAPI_USR);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.ZAPI_USR);
 
             Optional<ParamGSDTO> pwd = gsParamService.find(FinalParamGSEnum.ZAPI_PWD);
             if (!pwd.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.ZAPI_PWD);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.ZAPI_PWD);
 
             Optional<ParamGSDTO> token = gsParamService.find(FinalParamGSEnum.ZAPI_TOKEN);
             if (!token.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.ZAPI_TOKEN);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.ZAPI_TOKEN);
 
             return new ZapiConnector(new ZapiBuilder().urlService(url.get().getValor()).version(Version.v1)
                     .zapiCredential(new DummyCredentialImpl(new Credential(usr.get().getValor(), pwd.get().getValor(), token.get().getValor())))
@@ -205,11 +209,11 @@ public class ConnectorFactory {
 
             Optional<ParamGSDTO> usr = gsParamService.find(FinalParamGSEnum.LLEIDA_NET_USER);
             if (!usr.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.LLEIDA_NET_USER);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.LLEIDA_NET_USER);
 
             Optional<ParamGSDTO> pwd = gsParamService.find(FinalParamGSEnum.LLEIDA_NET_PASSWORD);
             if (!pwd.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.LLEIDA_NET_PASSWORD);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.LLEIDA_NET_PASSWORD);
 
             connector = new SignatureLleidaNetConnector(
                     new LleidaNetBuilder().urlService(url.get().getValor()).username(usr.get().getValor()).password(pwd.get().getValor()).build());
@@ -248,15 +252,15 @@ public class ConnectorFactory {
 
             Optional<ParamGSDTO> usr = gsParamService.find(FinalParamGSEnum.FINETWORK_USR);
             if (!usr.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.FINETWORK_USR);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.FINETWORK_USR);
 
             Optional<ParamGSDTO> pwd = gsParamService.find(FinalParamGSEnum.FINETWORK_PWD);
             if (!pwd.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.FINETWORK_PWD);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.FINETWORK_PWD);
 
             Optional<ParamGSDTO> shopid = gsParamService.find(FinalParamGSEnum.FINETWORK_SHOPID);
             if (!shopid.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.FINETWORK_SHOPID);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.FINETWORK_SHOPID);
 
             es.gossan.mq.it.thirdparties.finetwork.connector.AuthenticationService authenticationService = new es.gossan.mq.it.thirdparties.finetwork.connector.AuthenticationServiceImpl(
                     url.get().getValor(), usr.get().getValor(), pwd.get().getValor());
@@ -295,11 +299,11 @@ public class ConnectorFactory {
 
             Optional<ParamGSDTO> usr = gsParamService.find(FinalParamGSEnum.OPENCABLE_USR);
             if (!usr.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.OPENCABLE_USR);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.OPENCABLE_USR);
 
             Optional<ParamGSDTO> pwd = gsParamService.find(FinalParamGSEnum.OPENCABLE_PWD);
             if (!pwd.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.OPENCABLE_PWD);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.OPENCABLE_PWD);
 
             es.gossan.mq.it.thirdparties.opencable.connector.AuthenticationService authenticationService = new es.gossan.mq.it.thirdparties.opencable.connector.AuthenticationServiceImpl(
                     url.get().getValor(), usr.get().getValor(), pwd.get().getValor());
@@ -328,7 +332,50 @@ public class ConnectorFactory {
         return connector;
     }
 
+    /**
+     * @deprecated Cuando Parlem deje de usar la versión legacy se puede eliminar
+     */
+    @Deprecated
     private PaymefyConnector createPaymefyConnector(GSParamService gsParamService) {
+        try {
+            Optional<ParamGSDTO> url = gsParamService.find(FinalParamGSEnum.PAYMEFY_V1_URL);
+            if (!url.isPresent()) {
+                return createPaymefyV1Connector(gsParamService);
+            } else {
+                return createPaymefyLegazyConnector(gsParamService);
+            }
+        } catch (Exception ex) {
+            LOGGER.error(ex.getMessage(), ex);
+        }
+        return null;
+    }
+
+    /**
+     * @deprecated Cuando Parlem deje de usar la versión legacy se tendrá que renombrar como createPaymefyConnector
+     */
+    @Deprecated
+    private PaymefyConnector createPaymefyV1Connector(GSParamService gsParamService) {
+        try {
+            Optional<ParamGSDTO> url = gsParamService.find(FinalParamGSEnum.PAYMEFY_V1_URL);
+            if (!url.isPresent())
+                return null;
+
+            Optional<ParamGSDTO> apiKey = gsParamService.find(FinalParamGSEnum.PAYMEFY_V1_API_KEY);
+            if (!apiKey.isPresent())
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.PAYMEFY_V1_API_KEY);
+
+            return new PaymefyConnectorImpl(url.get().getValor(), apiKey.get().getValor());
+        } catch (Exception ex) {
+            LOGGER.error(ex.getMessage(), ex);
+        }
+        return null;
+    }
+
+    /**
+     * @deprecated Cuando Parlem deje de usar la versión legacy se puede eliminar
+     */
+    @Deprecated
+    private PaymefyConnector createPaymefyLegazyConnector(GSParamService gsParamService) {
         try {
             Optional<ParamGSDTO> url = gsParamService.find(FinalParamGSEnum.PAYMEFY_URL);
             if (!url.isPresent())
@@ -336,16 +383,20 @@ public class ConnectorFactory {
 
             Optional<ParamGSDTO> usr = gsParamService.find(FinalParamGSEnum.PAYMEFY_USR);
             if (!usr.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PAYMEFY_USR);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.PAYMEFY_USR);
 
             Optional<ParamGSDTO> pwd = gsParamService.find(FinalParamGSEnum.PAYMEFY_PWD);
             if (!pwd.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PAYMEFY_PWD);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.PAYMEFY_PWD);
+
+            Optional<ParamGSDTO> paramCustomerId = gsParamService.find(FinalParamGSEnum.PAYMEFY_CUSTOMER_ID);
+            if (!paramCustomerId.isPresent())
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.PAYMEFY_CUSTOMER_ID);
 
             es.gossan.mq.it.thirdparties.paymefy.connector.AuthenticationService authenticationService = new es.gossan.mq.it.thirdparties.paymefy.connector.AuthenticationServiceImpl(
                     url.get().getValor(), usr.get().getValor(), pwd.get().getValor());
 
-            return new PaymefyConnector(url.get().getValor(), authenticationService);
+            return new PaymefyLegazyConnectorImpl(url.get().getValor(), Long.parseLong(paramCustomerId.get().getValor()), authenticationService);
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }
@@ -377,19 +428,19 @@ public class ConnectorFactory {
 
             Optional<ParamGSDTO> usr = gsParamService.find(FinalParamGSEnum.SALESFORCE_USR);
             if (!usr.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.SALESFORCE_USR);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.SALESFORCE_USR);
 
             Optional<ParamGSDTO> pwd = gsParamService.find(FinalParamGSEnum.SALESFORCE_PWD);
             if (!pwd.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.SALESFORCE_PWD);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.SALESFORCE_PWD);
 
             Optional<ParamGSDTO> clientId = gsParamService.find(FinalParamGSEnum.SALESFORCE_CLIENT_ID);
             if (!clientId.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.SALESFORCE_CLIENT_ID);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.SALESFORCE_CLIENT_ID);
 
             Optional<ParamGSDTO> clientSecret = gsParamService.find(FinalParamGSEnum.SALESFORCE_CLIENT_SECRET);
             if (!clientSecret.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.SALESFORCE_CLIENT_SECRET);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.SALESFORCE_CLIENT_SECRET);
 
             return new es.gossan.mq.it.thirdparties.salesforce.connector.AuthenticationServiceImpl(url.get().getValor(), usr.get().getValor(),
                     pwd.get().getValor(), clientId.get().getValor(), clientSecret.get().getValor());
@@ -424,15 +475,15 @@ public class ConnectorFactory {
 
             Optional<ParamGSDTO> usr = gsParamService.find(FinalParamGSEnum.GOLIX_USERNAME);
             if (!usr.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.GOLIX_USERNAME);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.GOLIX_USERNAME);
 
             Optional<ParamGSDTO> pwd = gsParamService.find(FinalParamGSEnum.GOLIX_PASSWD);
             if (!pwd.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.GOLIX_PASSWD);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.GOLIX_PASSWD);
 
             Optional<ParamGSDTO> perfil = gsParamService.find(FinalParamGSEnum.GOLIX_PERFIL);
             if (!perfil.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.GOLIX_PERFIL);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.GOLIX_PERFIL);
 
             return new es.gossan.mq.it.thirdparties.golix.connector.GolixAuthenticationConnectorImpl(url.get().getValor(), usr.get().getValor(),
                     pwd.get().getValor(), perfil.get().getValor());
@@ -475,15 +526,15 @@ public class ConnectorFactory {
 
             Optional<ParamGSDTO> usr = gsParamService.find(FinalParamGSEnum.PTV_FIJO_USR);
             if (!usr.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_FIJO_USR);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.PTV_FIJO_USR);
 
             Optional<ParamGSDTO> pwd = gsParamService.find(FinalParamGSEnum.PTV_FIJO_PWD);
             if (!pwd.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_FIJO_PWD);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.PTV_FIJO_PWD);
 
             Optional<ParamGSDTO> token = gsParamService.find(FinalParamGSEnum.PTV_FIJO_TOKEN);
             if (!token.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_FIJO_TOKEN);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.PTV_FIJO_TOKEN);
 
             PTVFijoAuthenticationService pTVFijoAuthenticationService = new PTVFijoAuthenticationServiceImpl(//
                     url.get().getValor(), //
@@ -529,15 +580,15 @@ public class ConnectorFactory {
 
             Optional<ParamGSDTO> usr = gsParamService.find(FinalParamGSEnum.PTV_FTTH_USR);
             if (!usr.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_FTTH_USR);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.PTV_FTTH_USR);
 
             Optional<ParamGSDTO> pwd = gsParamService.find(FinalParamGSEnum.PTV_FTTH_PWD);
             if (!pwd.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_FTTH_PWD);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.PTV_FTTH_PWD);
 
             Optional<ParamGSDTO> token = gsParamService.find(FinalParamGSEnum.PTV_FTTH_TOKEN);
             if (!token.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_FTTH_TOKEN);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.PTV_FTTH_TOKEN);
 
             PTVFtthAuthenticationService pTVFtthAuthenticationService = new PTVFtthAuthenticationServiceImpl(//
                     url.get().getValor(), //
@@ -622,23 +673,23 @@ public class ConnectorFactory {
 
             Optional<ParamGSDTO> usr = gsParamService.find(FinalParamGSEnum.PTV_REST_MOVIL_USR);
             if (!usr.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_REST_MOVIL_USR);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.PTV_REST_MOVIL_USR);
 
             Optional<ParamGSDTO> pwd = gsParamService.find(FinalParamGSEnum.PTV_REST_MOVIL_PWD);
             if (!pwd.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_REST_MOVIL_PWD);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.PTV_REST_MOVIL_PWD);
 
             Optional<ParamGSDTO> token = gsParamService.find(FinalParamGSEnum.PTV_REST_MOVIL_TOKEN);
             if (!token.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_REST_MOVIL_TOKEN);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.PTV_REST_MOVIL_TOKEN);
 
             Optional<ParamGSDTO> contratoProvisional = gsParamService.find(FinalParamGSEnum.PTV_REST_MOVIL_CONTRATO_PROVISIONAL);
             if (!contratoProvisional.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_REST_MOVIL_CONTRATO_PROVISIONAL);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.PTV_REST_MOVIL_CONTRATO_PROVISIONAL);
 
             Optional<ParamGSDTO> contratoOficial = gsParamService.find(FinalParamGSEnum.PTV_REST_MOVIL_CONTRATO_OFICIAL);
             if (!contratoOficial.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.PTV_REST_MOVIL_CONTRATO_OFICIAL);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.PTV_REST_MOVIL_CONTRATO_OFICIAL);
 
             PTVRestMovilAuthenticationService pTVRestMovilAuthenticationService = new PTVRestMovilAuthenticationServiceImpl(//
                     url.get().getValor(), //
@@ -682,11 +733,11 @@ public class ConnectorFactory {
         try {
             Optional<ParamGSDTO> paramUrl = gsParamService.find(FinalParamGSEnum.ALEA_FELIX_URL);
             if (!paramUrl.isPresent() || StringUtils.isBlank(paramUrl.get().getValor()))
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.ALEA_FELIX_URL);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.ALEA_FELIX_URL);
 
             Optional<ParamGSDTO> paramToken = gsParamService.find(FinalParamGSEnum.ALEA_FELIX_TOKEN);
             if (!paramToken.isPresent() || StringUtils.isBlank(paramToken.get().getValor()))
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.ALEA_FELIX_TOKEN);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.ALEA_FELIX_TOKEN);
 
             Optional<ParamGSDTO> paramShare = gsParamService.find(FinalParamGSEnum.ALEA_FELIX_SHARE);
 
@@ -746,28 +797,28 @@ public class ConnectorFactory {
 
             Optional<ParamGSDTO> usr = gsParamService.find(FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_USR);
             if (!usr.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_USR);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_USR);
 
             Optional<ParamGSDTO> pwd = gsParamService.find(FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_PWD);
             if (!pwd.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_PWD);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_PWD);
 
             Optional<ParamGSDTO> brandId = gsParamService.find(FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_BRAND_ID);
             if (!brandId.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_BRAND_ID);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_BRAND_ID);
 
             Optional<ParamGSDTO> certificatePkcs12Pathname = gsParamService
                     .find(FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_CERTIFICATE_PKCS12_PATHNAME);
             if (!certificatePkcs12Pathname.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_CERTIFICATE_PKCS12_PATHNAME);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_CERTIFICATE_PKCS12_PATHNAME);
 
             Optional<ParamGSDTO> certificatePkcs12Pwd = gsParamService.find(FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_CERTIFICATE_PKCS12_PWD);
             if (!certificatePkcs12Pwd.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_CERTIFICATE_PKCS12_PWD);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_CERTIFICATE_PKCS12_PWD);
 
             Optional<ParamGSDTO> certificateCaPathname = gsParamService.find(FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_CERTIFICATE_CA_PATHNAME);
             if (!certificateCaPathname.isPresent())
-                throw new DataErrorException("Falta parámetro " + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_CERTIFICATE_CA_PATHNAME);
+                throw new DataErrorException(FALTA_PARAMETRO + FinalParamGSEnum.MASMOVIL_EXTERNAL_CLIENT_CERTIFICATE_CA_PATHNAME);
 
             es.gossan.it.masmovil.externalclient.client.Configuration.setDefaultHttpClient(
                     es.gossan.it.masmovil.externalclient.client.Configuration.buildHttpsClient(certificatePkcs12Pathname.get().getValor(),

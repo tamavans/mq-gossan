@@ -1,7 +1,5 @@
 package es.gossan.mq.itx.personalize.parlem.paymefy.listeners;
 
-import java.util.Optional;
-
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,8 +14,6 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import es.gossan.common.dto.app.co.cobros.CodigoProcesoPagoEnum;
-import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
-import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.common.dto.mq.QueueMQDTO;
@@ -26,7 +22,6 @@ import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.app.service.MessageMQService;
 import es.gossan.mq.core.ActionListener;
-import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.paymefy.connector.PaymefyConnector;
 
 @Component("listenerPaymefyPagoManualParlem")
@@ -35,8 +30,6 @@ public class ListenerPaymefyPagoManualParlem implements ActionListener {
 
     private static final Logger LOGGER = LogManager.getLogger(ListenerPaymefyPagoManualParlem.class);
 
-    @Autowired
-    private GSParamService gsParamService;
     @Autowired
     @Lazy
     private PaymefyConnector paymefyConnector;
@@ -60,12 +53,7 @@ public class ListenerPaymefyPagoManualParlem implements ActionListener {
                 return null;
             }
 
-            Optional<ParamGSDTO> paramCustomerId = gsParamService.find(FinalParamGSEnum.PAYMEFY_CUSTOMER_ID);
-            if (!paramCustomerId.isPresent())
-                return ErrorMQBuilder.create.from(this.getClass(), "Falta parámetro " + FinalParamGSEnum.PAYMEFY_CUSTOMER_ID);
-
-            paymefyConnector.updateInvoice(Integer.parseInt(paramCustomerId.get().getValor()), messagePagoManual.getCollections(),
-                    messagePagoManual.getCartera());
+            paymefyConnector.updateInvoice(messagePagoManual.getCollections(), messagePagoManual.getCartera());
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
             error = ErrorMQBuilder.create.from(this.getClass(), ex);

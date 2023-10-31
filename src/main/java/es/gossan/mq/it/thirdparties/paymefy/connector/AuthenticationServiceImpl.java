@@ -13,6 +13,10 @@ import es.gossan.it.paymefy.client.model.TokenDTO;
 import es.gossan.it.rest.client.ApiException;
 import es.gossan.mq.it.data.exception.DataErrorException;
 
+/**
+ * @deprecated Cuando Parlem deje de usar la versión legacy se puede eliminar
+ */
+@Deprecated
 public class AuthenticationServiceImpl implements AuthenticationService {
 
     private final Logger logger = LoggerFactory.getLogger(this.getClass());

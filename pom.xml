@@ -1,294 +1,260 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
-    <modelVersion>4.0.0</modelVersion>
-    <parent>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-starter-parent</artifactId>
-        <version>2.2.5.RELEASE</version>
-        <relativePath/> <!-- lookup parent from repository -->
-    </parent>
-    <groupId>es.gossan</groupId>
-    <artifactId>mq-gossan</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
-    <name>mq-gossan</name>
-    <description>Queue Manage for Gossan</description>
-
-    <dependencies>
-    
-    
-    
-      <!-- SPRING CONFIG -->
-       <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-            <exclusions>
-               <exclusion>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-starter-logging</artifactId>
-               </exclusion>
-             </exclusions>
-        </dependency>
-        <dependency>
-           <groupId>org.springframework.boot</groupId>
-           <artifactId>spring-boot-starter-log4j2</artifactId>
-        </dependency>
-        
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-security</artifactId>
-        </dependency>
-        
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-jdbc</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-devtools</artifactId>
-            <scope>runtime</scope>
-            <optional>true</optional>
-        </dependency>
-        
-        <!-- database -->
-        <dependency>
-		  <groupId>com.oracle.database.jdbc</groupId>
-		  <artifactId>ojdbc8</artifactId>
-		  <version>21.1.0.0</version>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<parent>
+		<groupId>org.springframework.boot</groupId>
+		<artifactId>spring-boot-starter-parent</artifactId>
+		<version>2.2.5.RELEASE</version>
+		<relativePath/> <!-- lookup parent from repository -->
+	</parent>
+	<groupId>es.gossan</groupId>
+	<artifactId>mq-gossan</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<name>mq-gossan</name>
+	<description>Queue Manage for Gossan</description>
+	<dependencies>
+		<!-- SPRING CONFIG -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-web</artifactId>
+			<exclusions>
+				<exclusion>
+					<groupId>org.springframework.boot</groupId>
+					<artifactId>spring-boot-starter-logging</artifactId>
+				</exclusion>
+			</exclusions>
 		</dependency>
-
-        <dependency>
-            <groupId>c3p0</groupId>
-            <artifactId>c3p0</artifactId>
-            <version>0.9.1.2</version>
-        </dependency>
-        
-        <!-- jwt -->
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt</artifactId>
-            <version>0.7.0</version>
-        </dependency>
-        
-        <!-- gossan -->
-        <dependency>
-            <groupId>es.gossan</groupId>
-            <artifactId>common-gossan</artifactId>
-            <version>0.0.1-SNAPSHOT</version>
-        </dependency>
-        
-        <!-- utils -->
-        <dependency>
-            <groupId>org.apache.commons</groupId>
-            <artifactId>commons-lang3</artifactId>
-        </dependency>
-        
-        <dependency>
-            <groupId>commons-io</groupId>
-            <artifactId>commons-io</artifactId>
-            <version>2.6</version>
-        </dependency>
-        
-        <!-- others -->
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <optional>true</optional>
-        </dependency>
-        
-        
-        <!-- integraciones -->
-        
-        <!-- masmovil client -->
-        <dependency>
-            <groupId>es.gossan.it</groupId>
-            <artifactId>masmovil-client</artifactId>
-            <version>1.0.0</version>
-            <scope>compile</scope>
-        </dependency>
-          
-        <!-- ptv zapi client -->
-        <dependency>
-            <groupId>es.gossan.it</groupId>
-            <artifactId>zapi-ptv</artifactId>
-            <version>0.0.1-SNAPSHOT</version>
-            <scope>compile</scope>
-        </dependency>
-        
-        <!-- lleina.net client -->
-        <dependency>
-            <groupId>es.gossan.it</groupId>
-            <artifactId>lleida-net</artifactId>
-            <version>0.0.1-SNAPSHOT</version>
-            <scope>compile</scope>
-        </dependency>
-        
-        <!-- finetwork client -->
-        <dependency>
-            <groupId>es.gossan.it</groupId>
-            <artifactId>finetwork-client</artifactId>
-            <version>1.0.0</version>
-            <scope>compile</scope>
-        </dependency>
-        
-        <!-- opencable client -->
-       	<dependency>
-            <groupId>es.gossan.it</groupId>
-            <artifactId>opencable-client</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-        
-        <!-- paymefy client -->
-       	<dependency>
-            <groupId>es.gossan.it</groupId>
-            <artifactId>paymefy-client</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-        
-        <!-- salesforce client -->
-       	<dependency>
-            <groupId>es.gossan.it</groupId>
-            <artifactId>salesforce-client</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-        
-        <!-- atenea client -->
-        <dependency>
-            <groupId>es.gossan.it</groupId>
-            <artifactId>atenea-client</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-        
-        <!-- golix client -->
-        <dependency>
-            <groupId>es.gossan.it</groupId>
-            <artifactId>golix-client</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-        
-        <!-- ptv telecom rest client -->
-        <dependency>
-            <groupId>es.gossan.it</groupId>
-            <artifactId>telecom-ptv-rest-movil</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-        
-        <!-- fijo ptv telecom client -->
-        <dependency>
-            <groupId>es.gossan.it</groupId>
-            <artifactId>telecom-ptv-fijo-client</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-        
-        <!-- ftth ptv telecom client -->
-        <dependency>
-            <groupId>es.gossan.it</groupId>
-            <artifactId>telecom-ptv-ftth-client</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-        
-        <!-- alea Felix -->
-        <dependency>
-            <groupId>es.gossan</groupId>
-            <artifactId>gosAlea</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-        
-        <!-- masmóvil clientes externos -->
-        <dependency>
-            <groupId>es.gossan.it</groupId>
-            <artifactId>masmovil-externalclient-wsdl-client</artifactId>
-            <version>1.0.0</version>
-        </dependency>
-        
-        <!-- TEST -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.junit.vintage</groupId>
-                    <artifactId>junit-vintage-engine</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        
-        <dependency>
-            <groupId>org.springframework.security</groupId>
-            <artifactId>spring-security-test</artifactId>
-            <scope>test</scope>
-        </dependency>
-        
-    </dependencies>
-
-    <build>
-        
-        <finalName>mq-gossan</finalName>
-        <resources>
-           <resource>
-              <filtering>true</filtering>
-              <directory>${basedir}/src/main/resources</directory>
-              <includes>
-                 <include>**/application*.yml</include>
-                 <include>**/application*.yaml</include>
-                 <include>**/application*.properties</include>
-                 <include>**/log4j2-spring.xml</include>
-              </includes>
-           </resource>
-           <resource>
-              <directory>${basedir}/src/main/resources</directory>
-              <excludes>
-                 <exclude>**/application*.yml</exclude>
-                 <exclude>**/application*.yaml</exclude>
-                 <exclude>**/application*.properties</exclude>
-                 <exclude>**/log4j2-spring.xml</exclude>
-              </excludes>
-           </resource>
-        </resources>
-        <plugins>
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-                <executions>
-                   <execution>
-                      <goals>
-                         <goal>build-info</goal>
-                      </goals>
-                      <configuration>
-                         <additionalProperties>
-                            <encoding.source>UTF-8</encoding.source>
-                            <encoding.reporting>UTF-8</encoding.reporting>
-                            <java.source>${maven.compiler.source}</java.source>
-                            <java.target>${maven.compiler.target}</java.target>
-                         </additionalProperties>
-                      </configuration>
-                   </execution>
-                </executions>
-            </plugin>
-        </plugins>
-    </build>
-    
-    
-    
-   <properties>
-      <java.version>1.8</java.version>
-      <log4j2.version>2.17.1</log4j2.version>
-      <goss.app.logger.filename>./logs/mq-gossan.log</goss.app.logger.filename>
-      <goss.app.logger.filepattern><![CDATA[./logs/$${date:yyyy-MM}/mq-gossan-%d{-dd-MMMM-yyyy}-%i.log.gz]]></goss.app.logger.filepattern>
-      <goss.app.logger.level>TRACE</goss.app.logger.level> <!-- ERROR, WARN, INFO, DEBUG, or TRACE -->
-   </properties>
-
-   <profiles>
-      <profile>
-         <id>server</id>
-         <properties>
-            <goss.app.logger.filename>/home/gossan/resources/log/mq-gossan.log</goss.app.logger.filename>
-            <goss.app.logger.filepattern><![CDATA[/home/gossan/resources/log/$${date:yyyy-MM}/mq-gossan-%d{-dd-MMMM-yyyy}-%i.log.gz]]></goss.app.logger.filepattern>
-            <goss.app.logger.level>INFO</goss.app.logger.level> <!-- ERROR, WARN, INFO, DEBUG, or TRACE -->
-         </properties>
-      </profile>
-   </profiles>
-
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-log4j2</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-jdbc</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-devtools</artifactId>
+			<scope>runtime</scope>
+			<optional>true</optional>
+		</dependency>
+		<!-- database -->
+		<dependency>
+			<groupId>com.oracle.database.jdbc</groupId>
+			<artifactId>ojdbc8</artifactId>
+			<version>21.1.0.0</version>
+		</dependency>
+		<dependency>
+			<groupId>c3p0</groupId>
+			<artifactId>c3p0</artifactId>
+			<version>0.9.1.2</version>
+		</dependency>
+		<!-- jwt -->
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt</artifactId>
+			<version>0.7.0</version>
+		</dependency>
+		<!-- gossan -->
+		<dependency>
+			<groupId>es.gossan</groupId>
+			<artifactId>common-gossan</artifactId>
+			<version>0.0.1-SNAPSHOT</version>
+		</dependency>
+		<!-- utils -->
+		<dependency>
+			<groupId>org.apache.commons</groupId>
+			<artifactId>commons-lang3</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>commons-io</groupId>
+			<artifactId>commons-io</artifactId>
+			<version>2.6</version>
+		</dependency>
+		<!-- others -->
+		<dependency>
+			<groupId>org.projectlombok</groupId>
+			<artifactId>lombok</artifactId>
+			<optional>true</optional>
+		</dependency>
+		<!-- integraciones -->
+		<!-- masmovil client -->
+		<dependency>
+			<groupId>es.gossan.it</groupId>
+			<artifactId>masmovil-client</artifactId>
+			<version>1.0.0</version>
+			<scope>compile</scope>
+		</dependency>
+		<!-- ptv zapi client -->
+		<dependency>
+			<groupId>es.gossan.it</groupId>
+			<artifactId>zapi-ptv</artifactId>
+			<version>0.0.1-SNAPSHOT</version>
+			<scope>compile</scope>
+		</dependency>
+		<!-- lleina.net client -->
+		<dependency>
+			<groupId>es.gossan.it</groupId>
+			<artifactId>lleida-net</artifactId>
+			<version>0.0.1-SNAPSHOT</version>
+			<scope>compile</scope>
+		</dependency>
+		<!-- finetwork client -->
+		<dependency>
+			<groupId>es.gossan.it</groupId>
+			<artifactId>finetwork-client</artifactId>
+			<version>1.0.0</version>
+			<scope>compile</scope>
+		</dependency>
+		<!-- opencable client -->
+		<dependency>
+			<groupId>es.gossan.it</groupId>
+			<artifactId>opencable-client</artifactId>
+			<version>1.0.0</version>
+		</dependency>
+		<!-- paymefy client -->
+		<dependency>
+			<groupId>es.gossan.it</groupId>
+			<artifactId>paymefy-client</artifactId>
+			<version>1.0.0</version>
+		</dependency>
+		<dependency>
+			<groupId>es.gossan.it</groupId>
+			<artifactId>paymefy-v1-client</artifactId>
+			<version>1.0.0</version>
+		</dependency>
+		<!-- salesforce client -->
+		<dependency>
+			<groupId>es.gossan.it</groupId>
+			<artifactId>salesforce-client</artifactId>
+			<version>1.0.0</version>
+		</dependency>
+		<!-- atenea client -->
+		<dependency>
+			<groupId>es.gossan.it</groupId>
+			<artifactId>atenea-client</artifactId>
+			<version>1.0.0</version>
+		</dependency>
+		<!-- golix client -->
+		<dependency>
+			<groupId>es.gossan.it</groupId>
+			<artifactId>golix-client</artifactId>
+			<version>1.0.0</version>
+		</dependency>
+		<!-- ptv telecom rest client -->
+		<dependency>
+			<groupId>es.gossan.it</groupId>
+			<artifactId>telecom-ptv-rest-movil</artifactId>
+			<version>1.0.0</version>
+		</dependency>
+		<!-- fijo ptv telecom client -->
+		<dependency>
+			<groupId>es.gossan.it</groupId>
+			<artifactId>telecom-ptv-fijo-client</artifactId>
+			<version>1.0.0</version>
+		</dependency>
+		<!-- ftth ptv telecom client -->
+		<dependency>
+			<groupId>es.gossan.it</groupId>
+			<artifactId>telecom-ptv-ftth-client</artifactId>
+			<version>1.0.0</version>
+		</dependency>
+		<!-- alea Felix -->
+		<dependency>
+			<groupId>es.gossan</groupId>
+			<artifactId>gosAlea</artifactId>
+			<version>1.0.0</version>
+		</dependency>
+		<!-- masmóvil clientes externos -->
+		<dependency>
+			<groupId>es.gossan.it</groupId>
+			<artifactId>masmovil-externalclient-wsdl-client</artifactId>
+			<version>1.0.0</version>
+		</dependency>
+		<!-- TEST -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-test</artifactId>
+			<scope>test</scope>
+			<exclusions>
+				<exclusion>
+					<groupId>org.junit.vintage</groupId>
+					<artifactId>junit-vintage-engine</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.security</groupId>
+			<artifactId>spring-security-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+	<build>
+		<finalName>mq-gossan</finalName>
+		<resources>
+			<resource>
+				<filtering>true</filtering>
+				<directory>${basedir}/src/main/resources</directory>
+				<includes>
+					<include>**/application*.yml</include>
+					<include>**/application*.yaml</include>
+					<include>**/application*.properties</include>
+					<include>**/log4j2-spring.xml</include>
+				</includes>
+			</resource>
+			<resource>
+				<directory>${basedir}/src/main/resources</directory>
+				<excludes>
+					<exclude>**/application*.yml</exclude>
+					<exclude>**/application*.yaml</exclude>
+					<exclude>**/application*.properties</exclude>
+					<exclude>**/log4j2-spring.xml</exclude>
+				</excludes>
+			</resource>
+		</resources>
+		<plugins>
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+				<executions>
+					<execution>
+						<goals>
+							<goal>build-info</goal>
+						</goals>
+						<configuration>
+							<additionalProperties>
+								<encoding.source>UTF-8</encoding.source>
+								<encoding.reporting>UTF-8</encoding.reporting>
+								<java.source>${maven.compiler.source}</java.source>
+								<java.target>${maven.compiler.target}</java.target>
+							</additionalProperties>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
+	<properties>
+		<java.version>1.8</java.version>
+		<log4j2.version>2.17.1</log4j2.version>
+		<goss.app.logger.filename>./logs/mq-gossan.log</goss.app.logger.filename>
+		<goss.app.logger.filepattern><![CDATA[./logs/$${date:yyyy-MM}/mq-gossan-%d{-dd-MMMM-yyyy}-%i.log.gz]]></goss.app.logger.filepattern>
+		<goss.app.logger.level>TRACE</goss.app.logger.level> <!-- ERROR, WARN, INFO, DEBUG, or TRACE -->
+	</properties>
+	<profiles>
+		<profile>
+			<id>server</id>
+			<properties>
+				<goss.app.logger.filename>/home/gossan/resources/log/mq-gossan.log</goss.app.logger.filename>
+				<goss.app.logger.filepattern><![CDATA[/home/gossan/resources/log/$${date:yyyy-MM}/mq-gossan-%d{-dd-MMMM-yyyy}-%i.log.gz]]></goss.app.logger.filepattern>
+				<goss.app.logger.level>INFO</goss.app.logger.level> <!-- ERROR, WARN, INFO, DEBUG, or TRACE -->
+			</properties>
+		</profile>
+	</profiles>
 </project>
