@@ -486,8 +486,9 @@ public class ListenerBbsNotificationsParlem implements ActionListener {
 
                     if (!solape) {
                         throw new DataErrorException(String.format(
-                                "La fecha de vigencia del paquete OMV no coincide con la fecha de vigencia del paquete Gossan. Abonado: %s, Paquete OMV: %s",
-                                abonado.getTxtTerminal(), itemPackageInstance.getPackageName()));
+                                "La fecha de vigencia del paquete OMV no coincide con la fecha de vigencia de algundos de los paquetes Gossan asignados al abonado. Abonado: %s, Paquete OMV: %s [%s-%s]",
+                                abonado.getTxtTerminal(), itemPackageInstance.getPackageName(), itemPackageInstance.getContractStartDate(),
+                                itemPackageInstance.getContractEndDate()));
                     }
 
                     /*
