@@ -8,11 +8,11 @@ import java.util.regex.Pattern;
 
 import javax.annotation.PostConstruct;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
@@ -21,7 +21,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import es.gossan.common.dto.app.bi.facturacion.FacturaBIDTO;
 import es.gossan.common.dto.app.bi.facturacion.FacturaConceptoBIDTO;
+import es.gossan.common.dto.app.bi.facturacion.NumSerieBIDTO;
 import es.gossan.common.dto.app.bi.facturacion.TipoConcepto;
+import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
 import es.gossan.common.dto.app.co.cobros.CodigoProcesoPagoEnum;
 import es.gossan.common.dto.app.co.cobros.IntroCarteraCODTO;
@@ -35,6 +37,8 @@ import es.gossan.mq.core.ActionListener;
 import es.gossan.mq.core.ErrorManager;
 import es.gossan.mq.core.exceptions.BusinessException;
 import es.gossan.mq.it.data.bi.FacturasBIService;
+import es.gossan.mq.it.data.bi.NumSerieBIService;
+import es.gossan.mq.it.data.cc.ClienteAtributoCCService;
 import es.gossan.mq.it.data.cc.ClientesCCService;
 import es.gossan.mq.it.data.co.IntroCarteraCOService;
 import es.gossan.mq.it.data.exception.DataErrorException;
@@ -51,11 +55,10 @@ public class ListenerPaymefyDevolucion implements ActionListener {
     @Autowired
     private GSParamService gsParamService;
     @Autowired
-    private ClientesCCService clienteCCBusiness;
+    private ClientesCCService clientesCCService;
     @Autowired
-    private FacturasBIService facturaBIBusiness;
+    private FacturasBIService facturasBIService;
     @Autowired
-    @Lazy
     private PaymefyConnector paymefyConnector;
     @Autowired
     private IntroCarteraCOService introCarteraCOBusiness;
@@ -63,6 +66,10 @@ public class ListenerPaymefyDevolucion implements ActionListener {
     private ObjectMapper objectMapper;
     @Autowired
     private ErrorManager errorManager;
+    @Autowired
+    private NumSerieBIService numSerieBIService;
+    @Autowired
+    private ClienteAtributoCCService clienteAtributoCCService;
 
     @PostConstruct
     public void ini() throws DataErrorException {
@@ -92,7 +99,7 @@ public class ListenerPaymefyDevolucion implements ActionListener {
             introCartera = introCarteraCOBusiness.findById(introCartera);
 
             if (introCartera.getFactura().getId() != null) {
-                introCartera.setFactura(facturaBIBusiness.findById(introCartera.getFactura()));
+                introCartera.setFactura(facturasBIService.findById(introCartera.getFactura()));
             } else {
                 introCartera.getFactura().setFecVencimiento(introCartera.getFecIntro());
                 introCartera.getFactura().setConceptos(new ArrayList<>());
@@ -109,7 +116,7 @@ public class ListenerPaymefyDevolucion implements ActionListener {
                         introCartera.getFactura().getConceptos());
             }
 
-            introCartera.getFactura().setClienteDTO(clienteCCBusiness.findById(new ClienteCCDTO(introCartera.getCodCliente())));
+            introCartera.getFactura().setClienteDTO(configureCliente(introCartera.getCodCliente()));
 
             Long invoiceId;
             if (messageDevolucion.getDevolucion().getCartera() == null)
@@ -225,7 +232,30 @@ public class ListenerPaymefyDevolucion implements ActionListener {
         }
     }
 
-    protected String collectorAlias(FacturaBIDTO factura) throws DataRuleException, DataErrorException {
-        return "undefined";
+    private String collectorAlias(FacturaBIDTO factura) throws DataRuleException, DataErrorException {
+        NumSerieBIDTO numSerie = null;
+
+        if (factura.getNumSerieBIDTO() != null) {
+            if (StringUtils.isNotBlank(factura.getNumSerieBIDTO().getAliasPaymefy())) {
+                numSerie = factura.getNumSerieBIDTO();
+            } else if (factura.getNumSerieBIDTO().getDtoID() != null) {
+                numSerie = numSerieBIService.findById(factura.getNumSerieBIDTO());
+            }
+        }
+
+        if (numSerie == null) {
+            return "undefined";
+        } else {
+            return numSerie.getAliasPaymefy();
+        }
+    }
+
+    private ClienteCCDTO configureCliente(long codCliente) throws DataRuleException, DataErrorException {
+        ClienteCCDTO cliente = clientesCCService.findById(new ClienteCCDTO(codCliente));
+
+        if (cliente.getAtributos() == null)
+            cliente.setAtributos(clienteAtributoCCService.find(new ClienteAtributoCCDTO(new ClienteCCDTO(cliente.getId()))));
+
+        return cliente;
     }
 }

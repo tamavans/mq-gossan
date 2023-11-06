@@ -324,7 +324,10 @@ public class ConnectorFactory {
         ConnectionProfile profile = Context.app.getProfile();
         if (!paymefyConnectorCache.containsKey(profile)) {
             connector = createPaymefyConnector(gsParamService);
-            paymefyConnectorCache.put(profile, connector);
+
+            if (connector != null) {
+                paymefyConnectorCache.put(profile, connector);
+            }
         } else {
             connector = paymefyConnectorCache.get(profile);
         }
@@ -339,7 +342,7 @@ public class ConnectorFactory {
     private PaymefyConnector createPaymefyConnector(GSParamService gsParamService) {
         try {
             Optional<ParamGSDTO> url = gsParamService.find(FinalParamGSEnum.PAYMEFY_V1_URL);
-            if (!url.isPresent()) {
+            if (url.isPresent()) {
                 return createPaymefyV1Connector(gsParamService);
             } else {
                 return createPaymefyLegazyConnector(gsParamService);

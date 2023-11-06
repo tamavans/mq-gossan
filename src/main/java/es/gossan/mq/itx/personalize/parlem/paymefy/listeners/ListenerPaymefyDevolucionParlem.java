@@ -4,17 +4,15 @@ import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
-import es.gossan.common.dto.app.bi.facturacion.FacturaBIDTO;
-import es.gossan.mq.it.data.exception.DataErrorException;
-import es.gossan.mq.it.data.exception.DataRuleException;
 import es.gossan.mq.it.thirdparties.paymefy.listeners.ListenerPaymefyPagoManual;
 
+/**
+ * @deprecated Dado que la funcionalidad utilizada por Parlem se ha transformado en genérica, el listener de Parlem se puede reemplazar por el
+ *             listener genérico.
+ */
+@Deprecated
 @Component("listenerPaymefyDevolucionParlem")
 @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
 public class ListenerPaymefyDevolucionParlem extends ListenerPaymefyPagoManual {
 
-    @Override
-    protected String collectorAlias(FacturaBIDTO factura) throws DataRuleException, DataErrorException {
-        return ListenerPaymefyParlemCommon.collectorAlias(factura);
-    }
 }

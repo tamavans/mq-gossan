@@ -6,11 +6,11 @@ import java.util.Optional;
 
 import javax.annotation.PostConstruct;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
@@ -31,6 +31,7 @@ import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.ActionListener;
 import es.gossan.mq.core.ErrorManager;
+import es.gossan.mq.it.data.bi.NumSerieBIService;
 import es.gossan.mq.it.data.cc.ClientesCCService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
@@ -48,14 +49,15 @@ public class ListenerPaymefyPagoManual implements ActionListener {
     @Autowired
     private ClientesCCService clienteCCBusiness;
     @Autowired
-    @Lazy
     protected PaymefyConnector paymefyConnector;
     @Autowired
     private ErrorManager errorManager;
+    @Autowired
+    private NumSerieBIService numSerieBIService;
 
     @PostConstruct
     public void ini() throws DataErrorException {
-        Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION + "_PAYMEFY_DEVOLUCION");
+        Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION + "_PAYMEFY_PAGO_MANUAL");
 
         if (email.isPresent()) {
             errorManager.setNotificationEmail(email.get().getValor());
@@ -147,8 +149,21 @@ public class ListenerPaymefyPagoManual implements ActionListener {
         return error;
     }
 
-    protected String collectorAlias(FacturaBIDTO factura) throws DataRuleException, DataErrorException {
-        return "undefined";
-    }
+    private String collectorAlias(FacturaBIDTO factura) throws DataRuleException, DataErrorException {
+        NumSerieBIDTO numSerie = null;
 
+        if (factura.getNumSerieBIDTO() != null) {
+            if (StringUtils.isNotBlank(factura.getNumSerieBIDTO().getAliasPaymefy())) {
+                numSerie = factura.getNumSerieBIDTO();
+            } else if (factura.getNumSerieBIDTO().getDtoID() != null) {
+                numSerie = numSerieBIService.findById(factura.getNumSerieBIDTO());
+            }
+        }
+
+        if (numSerie == null) {
+            return "undefined";
+        } else {
+            return numSerie.getAliasPaymefy();
+        }
+    }
 }

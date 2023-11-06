@@ -14,17 +14,21 @@ import com.squareup.okhttp.logging.HttpLoggingInterceptor.Level;
 import es.gossan.common.dto.app.bi.facturacion.FacturaBIDTO;
 import es.gossan.common.dto.app.bi.facturacion.FacturaConceptoBIDTO;
 import es.gossan.common.dto.app.bi.facturacion.TipoConcepto;
+import es.gossan.common.dto.app.cc.clientes.TipoIdentificacionEnum;
 import es.gossan.common.dto.app.co.cobros.CarteraCODTO;
 import es.gossan.common.dto.app.co.cobros.CodigoProcesoPagoEnum;
 import es.gossan.common.dto.app.co.cobros.CollectionsCODTO;
 import es.gossan.common.dto.app.co.cobros.DevolucionDTO;
 import es.gossan.common.dto.app.co.cobros.IntroCarteraCODTO;
+import es.gossan.common.utils.Constantes;
 import es.gossan.common.utils.UtilsEnum;
 import es.gossan.common.utils.formatters.GosFormatter;
 import es.gossan.it.paymefy.v1.client.api.OperationsApi;
 import es.gossan.it.paymefy.v1.client.model.ConceptDTO;
 import es.gossan.it.paymefy.v1.client.model.CurrencyEnum;
 import es.gossan.it.paymefy.v1.client.model.CustomerDTO;
+import es.gossan.it.paymefy.v1.client.model.GenderEnum;
+import es.gossan.it.paymefy.v1.client.model.LanguageEnum;
 import es.gossan.it.paymefy.v1.client.model.OperationDTO;
 import es.gossan.it.paymefy.v1.client.model.OperationStatusEnum;
 import es.gossan.it.paymefy.v1.client.model.PaymentDTO;
@@ -79,12 +83,12 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
 
             /*
              * Si no tenemos en el dto la información de cartera, es que no se ha podido aplicar la devolución porque ya estaba devuelta, en este caso
-             * paymefy quiere que se le notifique también, pero estableciendo como estas STOP_CLAIM
+             * paymefy quiere que se le notifique también, pero estableciendo como estas DISCARDED
              */
             if (devolucion.getCartera() == null) {
-                operation.setStatus(OperationStatusEnum.DISCARDED); // TODO ¿Cuál es el estado equivalente a STOP_CLAIM?
+                operation.setStatus(OperationStatusEnum.DISCARDED);
             } else {
-                operation.setStatus(OperationStatusEnum.PENDING); // TODO ¿Cuál es el estado inicial?
+                operation.setStatus(OperationStatusEnum.PENDING);
             }
 
             operation.setDueDate(introCartera.getFactura().getFecVencimiento());
@@ -144,7 +148,7 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
     private List<ConceptDTO> items(FacturaBIDTO factura, double deuda) {
         List<ConceptDTO> listConcept = new ArrayList<>();
         ConceptDTO concept;
-        double sumAmount = 0;
+        int sumAmountCentimos = 0;
 
         for (FacturaConceptoBIDTO facturaConceptoLoop : factura.getConceptos()) {
             if (facturaConceptoLoop.getTipConcepto() != TipoConcepto.DESCUENTO.getValue()) {
@@ -153,24 +157,26 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
                 concept.setConcept(facturaConceptoLoop.getDesConcepto().trim());
 
                 if (facturaConceptoLoop.getIndDebe() == 1) {
-                    concept.setAmount(facturaConceptoLoop.getImpFacturable());
+                    concept.setAmount((int) Math.round(facturaConceptoLoop.getImpFacturable() * 100));
                 } else {
-                    concept.setAmount(facturaConceptoLoop.getImpFacturable() * -1);
+                    concept.setAmount((int) Math.round(facturaConceptoLoop.getImpFacturable() * -100));
                 }
 
                 concept.setCurrency(CurrencyEnum.EUR);
 
                 listConcept.add(concept);
 
-                sumAmount = sumAmount + concept.getAmount();
+                sumAmountCentimos = sumAmountCentimos + concept.getAmount();
             }
         }
 
-        if (deuda < sumAmount) {
+        int deudaCentimos = (int) Math.round(deuda * 100);
+
+        if (deudaCentimos < sumAmountCentimos) {
             concept = new ConceptDTO();
 
             concept.setConcept("Saldo a favor");
-            concept.setAmount(deuda - sumAmount);
+            concept.setAmount(deudaCentimos - sumAmountCentimos);
             concept.setCurrency(CurrencyEnum.EUR);
 
             listConcept.add(concept);
@@ -205,6 +211,34 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
 
         customer.setBirthDate(introCartera.getFactura().getClienteDTO().getFecNacimiento());
         customer.setTin(introCartera.getFactura().getClienteDTO().getTxtIndfiscal());
+
+        if (introCartera.getFactura().getClienteDTO().getIndGenero() != null) {
+            switch (introCartera.getFactura().getClienteDTO().getIndGenero()) {
+                case 1:
+                    customer.setGender(GenderEnum.MALE);
+                    break;
+                case 2:
+                    customer.setGender(GenderEnum.FEMALE);
+                    break;
+                default:
+                    customer.setGender(GenderEnum.NOT_KNOWN);
+            }
+        }
+
+        customer.setIsCompany(introCartera.getFactura().getClienteDTO().getTipoIdentificador().getId().equals(TipoIdentificacionEnum.CIF.getValue()));
+
+        if (introCartera.getFactura().getClienteDTO().getAttributeMap().get(Constantes.Atributos.LOCALE_CLIENTE) != null) {
+            switch (introCartera.getFactura().getClienteDTO().getAttributeMap().get(Constantes.Atributos.LOCALE_CLIENTE)) {
+                case Constantes.Languages.CATALAN:
+                    customer.setLanguage(LanguageEnum.CATALAN);
+                    break;
+                case Constantes.Languages.ENGLISH:
+                    customer.setLanguage(LanguageEnum.ENGLISH);
+                    break;
+                default:
+                    customer.setLanguage(LanguageEnum.SPANISH);
+            }
+        }
 
         return Collections.singletonList(customer);
     }
