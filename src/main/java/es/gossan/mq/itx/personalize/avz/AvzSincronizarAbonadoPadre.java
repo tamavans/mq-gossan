@@ -153,6 +153,9 @@ public class AvzSincronizarAbonadoPadre {
             boolean habiaExtraDataNotNull = false;
             boolean sincronizarAbonadoServicio;
 
+            /*
+             * Sincronizo los servicios opcionales que tiene el abonado padre, eliminando aquellos que no existan en los hijos
+             */
             for (AbonadoServicioCCDTO abonadoServicioPadreLoop : abonadoPadre.getServicios()) {
                 if (mapServiciosOpcionalesPaquete99.containsKey(abonadoServicioPadreLoop.getServicio().getId())) {
                     if (abonadoServicioPadreLoop.getExtraData() == null) {
@@ -176,6 +179,8 @@ public class AvzSincronizarAbonadoPadre {
 
                                 sincronizarAbonadoServicio = sincronizarAbonadoServicio(abonadoServicioPadreLoop, abonadoServicioHijo);
                                 modificar = modificar || sincronizarAbonadoServicio;
+
+                                // Elimino del mapa de servicios opcionales del hijo el servicio tratado
                                 mapServiciosOpcionalesHijos.remove(extraData.getCodAbonado(), abonadoServicioPadreLoop.getServicio().getId(),
                                         extraData.getCodSec());
                             } else {
@@ -186,11 +191,17 @@ public class AvzSincronizarAbonadoPadre {
                 }
             }
 
+            /**
+             * Elimino de los servicios del abonado padre, aquellos que vamos a eliminar
+             */
             for (AbonadoServicioCCDTO abonadoServicioBorradoPadreLoop : abonadoPadre.getServiciosBorrados()) {
                 modificar = true;
                 abonadoPadre.getServicios().remove(abonadoServicioBorradoPadreLoop);
             }
 
+            /**
+             * Trato los servicios opcionales del hijos que no estaban ya configurados en el padre
+             */
             for (Entry<String, AbonadoServicioCCDTO> entryLoop : mapServiciosOpcionalesHijos.entrySet()) {
                 AbonadoServicioCCDTO abonadoServicioHijo = entryLoop.getValue();
 
