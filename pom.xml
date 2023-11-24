@@ -11,7 +11,7 @@
 	</parent>
 	<groupId>es.gossan</groupId>
 	<artifactId>mq-gossan</artifactId>
-	<version>2.0</version>
+	<version>2.1</version>
 	<name>mq-gossan</name>
 	<description>Queue Manage for Gossan</description>
 	<dependencies>
@@ -65,7 +65,7 @@
 		<dependency>
 			<groupId>es.gossan</groupId>
 			<artifactId>common-gossan</artifactId>
-			<version>2.0</version>
+			<version>2.1</version>
 		</dependency>
 		<!-- utils -->
 		<dependency>
