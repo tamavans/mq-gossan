@@ -21,6 +21,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import es.gossan.common.dto.app.co.cobros.CodigoProcesoPagoEnum;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.mq.ConstantesMQ;
@@ -62,19 +63,23 @@ public class ListenerNetsuitePagoManualParlem implements ActionListener {
             MessagePagoManualDTO messagePagoManual = mapper.readValue(message.getMessage().getBytes(), new TypeReference<MessagePagoManualDTO>() {
             });
 
-            Double deuda = (double) Math.round((messagePagoManual.getCartera().getImpSaldo() - messagePagoManual.getCollections().getImporte())
-                    * GosFormatter.Numerics.Redondeo.DOS_DECIMALES) / GosFormatter.Numerics.Redondeo.DOS_DECIMALES;
+            // Ferran solicita que no se notifique las amortizaciones
+            if (messagePagoManual.getCollections().getCodProceso() != CodigoProcesoPagoEnum.AMORTIZACION.getId()) {
 
-            if (deuda < 0) { // Ha pagado más del importe que adeuda
-                notificar(messagePagoManual.getCartera().getFactura().getId(), //
-                        messagePagoManual.getCartera().getImpSaldo(), //
-                        messagePagoManual.getCollections().getCodProceso().toString(), //
-                        messagePagoManual.getCollections().getFecIntro());
-            } else {
-                notificar(messagePagoManual.getCartera().getFactura().getId(), //
-                        messagePagoManual.getCollections().getImporte(), //
-                        messagePagoManual.getCollections().getCodProceso().toString(), //
-                        messagePagoManual.getCollections().getFecIntro());
+                Double deuda = (double) Math.round((messagePagoManual.getCartera().getImpSaldo() - messagePagoManual.getCollections().getImporte())
+                        * GosFormatter.Numerics.Redondeo.DOS_DECIMALES) / GosFormatter.Numerics.Redondeo.DOS_DECIMALES;
+
+                if (deuda < 0) { // Ha pagado más del importe que adeuda
+                    notificar(messagePagoManual.getCartera().getFactura().getId(), //
+                            messagePagoManual.getCartera().getImpSaldo(), //
+                            messagePagoManual.getCollections().getCodProceso().toString(), //
+                            messagePagoManual.getCollections().getFecIntro());
+                } else {
+                    notificar(messagePagoManual.getCartera().getFactura().getId(), //
+                            messagePagoManual.getCollections().getImporte(), //
+                            messagePagoManual.getCollections().getCodProceso().toString(), //
+                            messagePagoManual.getCollections().getFecIntro());
+                }
             }
         } catch (Exception ex) {
             System.out.println(ex.getMessage());
