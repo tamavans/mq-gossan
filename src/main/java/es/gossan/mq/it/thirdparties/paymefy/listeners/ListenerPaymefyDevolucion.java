@@ -132,7 +132,7 @@ public class ListenerPaymefyDevolucion implements ActionListener {
             errorManagerDto.setCodCliente(introCartera.getFactura().getClienteDTO().getId());
             errorManagerDto.setNumFactura(introCartera.getFactura().getNumFactura());
 
-            errorManager.trySuccess(message, errorManagerDto);
+            errorManager.trySuccess(message, errorManagerDto, this.getClass().getName());
         } catch (Exception ex) {
             if (LOGGER.isErrorEnabled())
                 LOGGER.error(ex.getMessage(), ex);
@@ -154,7 +154,7 @@ public class ListenerPaymefyDevolucion implements ActionListener {
             errorManagerDto.setCodCliente(codCliente);
             errorManagerDto.setNumFactura(numFactura);
 
-            errorManager.tryError(message, errorManagerDto, ex.getMessage());
+            errorManager.tryError(message, errorManagerDto, this.getClass().getName(), ex.getMessage());
         }
 
         return error;
