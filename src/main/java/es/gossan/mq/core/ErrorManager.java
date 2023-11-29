@@ -62,9 +62,19 @@ public class ErrorManager {
 
     private String notificationEmail;
 
-    public void tryError(MessageMQDTO message, Dto dto, String exceptionMessage) {
+    /**
+     * @param message
+     *            Mensaje que se estaba tratando cuando se ha producido el error.
+     * @param dto
+     *            Objecto con información opcional.
+     * @param className
+     *            Nombre de la clase donde se ha producido el error.
+     * @param exceptionMessage
+     *            Descripción del error.
+     */
+    public void tryError(MessageMQDTO message, Dto dto, String className, String exceptionMessage) {
         if (message.getCodEx() == COD_EXECUTION_SEND_EMAIL_ERROR || message.getCodEx() == MAX_COD_EXECUTION) {
-            sendMail(message.getCodEx(), message.getId(), dto, exceptionMessage);
+            sendMail(message.getId(), message.getCodEx(), dto, className, exceptionMessage);
         }
 
         if (message.getCodEx() < MAX_COD_EXECUTION) {
@@ -73,13 +83,33 @@ public class ErrorManager {
         }
     }
 
-    public void trySuccess(MessageMQDTO message, Dto dto) {
+    /**
+     * @param message
+     *            Mensaje que se estaba tratando cuando se ha producido el error.
+     * @param dto
+     *            Objecto con información opcional.
+     * @param className
+     *            Nombre de la clase donde se ha producido el error.
+     */
+    public void trySuccess(MessageMQDTO message, Dto dto, String className) {
         if (message.getCodEx() > COD_EXECUTION_SEND_EMAIL_ERROR) {
-            sendMail(message.getCodEx(), message.getId(), dto, null);
+            sendMail(message.getId(), message.getCodEx(), dto, className, null);
         }
     }
 
-    private void sendMail(int codExecution, long messageId, Dto dto, String exceptionMessage) {
+    /**
+     * @param messageId
+     *            Identificador del mensaje que se estaba tratando cuando se ha producido el error.
+     * @param codExecution
+     *            Número de ejecución del mensaje que se estaba tratando cuando se ha producido el error.
+     * @param dto
+     *            Objecto con información opcional.
+     * @param className
+     *            Nombre de la clase donde se ha producido el error.
+     * @param exceptionMessage
+     *            Descripción del error.
+     */
+    private void sendMail(long messageId, int codExecution, Dto dto, String className, String exceptionMessage) {
         try {
             if (StringUtils.isNotBlank(notificationEmail)) {
 
@@ -120,7 +150,7 @@ public class ErrorManager {
                 }
 
                 MailDTO mail = new MailDTO();
-                mail.setSubject("Provisión mensaje " + messageId + " en " + this.getClass().getName());
+                mail.setSubject("Provisión mensaje " + messageId + " en " + className);
                 mail.setMails(Arrays.asList(UtilsEnum.instance.tokenizer(notificationEmail)));
                 mail.setTemplate("notificacion_generico.vm");
                 mail.setParamsTemplate(params);
