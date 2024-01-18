@@ -1,5 +1,6 @@
 package es.gossan.mq.it.thirdparties.paymefy.connector;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -26,9 +27,11 @@ import es.gossan.common.utils.formatters.GosFormatter;
 import es.gossan.it.paymefy.v1.client.api.OperationsApi;
 import es.gossan.it.paymefy.v1.client.model.ConceptDTO;
 import es.gossan.it.paymefy.v1.client.model.CurrencyEnum;
+import es.gossan.it.paymefy.v1.client.model.CustomFieldDTO;
 import es.gossan.it.paymefy.v1.client.model.CustomerDTO;
 import es.gossan.it.paymefy.v1.client.model.GenderEnum;
 import es.gossan.it.paymefy.v1.client.model.LanguageEnum;
+import es.gossan.it.paymefy.v1.client.model.LocationDTO;
 import es.gossan.it.paymefy.v1.client.model.OperationDTO;
 import es.gossan.it.paymefy.v1.client.model.OperationStatusEnum;
 import es.gossan.it.paymefy.v1.client.model.PaymentDTO;
@@ -97,6 +100,20 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
                     introCartera.getCodOrigenIntro() == CodigoProcesoPagoEnum.PASO_COBROS.getId() ? introCartera.getImpDebe()
                             : introCartera.getImpHaber()));
             operation.setCustomers(customers(introCartera));
+            operation.setCustomFields(new ArrayList<>());
+
+            if (introCartera.getCodIncidencia() != null)
+                operation.getCustomFields().add(new CustomFieldDTO("IssueId", introCartera.getCodIncidencia().toString()));
+
+            operation.getCustomFields().add(new CustomFieldDTO("InvoiceNumber", introCartera.getFactura().getNumFactura()));
+            operation.getCustomFields()
+                    .add(new CustomFieldDTO("InvoiceReturnDate", new SimpleDateFormat(GosFormatter.Date.DATE_FORMAT).format(devolucion.getFecha())));
+
+            if (introCartera.getFactura().getNumSerieBIDTO() != null)
+                operation.getCustomFields().add(new CustomFieldDTO("BillingSeries", introCartera.getFactura().getNumSerieBIDTO().getName()));
+
+            operation.getCustomFields()
+                    .add(new CustomFieldDTO("CustomerCategory", introCartera.getFactura().getClienteDTO().getCatCliente().getName()));
 
             operationsApi.upsertBlock(apiKey, collectorAlias, Long.toString(invoiceId), operation);
         } catch (ApiException e) {
@@ -239,6 +256,15 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
                     customer.setLanguage(LanguageEnum.SPANISH);
             }
         }
+
+        // Tomamos los datos de la dirección desde factura, ya que esta será la dirección de facturación
+        customer.setLocation(new LocationDTO());
+        customer.getLocation().setAddress(introCartera.getFactura().getTxtCalle());
+        customer.getLocation().setCity(introCartera.getFactura().getTxtLocalidad());
+        customer.getLocation().setZipCode(introCartera.getFactura().getCodPostal());
+
+        if (StringUtils.isNotBlank(introCartera.getFactura().getLocalidad().getPaisGEDTO().getCodIso()))
+            customer.getLocation().setCountry(introCartera.getFactura().getLocalidad().getPaisGEDTO().getCodIso());
 
         return Collections.singletonList(customer);
     }
