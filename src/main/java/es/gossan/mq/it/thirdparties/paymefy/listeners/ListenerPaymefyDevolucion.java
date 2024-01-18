@@ -21,7 +21,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import es.gossan.common.dto.app.bi.facturacion.FacturaBIDTO;
 import es.gossan.common.dto.app.bi.facturacion.FacturaConceptoBIDTO;
-import es.gossan.common.dto.app.bi.facturacion.NumSerieBIDTO;
 import es.gossan.common.dto.app.bi.facturacion.TipoConcepto;
 import es.gossan.common.dto.app.cc.clientes.ClienteAtributoCCDTO;
 import es.gossan.common.dto.app.cc.clientes.ClienteCCDTO;
@@ -43,6 +42,7 @@ import es.gossan.mq.it.data.cc.ClientesCCService;
 import es.gossan.mq.it.data.co.IntroCarteraCOService;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.exception.DataRuleException;
+import es.gossan.mq.it.data.ge.PaisGEService;
 import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.paymefy.connector.PaymefyConnector;
 
@@ -70,6 +70,8 @@ public class ListenerPaymefyDevolucion implements ActionListener {
     private NumSerieBIService numSerieBIService;
     @Autowired
     private ClienteAtributoCCService clienteAtributoCCService;
+    @Autowired
+    private PaisGEService paisGEService;
 
     @PostConstruct
     public void ini() throws DataErrorException {
@@ -98,25 +100,7 @@ public class ListenerPaymefyDevolucion implements ActionListener {
 
             introCartera = introCarteraCOBusiness.findById(introCartera);
 
-            if (introCartera.getFactura().getId() != null) {
-                introCartera.setFactura(facturasBIService.findById(introCartera.getFactura()));
-            } else {
-                introCartera.getFactura().setFecVencimiento(introCartera.getFecIntro());
-                introCartera.getFactura().setConceptos(new ArrayList<>());
-
-                FacturaConceptoBIDTO facturaConcepto = new FacturaConceptoBIDTO();
-                facturaConcepto.setDesConcepto("Listado de facturas refinanciadas");
-                facturaConcepto.setImpFacturable(introCartera.getImpHaber());
-                facturaConcepto.setIndDebe(1);
-                facturaConcepto.setTipConcepto(TipoConcepto.CARGOS.getValue());
-
-                introCartera.getFactura().getConceptos().add(facturaConcepto);
-
-                this.conceptosRefinanciacion(introCartera.getFactura().getNumFactura(), introCartera.getFactura().getNumFactura(),
-                        introCartera.getFactura().getConceptos());
-            }
-
-            introCartera.getFactura().setClienteDTO(configureCliente(introCartera.getCodCliente()));
+            configureFactura(introCartera);
 
             Long invoiceId;
             if (messageDevolucion.getDevolucion().getCartera() == null)
@@ -232,21 +216,11 @@ public class ListenerPaymefyDevolucion implements ActionListener {
         }
     }
 
-    private String collectorAlias(FacturaBIDTO factura) throws DataRuleException, DataErrorException {
-        NumSerieBIDTO numSerie = null;
-
-        if (factura.getNumSerieBIDTO() != null) {
-            if (StringUtils.isNotBlank(factura.getNumSerieBIDTO().getAliasPaymefy())) {
-                numSerie = factura.getNumSerieBIDTO();
-            } else if (factura.getNumSerieBIDTO().getDtoID() != null) {
-                numSerie = numSerieBIService.findById(factura.getNumSerieBIDTO());
-            }
-        }
-
-        if (numSerie == null) {
+    private String collectorAlias(FacturaBIDTO factura) {
+        if (factura.getNumSerieBIDTO() == null || StringUtils.isBlank(factura.getNumSerieBIDTO().getAliasPaymefy())) {
             return "undefined";
         } else {
-            return numSerie.getAliasPaymefy();
+            return factura.getNumSerieBIDTO().getAliasPaymefy();
         }
     }
 
@@ -257,5 +231,33 @@ public class ListenerPaymefyDevolucion implements ActionListener {
             cliente.setAtributos(clienteAtributoCCService.find(new ClienteAtributoCCDTO(new ClienteCCDTO(cliente.getId()))));
 
         return cliente;
+    }
+
+    private void configureFactura(IntroCarteraCODTO introCartera) throws DataRuleException, DataErrorException, BusinessException {
+        if (introCartera.getFactura().getId() != null) {
+            introCartera.setFactura(facturasBIService.findById(introCartera.getFactura()));
+        } else {
+            introCartera.getFactura().setFecVencimiento(introCartera.getFecIntro());
+            introCartera.getFactura().setConceptos(new ArrayList<>());
+
+            FacturaConceptoBIDTO facturaConcepto = new FacturaConceptoBIDTO();
+            facturaConcepto.setDesConcepto("Listado de facturas refinanciadas");
+            facturaConcepto.setImpFacturable(introCartera.getImpHaber());
+            facturaConcepto.setIndDebe(1);
+            facturaConcepto.setTipConcepto(TipoConcepto.CARGOS.getValue());
+
+            introCartera.getFactura().getConceptos().add(facturaConcepto);
+
+            conceptosRefinanciacion(introCartera.getFactura().getNumFactura(), introCartera.getFactura().getNumFactura(),
+                    introCartera.getFactura().getConceptos());
+        }
+
+        introCartera.getFactura().setClienteDTO(configureCliente(introCartera.getCodCliente()));
+
+        if (introCartera.getFactura().getNumSerieBIDTO() != null && introCartera.getFactura().getNumSerieBIDTO().getId() != null) {
+            introCartera.getFactura().setNumSerieBIDTO(numSerieBIService.findById(introCartera.getFactura().getNumSerieBIDTO()));
+        }
+
+        introCartera.getFactura().getLocalidad().setPaisGEDTO(paisGEService.findById(introCartera.getFactura().getLocalidad().getPaisGEDTO()));
     }
 }
