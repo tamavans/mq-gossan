@@ -80,6 +80,10 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
     public void createInvoice(long invoiceId, String collectorAlias, DevolucionDTO devolucion, IntroCarteraCODTO introCartera)
             throws DataErrorException {
         try {
+            // El parámetro collectorAlias es obligatorio según informa Paymefy
+            if (StringUtils.isBlank(collectorAlias))
+                return;
+
             OperationDTO operation = new OperationDTO();
 
             operation.setTitle(introCartera.getFactura().getNumFactura());
@@ -115,6 +119,8 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
             operation.getCustomFields()
                     .add(new CustomFieldDTO("CustomerCategory", introCartera.getFactura().getClienteDTO().getCatCliente().getName()));
 
+            operation.getCustomFields().add(new CustomFieldDTO("SepaReturnCode", devolucion.getMotivo()));
+
             operationsApi.upsertBlock(apiKey, collectorAlias, Long.toString(invoiceId), operation);
         } catch (ApiException e) {
             throw new DataErrorException(e.getResponseBody(), e);
@@ -123,6 +129,10 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
 
     @Override
     public void updateInvoice(String collectorAlias, CollectionsCODTO collections, CarteraCODTO cartera) throws DataErrorException {
+        // El parámetro collectorAlias es obligatorio según informa Paymefy
+        if (StringUtils.isBlank(collectorAlias))
+            return;
+
         try {
             // Intento obtener la factura, si no existe se producidra un 404 y en ese caso no tenemos que actualizar
             operationsApi.get(apiKey, collectorAlias, cartera.getId().toString());
