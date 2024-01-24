@@ -161,7 +161,7 @@ public class ListenerPaymefyPagoManual implements ActionListener {
         }
 
         if (numSerie == null) {
-            return "undefined";
+            return null;
         } else {
             return numSerie.getAliasPaymefy();
         }

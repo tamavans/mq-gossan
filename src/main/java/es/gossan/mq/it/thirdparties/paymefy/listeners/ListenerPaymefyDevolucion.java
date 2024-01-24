@@ -8,7 +8,6 @@ import java.util.regex.Pattern;
 
 import javax.annotation.PostConstruct;
 
-import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -217,8 +216,8 @@ public class ListenerPaymefyDevolucion implements ActionListener {
     }
 
     private String collectorAlias(FacturaBIDTO factura) {
-        if (factura.getNumSerieBIDTO() == null || StringUtils.isBlank(factura.getNumSerieBIDTO().getAliasPaymefy())) {
-            return "undefined";
+        if (factura.getNumSerieBIDTO() == null) {
+            return null;
         } else {
             return factura.getNumSerieBIDTO().getAliasPaymefy();
         }
