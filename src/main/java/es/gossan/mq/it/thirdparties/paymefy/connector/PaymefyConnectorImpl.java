@@ -145,14 +145,14 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
         }
 
         try {
-            PaymentDTO payment = new PaymentDTO();
-
-            payment.setCustomerExternalId(cartera.getCodCliente().toString());
-
             Double deuda = (double) Math.round((cartera.getImpSaldo() - collections.getImporte()) * GosFormatter.Numerics.Redondeo.DOS_DECIMALES)
                     / GosFormatter.Numerics.Redondeo.DOS_DECIMALES;
 
             if (deuda <= 0) { // Doy la deuda por pagada
+                PaymentDTO payment = new PaymentDTO();
+
+                payment.setCustomerExternalId(cartera.getCodCliente().toString());
+
                 if (collections.getCodProceso() == CodigoProcesoPagoEnum.PAGO_MANUAL.getId()) {
                     payment.setMethod(PaymentMethodEnum.CASH);
                 } else if (collections.getCodProceso() == CodigoProcesoPagoEnum.PAGO_TARJETA.getId()) {
@@ -162,11 +162,11 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
                 } else {
                     payment.setMethod(PaymentMethodEnum.OTHER);
                 }
+
+                payment.setPaymentDate(collections.getFecCargo());
+
+                operationsApi.addPayment(apiKey, collectorAlias, cartera.getId().toString(), payment);
             }
-
-            payment.setPaymentDate(collections.getFecCargo());
-
-            operationsApi.addPayment(apiKey, collectorAlias, cartera.getId().toString(), payment);
         } catch (ApiException e) {
             throw new DataErrorException(e.getResponseBody(), e);
         }
