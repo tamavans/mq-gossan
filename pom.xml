@@ -95,7 +95,7 @@
 		<dependency>
 			<groupId>es.gossan.it</groupId>
 			<artifactId>zapi-ptv</artifactId>
-			<version>0.0.1-SNAPSHOT</version>
+			<version>1.0.0</version>
 			<scope>compile</scope>
 		</dependency>
 		<!-- lleina.net client -->
