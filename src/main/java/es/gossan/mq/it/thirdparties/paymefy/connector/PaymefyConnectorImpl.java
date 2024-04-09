@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.List;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.http.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,8 +41,6 @@ import es.gossan.it.rest.client.ApiException;
 import es.gossan.mq.it.data.exception.DataErrorException;
 
 public class PaymefyConnectorImpl implements PaymefyConnector {
-
-    private static final int HTTP_STATUS_CODE_404 = 404;
 
     private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
@@ -135,9 +134,9 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
 
         try {
             // Intento obtener la factura, si no existe se producidra un 404 y en ese caso no tenemos que actualizar
-            operationsApi.get(apiKey, collectorAlias, cartera.getId().toString());
+            operationsApi.getByExternalId(apiKey, collectorAlias, cartera.getId().toString());
         } catch (ApiException e) {
-            if (e.getCode() == HTTP_STATUS_CODE_404) {
+            if (e.getCode() == HttpStatus.SC_NOT_FOUND) {
                 return;
             } else {
                 throw new DataErrorException(e.getResponseBody(), e);
@@ -168,7 +167,10 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
                 operationsApi.addPayment(apiKey, collectorAlias, cartera.getId().toString(), payment);
             }
         } catch (ApiException e) {
-            throw new DataErrorException(e.getResponseBody(), e);
+            // Si la operación ya está pagada no hacemos nada
+            if (e.getCode() != HttpStatus.SC_BAD_REQUEST || !StringUtils.containsIgnoreCase(e.getResponseBody(), "operation_already_paid")) {
+                throw new DataErrorException(e.getResponseBody(), e);
+            }
         }
     }
 
