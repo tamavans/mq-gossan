@@ -19,7 +19,6 @@ import es.gossan.common.dto.app.bi.facturacion.TipoConcepto;
 import es.gossan.common.dto.app.cc.clientes.TipoIdentificacionEnum;
 import es.gossan.common.dto.app.co.cobros.CarteraCODTO;
 import es.gossan.common.dto.app.co.cobros.CodigoProcesoPagoEnum;
-import es.gossan.common.dto.app.co.cobros.CollectionsCODTO;
 import es.gossan.common.dto.app.co.cobros.DevolucionDTO;
 import es.gossan.common.dto.app.co.cobros.IntroCarteraCODTO;
 import es.gossan.common.utils.Constantes;
@@ -127,14 +126,14 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
     }
 
     @Override
-    public void updateInvoice(String collectorAlias, CollectionsCODTO collections, CarteraCODTO cartera) throws DataErrorException {
+    public void updateInvoice(String collectorAlias, CarteraCODTO carteraOriginal, IntroCarteraCODTO introCarteraCreado) throws DataErrorException {
         // El parámetro collectorAlias es obligatorio según informa Paymefy
         if (StringUtils.isBlank(collectorAlias))
             return;
 
         try {
             // Intento obtener la factura, si no existe se producidra un 404 y en ese caso no tenemos que actualizar
-            operationsApi.getByExternalId(apiKey, collectorAlias, cartera.getId().toString());
+            operationsApi.getByExternalId(apiKey, collectorAlias, carteraOriginal.getId().toString());
         } catch (ApiException e) {
             if (e.getCode() == HttpStatus.SC_NOT_FOUND) {
                 return;
@@ -144,27 +143,27 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
         }
 
         try {
-            Double deuda = (double) Math.round((cartera.getImpSaldo() - collections.getImporte()) * GosFormatter.Numerics.Redondeo.DOS_DECIMALES)
-                    / GosFormatter.Numerics.Redondeo.DOS_DECIMALES;
-
-            if (deuda <= 0) { // Doy la deuda por pagada
+            if (introCarteraCreado.getImpHaber() > 0) {
                 PaymentDTO payment = new PaymentDTO();
 
-                payment.setCustomerExternalId(cartera.getCodCliente().toString());
+                payment.setPaymentExternalId(introCarteraCreado.getCodIntroCartera().toString());
+                payment.setCustomerExternalId(carteraOriginal.getCodCliente().toString());
 
-                if (collections.getCodProceso() == CodigoProcesoPagoEnum.PAGO_MANUAL.getId()) {
+                if (introCarteraCreado.getCodOrigenIntro() == CodigoProcesoPagoEnum.PAGO_MANUAL.getId()) {
                     payment.setMethod(PaymentMethodEnum.CASH);
-                } else if (collections.getCodProceso() == CodigoProcesoPagoEnum.PAGO_TARJETA.getId()) {
+                } else if (introCarteraCreado.getCodOrigenIntro() == CodigoProcesoPagoEnum.PAGO_TARJETA.getId()) {
                     payment.setMethod(PaymentMethodEnum.CREDIT_CARD);
-                } else if (collections.getCodProceso() == CodigoProcesoPagoEnum.PAGO_TRANSFERENCIA.getId()) {
+                } else if (introCarteraCreado.getCodOrigenIntro() == CodigoProcesoPagoEnum.PAGO_TRANSFERENCIA.getId()) {
                     payment.setMethod(PaymentMethodEnum.BANK_TRANSFER);
                 } else {
                     payment.setMethod(PaymentMethodEnum.OTHER);
                 }
 
-                payment.setPaymentDate(collections.getFecCargo());
+                payment.setAmount((int) Math.round(introCarteraCreado.getImpHaber() * 100));
+                payment.setCurrency(CurrencyEnum.EUR);
+                payment.setPaymentDate(introCarteraCreado.getFecIntro());
 
-                operationsApi.addPayment(apiKey, collectorAlias, cartera.getId().toString(), payment);
+                operationsApi.addPayment(apiKey, collectorAlias, carteraOriginal.getId().toString(), payment);
             }
         } catch (ApiException e) {
             // Si la operación ya está pagada no hacemos nada

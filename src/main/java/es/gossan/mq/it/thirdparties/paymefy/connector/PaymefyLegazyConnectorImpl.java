@@ -15,7 +15,6 @@ import es.gossan.common.dto.app.bi.facturacion.FacturaConceptoBIDTO;
 import es.gossan.common.dto.app.bi.facturacion.TipoConcepto;
 import es.gossan.common.dto.app.co.cobros.CarteraCODTO;
 import es.gossan.common.dto.app.co.cobros.CodigoProcesoPagoEnum;
-import es.gossan.common.dto.app.co.cobros.CollectionsCODTO;
 import es.gossan.common.dto.app.co.cobros.DevolucionDTO;
 import es.gossan.common.dto.app.co.cobros.IntroCarteraCODTO;
 import es.gossan.common.utils.formatters.GosFormatter;
@@ -197,28 +196,29 @@ public class PaymefyLegazyConnectorImpl implements PaymefyConnector {
     }
 
     @Override
-    public void updateInvoice(String collectorAlias, CollectionsCODTO collections, CarteraCODTO cartera) throws DataErrorException {
+    public void updateInvoice(String collectorAlias, CarteraCODTO carteraOriginal, IntroCarteraCODTO introCarteraCreado) throws DataErrorException {
         try {
             Double deuda;
             InvoiceUpdateRequestDTO invoiceUpdateRequest;
 
             invoiceUpdateRequest = new InvoiceUpdateRequestDTO();
             invoiceUpdateRequest.setCustomerId(customerId);
-            invoiceUpdateRequest.setInvoiceId(cartera.getId());
+            invoiceUpdateRequest.setInvoiceId(carteraOriginal.getId());
 
-            deuda = (double) Math.round((cartera.getImpSaldo() - collections.getImporte()) * GosFormatter.Numerics.Redondeo.DOS_DECIMALES)
+            deuda = (double) Math
+                    .round((carteraOriginal.getImpSaldo() - introCarteraCreado.getImpHaber()) * GosFormatter.Numerics.Redondeo.DOS_DECIMALES)
                     / GosFormatter.Numerics.Redondeo.DOS_DECIMALES;
 
             if (deuda > 0) { // Actualizo la deuda
                 invoiceUpdateRequest.setAmount(deuda);
             } else { // Doy la duda por pagada
 
-                if (collections.getCodProceso() == CodigoProcesoPagoEnum.PAGO_MANUAL.getId()) {
+                if (introCarteraCreado.getCodOrigenIntro() == CodigoProcesoPagoEnum.PAGO_MANUAL.getId()) {
                     invoiceUpdateRequest.setStatus(PaymefyConstantes.InvoiceStatus.STOP_CLAIM.name());
-                } else if (collections.getCodProceso() == CodigoProcesoPagoEnum.PAGO_TARJETA.getId()) {
+                } else if (introCarteraCreado.getCodOrigenIntro() == CodigoProcesoPagoEnum.PAGO_TARJETA.getId()) {
                     invoiceUpdateRequest.setStatus(PaymefyConstantes.InvoiceStatus.PAID.name());
                     invoiceUpdateRequest.setPaymentMethod(PaymefyConstantes.InvoicePaymentMethod.CREDIT_CARD.name());
-                } else if (collections.getCodProceso() == CodigoProcesoPagoEnum.PAGO_TRANSFERENCIA.getId()) {
+                } else if (introCarteraCreado.getCodOrigenIntro() == CodigoProcesoPagoEnum.PAGO_TRANSFERENCIA.getId()) {
                     invoiceUpdateRequest.setStatus(PaymefyConstantes.InvoiceStatus.PAID.name());
                     invoiceUpdateRequest.setPaymentMethod(PaymefyConstantes.InvoicePaymentMethod.BANK_TRANSFER.name());
                 } else {
@@ -226,7 +226,7 @@ public class PaymefyLegazyConnectorImpl implements PaymefyConnector {
                     invoiceUpdateRequest.setPaymentMethod(PaymefyConstantes.InvoicePaymentMethod.OTHER.name());
                 }
 
-                invoiceUpdateRequest.setComments(collections.getTxtObservaciones());
+                invoiceUpdateRequest.setComments(introCarteraCreado.getTxtObservaciones());
             }
 
             String sessionId = authenticationService.login();

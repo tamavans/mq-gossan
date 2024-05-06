@@ -77,8 +77,8 @@ public class ListenerPaymefyPagoManual implements ActionListener {
             messagePagoManual = mapper.readValue(message.getMessage().getBytes(), new TypeReference<MessagePagoManualDTO>() {
             });
 
-            if (messagePagoManual.getCollections().getCodProceso() == CodigoProcesoPagoEnum.PAGO_BANCARIO.getId()
-                    || messagePagoManual.getCollections().getCodProceso() == CodigoProcesoPagoEnum.PAYME.getId()) {
+            if (messagePagoManual.getIntroCarteraCreado().getCodOrigenIntro() == CodigoProcesoPagoEnum.PAGO_BANCARIO.getId()
+                    || messagePagoManual.getIntroCarteraCreado().getCodOrigenIntro() == CodigoProcesoPagoEnum.PAYME.getId()) {
                 return null;
             }
 
@@ -113,13 +113,13 @@ public class ListenerPaymefyPagoManual implements ActionListener {
                 }
             }
 
-            paymefyConnector.updateInvoice(collectorAlias(messagePagoManual.getCartera().getFactura()), messagePagoManual.getCollections(),
-                    messagePagoManual.getCartera());
+            paymefyConnector.updateInvoice(collectorAlias(messagePagoManual.getCartera().getFactura()), messagePagoManual.getCartera(),
+                    messagePagoManual.getIntroCarteraCreado());
 
             ErrorManager.Dto errorManagerDto = new ErrorManager.Dto();
 
-            errorManagerDto.setCodCliente(messagePagoManual.getCollections().getCodCliente());
-            errorManagerDto.setNumFactura(messagePagoManual.getCollections().getNumFact());
+            errorManagerDto.setCodCliente(messagePagoManual.getIntroCarteraCreado().getCodCliente());
+            errorManagerDto.setNumFactura(messagePagoManual.getIntroCarteraCreado().getFactura().getNumFactura());
 
             errorManager.trySuccess(message, errorManagerDto, this.getClass().getName());
         } catch (Exception ex) {
@@ -129,13 +129,15 @@ public class ListenerPaymefyPagoManual implements ActionListener {
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
 
             Long codCliente = null;
-            if (messagePagoManual != null && messagePagoManual.getCollections() != null) {
-                codCliente = messagePagoManual.getCollections().getCodCliente();
+            if (messagePagoManual != null && messagePagoManual.getIntroCarteraCreado() != null) {
+                codCliente = messagePagoManual.getIntroCarteraCreado().getCodCliente();
             }
 
             String numFactura = null;
-            if (messagePagoManual != null && messagePagoManual.getCollections() != null) {
-                numFactura = messagePagoManual.getCollections().getNumFact();
+            if (messagePagoManual != null//
+                    && messagePagoManual.getIntroCarteraCreado() != null //
+                    && messagePagoManual.getIntroCarteraCreado().getFactura() != null) {
+                numFactura = messagePagoManual.getIntroCarteraCreado().getFactura().getNumFactura();
             }
 
             ErrorManager.Dto errorManagerDto = new ErrorManager.Dto();
