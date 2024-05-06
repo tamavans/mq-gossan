@@ -64,21 +64,23 @@ public class ListenerNetsuitePagoManualParlem implements ActionListener {
             });
 
             // Ferran solicita que no se notifique las amortizaciones
-            if (messagePagoManual.getCollections().getCodProceso() != CodigoProcesoPagoEnum.AMORTIZACION.getId()) {
+            if (messagePagoManual.getIntroCarteraCreado().getCodOrigenIntro() != CodigoProcesoPagoEnum.AMORTIZACION.getId()) {
 
-                Double deuda = (double) Math.round((messagePagoManual.getCartera().getImpSaldo() - messagePagoManual.getCollections().getImporte())
-                        * GosFormatter.Numerics.Redondeo.DOS_DECIMALES) / GosFormatter.Numerics.Redondeo.DOS_DECIMALES;
+                Double deuda = (double) Math
+                        .round((messagePagoManual.getCartera().getImpSaldo() - messagePagoManual.getIntroCarteraCreado().getImpHaber())
+                                * GosFormatter.Numerics.Redondeo.DOS_DECIMALES)
+                        / GosFormatter.Numerics.Redondeo.DOS_DECIMALES;
 
                 if (deuda < 0) { // Ha pagado más del importe que adeuda
                     notificar(messagePagoManual.getCartera().getFactura().getId(), //
                             messagePagoManual.getCartera().getImpSaldo(), //
-                            messagePagoManual.getCollections().getCodProceso().toString(), //
-                            messagePagoManual.getCollections().getFecIntro());
+                            messagePagoManual.getIntroCarteraCreado().getCodOrigenIntro().toString(), //
+                            messagePagoManual.getIntroCarteraCreado().getFecIntro());
                 } else {
                     notificar(messagePagoManual.getCartera().getFactura().getId(), //
-                            messagePagoManual.getCollections().getImporte(), //
-                            messagePagoManual.getCollections().getCodProceso().toString(), //
-                            messagePagoManual.getCollections().getFecIntro());
+                            messagePagoManual.getIntroCarteraCreado().getImpHaber(), //
+                            messagePagoManual.getIntroCarteraCreado().getCodOrigenIntro().toString(), //
+                            messagePagoManual.getIntroCarteraCreado().getFecIntro());
                 }
             }
         } catch (Exception ex) {
