@@ -155,12 +155,12 @@ public class ListenerPaymefyPagoManual implements ActionListener {
         if (factura.getNumSerieBIDTO() != null) {
             if (StringUtils.isNotBlank(factura.getNumSerieBIDTO().getAliasPaymefy())) {
                 numSerie = factura.getNumSerieBIDTO();
-            } else if (factura.getNumSerieBIDTO().getDtoID() != null) {
+            } else if (factura.getNumSerieBIDTO().getDtoID() != null && factura.getNumSerieBIDTO().getDtoID() > 0) {
                 numSerie = numSerieBIService.findById(factura.getNumSerieBIDTO());
             }
         }
 
-        if (numSerie == null) {
+        if (numSerie == null || StringUtils.isBlank(numSerie.getAliasPaymefy())) {
             return null;
         } else {
             return numSerie.getAliasPaymefy();

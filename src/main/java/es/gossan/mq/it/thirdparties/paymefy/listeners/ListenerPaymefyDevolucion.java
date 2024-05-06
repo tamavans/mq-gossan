@@ -7,7 +7,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import javax.annotation.PostConstruct;
-
+import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -216,7 +216,7 @@ public class ListenerPaymefyDevolucion implements ActionListener {
     }
 
     private String collectorAlias(FacturaBIDTO factura) {
-        if (factura.getNumSerieBIDTO() == null) {
+        if (factura.getNumSerieBIDTO() == null || StringUtils.isBlank(factura.getNumSerieBIDTO().getAliasPaymefy())) {
             return null;
         } else {
             return factura.getNumSerieBIDTO().getAliasPaymefy();
@@ -253,7 +253,9 @@ public class ListenerPaymefyDevolucion implements ActionListener {
 
         introCartera.getFactura().setClienteDTO(configureCliente(introCartera.getCodCliente()));
 
-        if (introCartera.getFactura().getNumSerieBIDTO() != null && introCartera.getFactura().getNumSerieBIDTO().getId() != null) {
+        if (introCartera.getFactura().getNumSerieBIDTO() != null //
+                && introCartera.getFactura().getNumSerieBIDTO().getId() != null //
+                && introCartera.getFactura().getNumSerieBIDTO().getId() > 0) {
             introCartera.getFactura().setNumSerieBIDTO(numSerieBIService.findById(introCartera.getFactura().getNumSerieBIDTO()));
         }
 
