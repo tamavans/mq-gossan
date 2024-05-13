@@ -131,9 +131,11 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
         if (StringUtils.isBlank(collectorAlias))
             return;
 
+        OperationDTO operation;
+
         try {
             // Intento obtener la factura, si no existe se producidra un 404 y en ese caso no tenemos que actualizar
-            operationsApi.getByExternalId(apiKey, collectorAlias, carteraOriginal.getId().toString());
+            operation = operationsApi.getByExternalId(apiKey, collectorAlias, carteraOriginal.getId().toString());
         } catch (ApiException e) {
             if (e.getCode() == HttpStatus.SC_NOT_FOUND) {
                 return;
@@ -143,7 +145,7 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
         }
 
         try {
-            if (introCarteraCreado.getImpHaber() > 0) {
+            if (!operation.getStatus().equals(OperationStatusEnum.CHARGED) && introCarteraCreado.getImpHaber() > 0) {
                 PaymentDTO payment = new PaymentDTO();
 
                 payment.setPaymentExternalId(introCarteraCreado.getCodIntroCartera().toString());
