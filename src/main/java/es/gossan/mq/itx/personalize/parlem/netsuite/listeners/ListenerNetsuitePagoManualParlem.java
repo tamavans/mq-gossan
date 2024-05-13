@@ -3,6 +3,8 @@ package es.gossan.mq.itx.personalize.parlem.netsuite.listeners;
 import java.util.Date;
 import java.util.Optional;
 
+import javax.annotation.PostConstruct;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,15 +26,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import es.gossan.common.dto.app.co.cobros.CodigoProcesoPagoEnum;
 import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
 import es.gossan.common.dto.app.gs.param.ParamGSDTO;
-import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
-import es.gossan.common.dto.mq.QueueMQDTO;
 import es.gossan.common.dto.mq.messages.MessagePagoManualDTO;
 import es.gossan.common.utils.formatters.GosFormatter;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
-import es.gossan.mq.app.service.MessageMQService;
 import es.gossan.mq.core.ActionListener;
+import es.gossan.mq.core.ErrorManager;
 import es.gossan.mq.core.exceptions.BusinessException;
 import es.gossan.mq.it.data.exception.DataErrorException;
 import es.gossan.mq.it.data.system.GSParamService;
@@ -47,20 +47,30 @@ public class ListenerNetsuitePagoManualParlem implements ActionListener {
     @Autowired
     private GSParamService gsParamService;
     @Autowired
-    private MessageMQService messageMQService;
-    @Autowired
     private RestTemplate restTemplate;
+    @Autowired
+    private ErrorManager errorManager;
+
+    @PostConstruct
+    public void ini() throws DataErrorException {
+        Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION + "_NETSUITE_PAGO_MANUAL_PARLEM");
+
+        if (email.isPresent()) {
+            errorManager.setNotificationEmail(email.get().getValor());
+        }
+    }
 
     @Override
     public ErrorMQDTO doAction(MessageMQDTO message) {
         ErrorMQDTO error = null;
+        MessagePagoManualDTO messagePagoManual = null;
 
         try {
             ObjectMapper mapper = new ObjectMapper();
             mapper.setSerializationInclusion(Include.NON_NULL);
             mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
-            MessagePagoManualDTO messagePagoManual = mapper.readValue(message.getMessage().getBytes(), new TypeReference<MessagePagoManualDTO>() {
+            messagePagoManual = mapper.readValue(message.getMessage().getBytes(), new TypeReference<MessagePagoManualDTO>() {
             });
 
             // Ferran solicita que no se notifique las amortizaciones
@@ -83,11 +93,37 @@ public class ListenerNetsuitePagoManualParlem implements ActionListener {
                             messagePagoManual.getIntroCarteraCreado().getFecIntro());
                 }
             }
+
+            ErrorManager.Dto errorManagerDto = new ErrorManager.Dto();
+
+            errorManagerDto.setCodCliente(messagePagoManual.getIntroCarteraCreado().getCodCliente());
+            errorManagerDto.setNumFactura(messagePagoManual.getIntroCarteraCreado().getFactura().getNumFactura());
+
+            errorManager.trySuccess(message, errorManagerDto, this.getClass().getName());
         } catch (Exception ex) {
-            System.out.println(ex.getMessage());
-            LOGGER.error(ex.getMessage(), ex);
+            if (LOGGER.isErrorEnabled())
+                LOGGER.error(ex.getMessage(), ex);
+
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
-            relanzarMensaje(message);
+
+            Long codCliente = null;
+            if (messagePagoManual != null && messagePagoManual.getIntroCarteraCreado() != null) {
+                codCliente = messagePagoManual.getIntroCarteraCreado().getCodCliente();
+            }
+
+            String numFactura = null;
+            if (messagePagoManual != null//
+                    && messagePagoManual.getIntroCarteraCreado() != null //
+                    && messagePagoManual.getIntroCarteraCreado().getFactura() != null) {
+                numFactura = messagePagoManual.getIntroCarteraCreado().getFactura().getNumFactura();
+            }
+
+            ErrorManager.Dto errorManagerDto = new ErrorManager.Dto();
+
+            errorManagerDto.setCodCliente(codCliente);
+            errorManagerDto.setNumFactura(numFactura);
+
+            errorManager.tryError(message, errorManagerDto, this.getClass().getName(), ex.getMessage());
         }
 
         return error;
@@ -120,7 +156,8 @@ public class ListenerNetsuitePagoManualParlem implements ActionListener {
             StringBuilder sb = new StringBuilder().append(">> Netsuite >> POST ").append(url).append(" >> Request >> ")
                     .append(mapper.writeValueAsString(payRefundDTO)).append(" >> Headers >> ").append(this.httpHeaders());
 
-            LOGGER.info(sb.toString());
+            if (LOGGER.isInfoEnabled())
+                LOGGER.info(sb.toString());
 
             System.out.println(sb.toString());
 
@@ -131,33 +168,14 @@ public class ListenerNetsuitePagoManualParlem implements ActionListener {
 
             System.out.println(sb.toString());
 
-            LOGGER.info(sb.toString());
+            if (LOGGER.isInfoEnabled())
+                LOGGER.info(sb.toString());
 
             if (!response.getStatusCode().equals(HttpStatus.OK))
                 throw new BusinessException(response.getBody(), null);
 
         } catch (JsonProcessingException e) {
             throw new BusinessException(e.getMessage(), e);
-        }
-    }
-
-    private void relanzarMensaje(MessageMQDTO message) {
-        try {
-            ObjectMapper mapper = new ObjectMapper();
-            mapper.setSerializationInclusion(Include.NON_NULL);
-            mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-
-            MessagePagoManualDTO messagePagoManual = mapper.readValue(message.getMessage().getBytes(), new TypeReference<MessagePagoManualDTO>() {
-            });
-
-            // Relanzamos el mensaje sólo si el código de ejecución es menor de 4
-            if (messagePagoManual.getCodEjecucion() < 4) {
-                messagePagoManual.setCodEjecucion(messagePagoManual.getCodEjecucion() + 1);
-
-                messageMQService.create(new MessageMQDTO(mapper.writeValueAsString(messagePagoManual), new QueueMQDTO(ConstantesMQ.Queues.PAGO)));
-            }
-        } catch (Exception ex) {
-            LOGGER.error(ex.getMessage(), ex);
         }
     }
 }
