@@ -165,6 +165,9 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
                 payment.setCurrency(CurrencyEnum.EUR);
                 payment.setPaymentDate(introCarteraCreado.getFecIntro());
 
+                if (payment.getAmount() > operation.getPendingAmount())
+                    payment.setAmount(operation.getPendingAmount());
+
                 operationsApi.addPayment(apiKey, collectorAlias, carteraOriginal.getId().toString(), payment);
             }
         } catch (ApiException e) {
