@@ -3,6 +3,7 @@ package es.gossan.mq.it.thirdparties.paymefy.connector;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
 
 import org.apache.commons.lang3.StringUtils;
@@ -163,7 +164,13 @@ public class PaymefyConnectorImpl implements PaymefyConnector {
 
                 payment.setAmount((int) Math.round(introCarteraCreado.getImpHaber() * 100));
                 payment.setCurrency(CurrencyEnum.EUR);
-                payment.setPaymentDate(introCarteraCreado.getFecIntro());
+
+                Date now = new Date();
+
+                if (introCarteraCreado.getFecIntro().compareTo(now) > 0)
+                    payment.setPaymentDate(now);
+                else
+                    payment.setPaymentDate(introCarteraCreado.getFecIntro());
 
                 if (Math.abs((double) (payment.getAmount() - operation.getPendingAmount())) == 1d)
                     payment.setAmount(operation.getPendingAmount());
