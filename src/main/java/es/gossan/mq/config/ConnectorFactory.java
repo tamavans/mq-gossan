@@ -77,10 +77,10 @@ public class ConnectorFactory {
     private static final String BEAN_FELIX_CONNECTOR_NAME = "felixConnector";
     private static final String BEAN_MASMOVIL_CONNECTOR_NAME = "masmovilConnector";
     private static final String BEAN_MASMOVIL_EXTERNAL_CLIENT_AUTHENTICATION_CONNECTOR_NAME = "masmovilExternalClientAuthenticationConnector";
+    private static final String BEAN_ZAPI_CONNECTOR_NAME = "zapiConnector";
 
     private static final Logger LOGGER = LogManager.getLogger(ConnectorFactory.class);
 
-    private Map<ConnectionProfile, TVAPIService> zapiConnectorCache = new EnumMap<>(ConnectionProfile.class);
     private Map<ConnectionProfile, SignatureAPIService> lleidaNetConnectorCache = new EnumMap<>(ConnectionProfile.class);
     private Map<ConnectionProfile, PhoneAPIConnector> finetworkConnectorCache = new EnumMap<>(ConnectionProfile.class);
     private Map<ConnectionProfile, PhoneAPIConnector> opencableConnectorCache = new EnumMap<>(ConnectionProfile.class);
@@ -143,14 +143,15 @@ public class ConnectorFactory {
     @Scope(value = BeanDefinition.SCOPE_PROTOTYPE)
     @Autowired
     public TVAPIService getZapiConnector(ServicioPTVZapiPRService servicioPTVZapiPRService, GSParamService gsParamService) {
-        TVAPIService connector = null;
-
         ConnectionProfile profile = Context.app.getProfile();
-        if (!zapiConnectorCache.containsKey(profile)) {
+
+        TVAPIService connector = (TVAPIService) CachePool.service.getResource(this.getClass().getName(), BEAN_ZAPI_CONNECTOR_NAME + profile.name());
+
+        if (connector == null) {
             connector = createZapiConnector(servicioPTVZapiPRService, gsParamService);
-            zapiConnectorCache.put(profile, connector);
-        } else {
-            connector = zapiConnectorCache.get(profile);
+
+            if (connector != null)
+                CachePool.service.addResource(this.getClass().getName(), BEAN_ZAPI_CONNECTOR_NAME + profile.name(), connector, MAX_TIME_ALIVE);
         }
 
         return connector;
