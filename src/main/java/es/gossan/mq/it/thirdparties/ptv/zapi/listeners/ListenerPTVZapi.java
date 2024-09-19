@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import javax.annotation.PostConstruct;
+
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -33,7 +35,9 @@ import es.gossan.common.utils.UtilsEnum;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.ActionListener;
+import es.gossan.mq.core.ErrorManager;
 import es.gossan.mq.core.MessageTransform;
+import es.gossan.mq.core.exceptions.RuleBusinessException;
 import es.gossan.mq.it.comunication.MailService;
 import es.gossan.mq.it.data.cc.AbonadosAtributosCCService;
 import es.gossan.mq.it.data.cc.AbonadosCCService;
@@ -69,17 +73,27 @@ public class ListenerPTVZapi implements ActionListener {
     @Qualifier("zapiConnector")
     @Lazy
     private TVAPIService tvAPIService;
-
     @Autowired
     private MailService mailService;
-
     @Autowired
     protected GSParamService gsParamService;
+    @Autowired
+    private ErrorManager errorManager;
 
     private boolean instalarAbonadoPosProvision;
 
+    @PostConstruct
+    public void ini() throws DataErrorException {
+        Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION + "_PTV_ZAPI");
+
+        if (email.isPresent()) {
+            errorManager.setNotificationEmail(email.get().getValor());
+        }
+    }
+
+    @Autowired
     public ListenerPTVZapi() {
-        this.instalarAbonadoPosProvision = true;
+        this(true);
     }
 
     public ListenerPTVZapi(boolean instalarAbonadoPosProvision) {
@@ -89,64 +103,88 @@ public class ListenerPTVZapi implements ActionListener {
     @Override
     public ErrorMQDTO doAction(MessageMQDTO message) {
         ErrorMQDTO error = null;
+        AbonadosCCDTO abonadoLog = null;
 
         Map<String, ?> values = MessageTransform.instance.toMap(message);
         try {
             Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
 
             AbonadosCCDTO abonado = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
+            abonadoLog = abonado;
 
             if (abonado != null) {
                 List<AbonadoServicioCCDTO> serviciosContratados = abonadoServiceLocator.acquireServices(abonado);
-                if (serviciosContratados != null && !serviciosContratados.isEmpty()) {
 
-                    if (tvAPIService.hasContractableServices(serviciosContratados)) {
-                        ClienteCCDTO cliente = clientesCCService.findById(abonado.getCliente());
+                if (serviciosContratados != null //
+                        && !serviciosContratados.isEmpty() //
+                        && tvAPIService.hasContractableServices(serviciosContratados)) {
 
-                        abonado.setCliente(cliente);
-                        abonado.setServicios(serviciosContratados);
+                    ClienteCCDTO cliente = clientesCCService.findById(abonado.getCliente());
 
-                        if (cliente.getAtributos() == null || cliente.getAtributos().isEmpty()) {
-                            cliente.setAtributos(clienteAtributoCCService.find(new ClienteAtributoCCDTO(cliente)));
-                        }
-                        Optional<ClienteAtributoCCDTO> zapiCustomerId = cliente.getAttribute(Constantes.Atributos.TV.ZAPI_CUSTOMER_ID);
-                        if (!zapiCustomerId.isPresent() || StringUtils.isBlank(zapiCustomerId.get().getValue())) {
-                            String zapiCode = tvAPIService.createCustomer(cliente);
-                            ClienteAtributoCCDTO attrZapiCustomerID = new ClienteAtributoCCDTO(cliente,
-                                    new AtributosDTO(Constantes.Atributos.TV.ZAPI_CUSTOMER_ID), zapiCode);
-                            clienteAtributoCCService.persistir(attrZapiCustomerID);
-                            cliente.addAtribute(attrZapiCustomerID);
-                        }
+                    abonado.setCliente(cliente);
+                    abonado.setServicios(serviciosContratados);
 
-                        if (abonado.getAtributos() == null || abonado.getAtributos().isEmpty()) {
-                            abonado.setAtributos(abonadosAtributosCCService.find(new AbonadoAtributoCCDTO(abonado)));
-                        }
+                    if (cliente.getAtributos() == null || cliente.getAtributos().isEmpty()) {
+                        cliente.setAtributos(clienteAtributoCCService.find(new ClienteAtributoCCDTO(cliente)));
+                    }
+                    Optional<ClienteAtributoCCDTO> zapiCustomerId = cliente.getAttribute(Constantes.Atributos.TV.ZAPI_CUSTOMER_ID);
+                    if (!zapiCustomerId.isPresent() || StringUtils.isBlank(zapiCustomerId.get().getValue())) {
+                        String zapiCode = tvAPIService.createCustomer(cliente);
+                        ClienteAtributoCCDTO attrZapiCustomerID = new ClienteAtributoCCDTO(cliente,
+                                new AtributosDTO(Constantes.Atributos.TV.ZAPI_CUSTOMER_ID), zapiCode);
+                        clienteAtributoCCService.persistir(attrZapiCustomerID);
+                        cliente.addAtribute(attrZapiCustomerID);
+                    }
 
-                        Optional<String> zapiSubscriberId = abonado.getAttribute(Constantes.Atributos.TV.ZAPI_SUBSCRIBER_CODE);
-                        if (!zapiSubscriberId.isPresent()) {
-                            List<AbonadoAtributoCCDTO> subscriberValues = tvAPIService.createSubscriber(cliente, abonado);
-                            if (!subscriberValues.isEmpty()) {
-                                subscriberValues.stream().forEach(attr -> abonado.addAttribute(attr));
+                    if (abonado.getAtributos() == null || abonado.getAtributos().isEmpty()) {
+                        abonado.setAtributos(abonadosAtributosCCService.find(new AbonadoAtributoCCDTO(abonado)));
+                    }
 
-                                if (instalarAbonadoPosProvision)
-                                    abonado.setFecInstalacion(new Date());
+                    Optional<String> zapiSubscriberId = abonado.getAttribute(Constantes.Atributos.TV.ZAPI_SUBSCRIBER_CODE);
+                    if (!zapiSubscriberId.isPresent()) {
+                        List<AbonadoAtributoCCDTO> subscriberValues = tvAPIService.createSubscriber(cliente, abonado);
+                        if (!subscriberValues.isEmpty()) {
+                            subscriberValues.stream().forEach(abonado::addAttribute);
 
-                                abonado.setServicios(null);
-                                abonadosCCService.modify(abonado);
+                            if (instalarAbonadoPosProvision)
+                                abonado.setFecInstalacion(new Date());
 
-                                enviarCorreoBienvenida(cliente, abonado);
-                            } else {
-                                error = ErrorMQBuilder.create.from(this.getClass(), "No se produce alta subscriptor.");
-                            }
+                            abonado.setServicios(null);
+                            abonadosCCService.modify(abonado);
+
+                            enviarCorreoBienvenida(cliente, abonado);
+                        } else {
+                            throw new RuleBusinessException("Subscriptor no creado.");
                         }
                     }
                 }
             } else {
-                error = ErrorMQBuilder.create.from(this.getClass(), "No existe");
+                error = ErrorMQBuilder.create.from(this.getClass(), "No existe el abonado.");
             }
+
+            ErrorManager.Dto errorManagerDto = new ErrorManager.Dto();
+
+            errorManagerDto.setCodCliente(abonado.getCliente().getId());
+            errorManagerDto.setCodCliente(abonado.getId());
+
+            errorManager.trySuccess(message, errorManagerDto, this.getClass().getName());
         } catch (Exception ex) {
-            LOGGER.error(ex.getMessage(), ex);
+            if (LOGGER.isErrorEnabled())
+                LOGGER.error(ex.getMessage(), ex);
+
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
+
+            ErrorManager.Dto errorManagerDto = new ErrorManager.Dto();
+
+            if (abonadoLog != null) {
+                if (abonadoLog.getCliente() != null && abonadoLog.getCliente().getId() != null) {
+                    errorManagerDto.setCodCliente(abonadoLog.getCliente().getId());
+                }
+
+                errorManagerDto.setTxtTerminal(abonadoLog.getTxtTerminal());
+            }
+
+            errorManager.tryError(message, errorManagerDto, this.getClass().getName(), ex.getMessage());
         }
 
         return error;

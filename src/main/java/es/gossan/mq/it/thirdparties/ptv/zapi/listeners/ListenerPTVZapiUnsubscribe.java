@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import javax.annotation.PostConstruct;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,15 +16,20 @@ import org.springframework.stereotype.Component;
 import es.gossan.common.dto.app.cc.abonados.AbonadoAtributoCCDTO;
 import es.gossan.common.dto.app.cc.abonados.AbonadosCCDTO;
 import es.gossan.common.dto.app.cc.clientes.AtributosDTO;
+import es.gossan.common.dto.app.gs.param.FinalParamGSEnum;
+import es.gossan.common.dto.app.gs.param.ParamGSDTO;
 import es.gossan.common.dto.mq.ConstantesMQ;
 import es.gossan.common.dto.mq.MessageMQDTO;
 import es.gossan.common.utils.Constantes;
 import es.gossan.mq.app.error.ErrorMQBuilder;
 import es.gossan.mq.app.error.ErrorMQDTO;
 import es.gossan.mq.core.ActionListener;
+import es.gossan.mq.core.ErrorManager;
 import es.gossan.mq.core.MessageTransform;
 import es.gossan.mq.it.data.cc.AbonadosAtributosCCService;
 import es.gossan.mq.it.data.cc.AbonadosCCService;
+import es.gossan.mq.it.data.exception.DataErrorException;
+import es.gossan.mq.it.data.system.GSParamService;
 import es.gossan.mq.it.thirdparties.service.TVAPIService;
 
 @Component("listenerPTVZapiUnsubscribe")
@@ -37,16 +44,30 @@ public class ListenerPTVZapiUnsubscribe implements ActionListener {
     private AbonadosAtributosCCService abonadosAtributosCCService;
     @Autowired
     private TVAPIService tvAPIService;
+    @Autowired
+    protected GSParamService gsParamService;
+    @Autowired
+    private ErrorManager errorManager;
+
+    @PostConstruct
+    public void ini() throws DataErrorException {
+        Optional<ParamGSDTO> email = gsParamService.find(FinalParamGSEnum.MQ_LISTENER_EMAIL_NOTIFICACION + "_PTV_ZAPI");
+
+        if (email.isPresent()) {
+            errorManager.setNotificationEmail(email.get().getValor());
+        }
+    }
 
     @Override
     public ErrorMQDTO doAction(MessageMQDTO message) {
         ErrorMQDTO error = null;
+        AbonadosCCDTO subscriber = null;
 
         Map<String, ?> values = MessageTransform.instance.toMap(message);
         try {
             Long codAbonado = ((Number) values.get(ConstantesMQ.AttributesJSON.COD_ABONADO)).longValue();
 
-            AbonadosCCDTO subscriber = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
+            subscriber = abonadosCCService.getMinimalById(new AbonadosCCDTO(codAbonado));
 
             if (subscriber.getFecBaja() != null) {
                 List<AbonadoAtributoCCDTO> attrs = abonadosAtributosCCService.find(new AbonadoAtributoCCDTO(new AbonadosCCDTO(codAbonado)));
@@ -67,9 +88,30 @@ public class ListenerPTVZapiUnsubscribe implements ActionListener {
                                 .delete(new AbonadoAtributoCCDTO(subscriber, new AtributosDTO(Constantes.Atributos.TV.ZAPI_SET_TOP_BOX)));
                 }
             }
+
+            ErrorManager.Dto errorManagerDto = new ErrorManager.Dto();
+
+            errorManagerDto.setCodCliente(subscriber.getCliente().getId());
+            errorManagerDto.setCodCliente(subscriber.getId());
+
+            errorManager.trySuccess(message, errorManagerDto, this.getClass().getName());
         } catch (Exception ex) {
-            LOGGER.error(ex.getMessage(), ex);
+            if (LOGGER.isErrorEnabled())
+                LOGGER.error(ex.getMessage(), ex);
+
             error = ErrorMQBuilder.create.from(this.getClass(), ex);
+
+            ErrorManager.Dto errorManagerDto = new ErrorManager.Dto();
+
+            if (subscriber != null) {
+                if (subscriber.getCliente() != null && subscriber.getCliente().getId() != null) {
+                    errorManagerDto.setCodCliente(subscriber.getCliente().getId());
+                }
+
+                errorManagerDto.setTxtTerminal(subscriber.getTxtTerminal());
+            }
+
+            errorManager.tryError(message, errorManagerDto, this.getClass().getName(), ex.getMessage());
         }
 
         return error;
