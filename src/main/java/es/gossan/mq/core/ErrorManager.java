@@ -27,6 +27,7 @@ public class ErrorManager {
     public static class Dto {
         private Long codCliente;
         private String numFactura;
+        private String txtTerminal;
 
         public Long getCodCliente() {
             return codCliente;
@@ -43,6 +44,14 @@ public class ErrorManager {
         public void setNumFactura(String numFactura) {
             this.numFactura = numFactura;
         }
+
+        public String getTxtTerminal() {
+            return txtTerminal;
+        }
+
+        public void setTxtTerminal(String txtTerminal) {
+            this.txtTerminal = txtTerminal;
+        }
     }
 
     private static final Logger LOGGER = LogManager.getLogger(ErrorManager.class);
@@ -56,6 +65,7 @@ public class ErrorManager {
     private static final String MAIL_VALUE_MENSAJE_ID = "Mensaje id: ";
     private static final String MAIL_VALUE_NUM_FACTURA = "Factura: ";
     private static final String MAIL_VALUE_COD_CLIENTE = "Cliente: ";
+    private static final String MAIL_VALUE_TXT_TERMINAL = "Abonado: ";
 
     @Autowired
     private MailService mailService;
@@ -119,14 +129,14 @@ public class ErrorManager {
 
                 if (dto != null && dto.getCodCliente() != null) {
                     values.put(MAIL_VALUE_COD_CLIENTE, dto.getCodCliente());
-                } else {
-                    values.put(MAIL_VALUE_COD_CLIENTE, "No disponible");
+                }
+
+                if (dto != null && dto.getTxtTerminal() != null) {
+                    values.put(MAIL_VALUE_TXT_TERMINAL, dto.getTxtTerminal());
                 }
 
                 if (dto != null && StringUtils.isNotBlank(dto.getNumFactura())) {
                     values.put(MAIL_VALUE_NUM_FACTURA, dto.getNumFactura());
-                } else {
-                    values.put(MAIL_VALUE_NUM_FACTURA, "No disponible");
                 }
 
                 if (StringUtils.isNotBlank(exceptionMessage)) {
