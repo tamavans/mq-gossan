@@ -27,27 +27,27 @@ public class RequestResponseLoggingInterceptor implements ClientHttpRequestInter
         return response;
     }
 
-    private void logRequest(HttpRequest request, byte[] body, String id) throws IOException {
-        if (log.isDebugEnabled()) {
-            log.debug("=========================== request begin ============================================");
-            log.debug("ID          : {}", id);
-            log.debug("URI         : {}", request.getURI());
-            log.debug("Method      : {}", request.getMethod());
-            log.debug("Headers     : {}", request.getHeaders());
-            log.debug("Request body: {}", new String(body, StandardCharsets.UTF_8));
-            log.debug("=========================== request end ==============================================");
+    private void logRequest(HttpRequest request, byte[] body, String id) {
+        if (log.isInfoEnabled()) {
+            log.info("=========================== request begin ============================================");
+            log.info("ID          : {}", id);
+            log.info("URI         : {}", request.getURI());
+            log.info("Method      : {}", request.getMethod());
+            log.info("Headers     : {}", request.getHeaders());
+            log.info("Request body: {}", new String(body, StandardCharsets.UTF_8));
+            log.info("=========================== request end ==============================================");
         }
     }
 
     private void logResponse(ClientHttpResponse response, String id) throws IOException {
-        if (log.isDebugEnabled()) {
-            log.debug("============================ response begin ==========================================");
-            log.debug("ID           : {}", id);
-            log.debug("Status code  : {}", response.getStatusCode());
-            log.debug("Status text  : {}", response.getStatusText());
-            log.debug("Headers      : {}", response.getHeaders());
-            log.debug("Response body: {}", StreamUtils.copyToString(response.getBody(), Charset.defaultCharset()));
-            log.debug("============================ response end ============================================");
+        if (log.isInfoEnabled()) {
+            log.info("============================ response begin ==========================================");
+            log.info("ID           : {}", id);
+            log.info("Status code  : {}", response.getStatusCode());
+            log.info("Status text  : {}", response.getStatusText());
+            log.info("Headers      : {}", response.getHeaders());
+            log.info("Response body: {}", StreamUtils.copyToString(response.getBody(), Charset.defaultCharset()));
+            log.info("============================ response end ============================================");
         }
     }
 }
